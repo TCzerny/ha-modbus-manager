@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **Keepalive: `clamp_floor`**: A user-set floor (configuration number, restored after a restart, 0 = off unless the template sets a higher minimum) that the max clamp does not go below. On the KOSTAL PLENTICORE G3 it is *Battery Minimum SoC Floor* (5–100 %, default 5, the register minimum): the minimum SoC follows the SoC down only to the floor and holds it there. See [cyclic writes](docs/KEEPALIVE.md).
+
 ## [1.3.16] - 2026-11-27
 
 ### 🐛 Fixed
