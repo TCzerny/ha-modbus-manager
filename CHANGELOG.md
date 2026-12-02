@@ -9,14 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
-- **Reconfigure on Home Assistant 2026**: Hub reconfigure saves the connection settings and closes with `reconfigure_successful`. Home Assistant 2026 rejects a reconfigure flow that creates a new entry. Stored keys and `unique_id` are unchanged. The three scan-group fields stay.
-- **Integration import**: `modbus_client` imports its logger, so the component can load.
+- **Reconfigure**: Hub reconfigure saves and closes. `unique_id` stays.
 
 ### 🔄 Changed
 
-- **Config flow field help and options storage**: Every setup and options field has a description in English, German, Spanish, and Italian. Timeout, delay, message wait, post-write settle, Fast/Medium/Slow seconds, and dynamic device options saved from the options flow are stored on the config entry options. Existing data keys stay, so a current install loads with no reconfigure and no new `unique_id`. The three scan-group fields stay.
-- **Connection test before a hub is created**: A new hub is stored only after one register read on the chosen host, port, and slave succeeds for TCP, RTU-over-TCP, or serial. A failed read shows `cannot_connect` on the connection form and does not create the entry. Combined Device still opens no socket. The probe still only pre-fills model and slave.
-- **Setup reports a missing device or template**: A hub that cannot open, or that does not answer one setup read, raises `ConfigEntryNotReady` so Home Assistant retries. A missing template raises `ConfigEntryError`. The full register sweep stays a background task. A later poll failure does not reload the config entry.
+- **Config flow help**: Field descriptions in English, German, Spanish, and Italian. Existing keys and `unique_id` stay.
+- **Connection test**: A new hub is stored only after one register read succeeds.
+- **Setup**: A hub that cannot open raises `ConfigEntryNotReady`. A missing template raises `ConfigEntryError`.
 
 ## [1.3.16] - 2026-11-27
 
