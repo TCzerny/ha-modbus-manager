@@ -632,3 +632,88 @@ class TemporaryRegisterReader:
             return None
         registers = getattr(result, "registers", None)
         return list(registers) if registers is not None else None
+
+
+async def async_one_register_read_succeeds(
+    hass: HomeAssistant, params: dict[str, Any]
+) -> bool:
+    """Return True after one register at address 0 answers.
+
+    A holding read is tried first, then an input read. TCP, RTU-over-TCP,
+    and serial all use the same check. A timeout or a closed port is False.
+    """
+    prepared = dict(params)
+    modbus_type = _probe_connection_type(prepared)
+    prepared["connection_type"] = modbus_type
+    if modbus_type == "serial":
+        prepared["serial_port"] = (
+            prepared.get("serial_port") or prepared.get("port") or "/dev/ttyUSB0"
+        )
+        prepared["parity_name"] = (
+            prepared.get("parity_name") or prepared.get("parity") or "none"
+        )
+    slave_id = int(prepared.get("slave_id") or prepared.get("slave") or DEFAULT_SLAVE)
+    try:
+        if modbus_type == "serial" and not core_units_available():
+            return await _serial_hub_register_answers(hass, prepared, slave_id)
+        async with TemporaryRegisterReader(hass, prepared) as reader:
+            for input_type in ("holding", "input"):
+                words = await reader.async_read(slave_id, 0, 1, input_type)
+                if words:
+                    return True
+    except Exception as err:
+        _LOGGER.debug("Connection test failed: %s", err)
+        return False
+    return False
+
+
+async def _serial_hub_register_answers(
+    hass: HomeAssistant, params: dict[str, Any], slave_id: int
+) -> bool:
+    """One serial register read on cores that have no temporary unit."""
+    from homeassistant.components.modbus import ModbusHub
+
+    from .device_utils import async_wait_for_hub_connected
+
+    parity_raw = str(params.get("parity_name") or "none")[:1].upper()
+    if parity_raw not in ("N", "E", "O"):
+        parity_raw = "N"
+    device = str(params.get("serial_port") or "/dev/ttyUSB0")
+    timeout = int(params.get("timeout") or DEFAULT_TIMEOUT)
+    hub = ModbusHub(
+        hass,
+        {
+            "name": f"mm_connect_test_{device}",
+            "type": "serial",
+            "port": device,
+            "baudrate": int(params.get("baudrate") or 9600),
+            "bytesize": int(params.get("data_bits") or 8),
+            "method": "rtu",
+            "parity": parity_raw,
+            "stopbits": int(params.get("stop_bits") or 1),
+            "delay": int(params.get("delay") or DEFAULT_DELAY),
+            "message_wait_milliseconds": int(
+                params.get("message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS)
+            ),
+            "timeout": timeout,
+            "slave": slave_id,
+        },
+    )
+    try:
+        await hub.async_setup()
+        if not await async_wait_for_hub_connected(hub, timeout):
+            return False
+        for call_type in (CALL_TYPE_REGISTER_HOLDING, CALL_TYPE_REGISTER_INPUT):
+            result = await hub.async_pb_call(slave_id, 0, 1, call_type)
+            registers = getattr(result, "registers", None)
+            if registers:
+                return True
+    except Exception as err:
+        _LOGGER.debug("Serial connection test failed: %s", err)
+        return False
+    finally:
+        try:
+            await hub.async_close()
+        except Exception as err:
+            _LOGGER.debug("Serial connection test close failed: %s", err)
+    return False

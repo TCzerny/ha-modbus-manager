@@ -88,6 +88,7 @@ from .generic_device import (
 )
 from .hub_identify import IdentifyHit, async_identify_hub
 from .logger import ModbusManagerLogger
+from .modbus_client import async_one_register_read_succeeds
 from .scan_groups import (
     CONNECTION_OPTION_KEYS,
     DEVICE_OPTION_KEYS,
@@ -1397,6 +1398,9 @@ class ModbusManagerConfigFlow(
                 description_placeholders={"error": str(err)},
             )
         user_input = dict(getattr(self, "_connection_params", {}) or {})
+        blocked = await self._async_connection_read_or_form()
+        if blocked is not None:
+            return blocked
         if not self._validate_config(user_input):
             return self.async_abort(
                 reason="invalid_config",
@@ -1936,6 +1940,18 @@ class ModbusManagerConfigFlow(
             },
         )
 
+    async def _async_connection_read_or_form(self) -> FlowResult | None:
+        """Block a new hub until one register read succeeds.
+
+        Does not write model or slave. An identify miss can still open the
+        template picker; this runs only when a hub entry would be created.
+        """
+        params = dict(getattr(self, "_connection_params", {}) or {})
+        if await async_one_register_read_succeeds(self.hass, params):
+            return None
+        self._connection_test_error = "cannot_connect"
+        return await self.async_step_connection()
+
     # Step 2a: User selected a template with dynamic config
     # show the connection step for the modbus connection setup
     async def async_step_connection(self, user_input: dict = None) -> FlowResult:
@@ -1992,6 +2008,11 @@ class ModbusManagerConfigFlow(
             )
 
         # Show connection parameters form
+        errors: dict[str, str] = {}
+        pending_error = getattr(self, "_connection_test_error", None)
+        if pending_error:
+            errors["base"] = str(pending_error)
+            self._connection_test_error = None
         return self.async_show_form(
             step_id="connection",
             data_schema=vol.Schema(
@@ -2022,6 +2043,7 @@ class ModbusManagerConfigFlow(
                     # ): bool,
                 }
             ),
+            errors=errors,
             description_placeholders={
                 "template_name": self._selected_template,
                 "config_flow_note": config_flow_note,
@@ -3465,6 +3487,9 @@ class ModbusManagerConfigFlow(
     async def async_step_final_config(self, user_input: dict) -> FlowResult:
         """Handle final configuration and create entry."""
         try:
+            blocked = await self._async_connection_read_or_form()
+            if blocked is not None:
+                return blocked
             # Get template data
             template_data = self._templates[self._selected_template]
             template_version = (
