@@ -7,17 +7,16 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
-    apply_template_entity_display,
     create_base_extra_state_attributes,
     is_coordinator_connected,
     is_register_dependency_met,
 )
+from .entity import ModbusEntity
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
 
@@ -76,7 +75,7 @@ async def async_setup_entry(
         _LOGGER.debug("No coordinator switches created")
 
 
-class ModbusCoordinatorSwitch(SwitchEntity):
+class ModbusCoordinatorSwitch(ModbusEntity, SwitchEntity):
     """Representation of a Modbus Coordinator Switch."""
 
     def __init__(self, coordinator: ModbusCoordinator, register_config: dict[str, Any]):
@@ -106,37 +105,14 @@ class ModbusCoordinatorSwitch(SwitchEntity):
         self._register_key = f"{self._unique_id}_{self._address}"
         self._register_dependency = register_config.get("depends_on_register")
 
-        # Set entity properties
-        self._attr_has_entity_name = True
-        apply_template_entity_display(self, register_config, fallback_name=self._name)
-        self._attr_unique_id = self._unique_id
-        default_entity_id = register_config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"switch.{default_entity_id}"
-
-        # Write each update to the state machine, even if the data is the same.
-        self._attr_force_update = register_config.get("force_update", False)
+        self.apply_template_identity(
+            register_config,
+            domain="switch",
+            fallback_name=self._name,
+            set_force_update=True,
+            set_category=True,
+        )
         self._attr_icon = register_config.get("icon")
-
-        # Set entity category:
-        # - None (default): Primary sensors that represent main data points.
-        # - diagnostic: Used for read-only information about the device’s health or status.
-        # - config: Used for entities that change how a device behaves.
-        # An entity with a category will:
-        # - Not be exposed to cloud, Alexa, or Google Assistant components.
-        # - Not be included in indirect service calls to devices or areas.
-        entity_category_str = register_config.get("entity_category")
-        if entity_category_str == "diagnostic":
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        elif entity_category_str == "config":
-            self._attr_entity_category = EntityCategory.CONFIG
-        else:
-            self._attr_entity_category = None
 
         # Get device info from register_config (provided by coordinator)
         device_info = register_config.get("device_info")
@@ -146,7 +122,7 @@ class ModbusCoordinatorSwitch(SwitchEntity):
                 self._name,
             )
             raise ValueError("device_info missing from coordinator")
-        self._attr_device_info = DeviceInfo(**device_info)
+        self.set_device_info_from_mapping(device_info)
 
         # Minimize extra_state_attributes - only include static/essential attributes
         # Ensure slave_id is in register_config for base attributes

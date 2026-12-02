@@ -39,6 +39,7 @@ def _load_scan_groups():
     pkg.__path__ = [str(root)]
     sys.modules.setdefault("modbus_manager", pkg)
     from modbus_manager.scan_groups import (  # type: ignore
+        clamp_scan_group_seconds,
         normalize_scan_group,
         persist_scan_groups,
         scan_group_seconds_from_config,
@@ -50,6 +51,7 @@ def _load_scan_groups():
         scan_group_seconds_from_config,
         normalize_scan_group,
         seconds_until_next_due,
+        clamp_scan_group_seconds,
     )
 
 
@@ -58,6 +60,7 @@ def _load_scan_groups():
     scan_group_seconds_from_config,
     normalize_scan_group,
     seconds_until_next_due,
+    clamp_scan_group_seconds,
 ) = _load_scan_groups()
 
 
@@ -103,6 +106,31 @@ class ScanGroupTests(unittest.TestCase):
             now=108.0,
         )
         self.assertEqual(wait, 0.1)
+
+    def test_one_second_floor_is_a_clamp(self) -> None:
+        self.assertEqual(clamp_scan_group_seconds(0, 10), 1)
+        self.assertEqual(clamp_scan_group_seconds(10, 10), 10)
+        self.assertEqual(clamp_scan_group_seconds(600, 10), 600)
+
+    def test_slow_only_wait_is_the_remaining_slow_interval(self) -> None:
+        wait = seconds_until_next_due(
+            last_update_time={"slow": 100.0},
+            scan_group_seconds={"fast": 10, "medium": 30, "slow": 600},
+            populated_groups=["slow"],
+            now=105.0,
+        )
+        self.assertAlmostEqual(wait, 595.0)
+        self.assertNotEqual(wait, 5)
+
+    def test_empty_groups_use_the_soonest_configured_cadence(self) -> None:
+        wait = seconds_until_next_due(
+            last_update_time={},
+            scan_group_seconds={"fast": 10, "medium": 30, "slow": 600},
+            populated_groups=(),
+            now=0.0,
+        )
+        self.assertEqual(wait, 10)
+        self.assertNotEqual(wait, 5)
 
 
 if __name__ == "__main__":

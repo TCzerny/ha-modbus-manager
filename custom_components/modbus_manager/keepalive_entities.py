@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .entity import ModbusEntity
 from .keepalive import GroupState, KeepaliveManager
 
 
@@ -45,16 +46,15 @@ def add_keepalive_entities(
     return count
 
 
-class _KeepaliveGroupEntity:
+class _KeepaliveGroupEntity(ModbusEntity):
     """Shared listener handling."""
 
-    _attr_has_entity_name = True
     _attr_should_poll = False
 
     def __init__(self, manager: KeepaliveManager, group: GroupState) -> None:
         self._manager = manager
         self._group_id = group.group_id
-        self._attr_device_info = _device_info(group)
+        self.set_device_info(_device_info(group))
         self._remove_listener = None
 
     async def async_added_to_hass(self) -> None:

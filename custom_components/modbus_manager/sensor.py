@@ -8,7 +8,6 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -17,11 +16,11 @@ from .combined_specs import COMBINED_SENSOR_METRIC_SPECS, combination_type_for_e
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
-    apply_template_entity_display,
     create_base_extra_state_attributes,
     get_entity_mm_group,
     is_coordinator_connected,
 )
+from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .template_loader import load_templates
 from .value_processor import resolve_flags_sensor_values
@@ -76,7 +75,7 @@ async def _handle_group_assignments(
         _LOGGER.error("Error handling group assignments: %s", str(e))
 
 
-class ModbusCoordinatorSensor(CoordinatorEntity, SensorEntity):
+class ModbusCoordinatorSensor(ModbusEntity, CoordinatorEntity, SensorEntity):
     """Simplified sensor that gets data from coordinator."""
 
     def __init__(
@@ -88,53 +87,26 @@ class ModbusCoordinatorSensor(CoordinatorEntity, SensorEntity):
         """Initialize the coordinator sensor."""
         super().__init__(coordinator)
         self.register_config = register_config
-        self._attr_device_info = DeviceInfo(**device_info)
+        self.set_device_info_from_mapping(device_info)
 
         # Determine if this is a string sensor
         # Only treat as string sensor if data_type is explicitly "string"
         # map and options are for display purposes only, not data type indication
         self.is_string_sensor = register_config.get("data_type") == "string"
 
-        # Set entity properties from register config
         # unique_id is already processed by coordinator with prefix via _process_entities_with_prefix
-        self._attr_has_entity_name = True
-        apply_template_entity_display(
-            self,
+        self.apply_template_identity(
             register_config,
+            domain="sensor",
             fallback_name=register_config.get("name", "Unknown Sensor"),
+            set_force_update=True,
+            set_category=True,
         )
-        self._attr_unique_id = register_config.get("unique_id", "unknown")
-        default_entity_id = register_config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"sensor.{default_entity_id}"
-
-        # Write each update to the state machine, even if the data is the same.
-        self._attr_force_update = register_config.get("force_update", False)
         self._attr_native_unit_of_measurement = register_config.get(
             "unit_of_measurement", ""
         )
         self._attr_device_class = register_config.get("device_class")
         self._attr_state_class = register_config.get("state_class")
-
-        # Set entity category:
-        # - None (default): Primary sensors that represent main data points.
-        # - diagnostic: Used for read-only information about the device’s health or status.
-        # - config: Used for entities that change how a device behaves.
-        # An entity with a category will:
-        # - Not be exposed to cloud, Alexa, or Google Assistant components.
-        # - Not be included in indirect service calls to devices or areas.
-        entity_category_str = register_config.get("entity_category")
-        if entity_category_str == "diagnostic":
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        elif entity_category_str == "config":
-            self._attr_entity_category = EntityCategory.CONFIG
-        else:
-            self._attr_entity_category = None
 
         # Store scaling and precision for value processing
         self._scale = register_config.get("scale", 1.0)

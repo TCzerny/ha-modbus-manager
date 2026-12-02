@@ -7,14 +7,12 @@ from typing import Any, Optional
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
-    apply_template_entity_display,
     create_base_extra_state_attributes,
     create_device_info_dict,
     generate_unique_id,
@@ -22,13 +20,14 @@ from .device_utils import (
     is_coordinator_connected,
     is_register_dependency_met,
 )
+from .entity import ModbusEntity
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
 
 _LOGGER = ModbusManagerLogger(__name__)
 
 
-class ModbusCoordinatorSelect(CoordinatorEntity, SelectEntity):
+class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
     """Coordinator-based Select entity."""
 
     def __init__(
@@ -40,7 +39,7 @@ class ModbusCoordinatorSelect(CoordinatorEntity, SelectEntity):
         """Initialize the coordinator select."""
         super().__init__(coordinator)
         self.register_config = register_config
-        self._attr_device_info = DeviceInfo(**device_info)
+        self.set_device_info_from_mapping(device_info)
         # A translated entity deliberately has no instance ``_attr_name``:
         # Home Assistant uses the absent attribute to reach its translation
         # lookup. Keep an independent label for diagnostics instead.
@@ -50,41 +49,14 @@ class ModbusCoordinatorSelect(CoordinatorEntity, SelectEntity):
             or "Unknown Select"
         )
 
-        # Set entity properties from register config
-        self._attr_has_entity_name = True
-        apply_template_entity_display(
-            self,
+        self.apply_template_identity(
             register_config,
+            domain="select",
             fallback_name=register_config.get("name", "Unknown Select"),
+            set_force_update=True,
+            set_category=True,
         )
-        self._attr_unique_id = register_config.get("unique_id", "unknown")
-        default_entity_id = register_config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"select.{default_entity_id}"
-
-        # Write each update to the state machine, even if the data is the same.
-        self._attr_force_update = register_config.get("force_update", False)
         self._attr_icon = register_config.get("icon")
-
-        # Set entity category:
-        # - None (default): Primary sensors that represent main data points.
-        # - diagnostic: Used for read-only information about the device’s health or status.
-        # - config: Used for entities that change how a device behaves.
-        # An entity with a category will:
-        # - Not be exposed to cloud, Alexa, or Google Assistant components.
-        # - Not be included in indirect service calls to devices or areas.
-        entity_category_str = register_config.get("entity_category")
-        if entity_category_str == "diagnostic":
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        elif entity_category_str == "config":
-            self._attr_entity_category = EntityCategory.CONFIG
-        else:
-            self._attr_entity_category = None
 
         # Select-specific properties
         self._attr_options = list(register_config.get("options", {}).values())

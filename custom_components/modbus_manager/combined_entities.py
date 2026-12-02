@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .combined_coordinator import CombinedDeviceCoordinator
 from .const import DOMAIN
 from .device_utils import generate_unique_id
+from .entity import ModbusEntity
 
 
 def _combined_prefix(entry: ConfigEntry) -> str:
@@ -42,7 +43,7 @@ def _combined_device_info(entry: ConfigEntry) -> DeviceInfo:
 
 
 class CombinedAvailabilityBinarySensor(
-    CoordinatorEntity[CombinedDeviceCoordinator], BinarySensorEntity
+    ModbusEntity, CoordinatorEntity[CombinedDeviceCoordinator], BinarySensorEntity
 ):
     """Binary sensor showing one combined availability flag."""
 
@@ -55,12 +56,13 @@ class CombinedAvailabilityBinarySensor(
     ) -> None:
         super().__init__(coordinator)
         self._key = key
-        self._attr_has_entity_name = True
-        self._attr_name = name
-        self._attr_translation_key = key
-        self._attr_unique_id = _combined_unique_id(entry, key)
-        self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        self._attr_device_info = _combined_device_info(entry)
+        self.assign_fixed_identity(
+            unique_id=_combined_unique_id(entry, key),
+            name=name,
+            translation_key=key,
+            device_info=_combined_device_info(entry),
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
 
     @property
     def is_on(self) -> bool | None:
@@ -84,7 +86,7 @@ class CombinedAvailabilityBinarySensor(
 
 
 class CombinedComputedBinarySensor(
-    CoordinatorEntity[CombinedDeviceCoordinator], BinarySensorEntity
+    ModbusEntity, CoordinatorEntity[CombinedDeviceCoordinator], BinarySensorEntity
 ):
     """Binary sensor computed by combined coordinator binary metrics."""
 
@@ -97,12 +99,13 @@ class CombinedComputedBinarySensor(
     ) -> None:
         super().__init__(coordinator)
         self._key = key
-        self._attr_has_entity_name = True
-        self._attr_name = name
-        self._attr_translation_key = key
-        self._attr_unique_id = _combined_unique_id(entry, key)
-        self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        self._attr_device_info = _combined_device_info(entry)
+        self.assign_fixed_identity(
+            unique_id=_combined_unique_id(entry, key),
+            name=name,
+            translation_key=key,
+            device_info=_combined_device_info(entry),
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
 
     @property
     def is_on(self) -> bool | None:
@@ -116,7 +119,7 @@ class CombinedComputedBinarySensor(
 
 
 class CombinedPairTypeSensor(
-    CoordinatorEntity[CombinedDeviceCoordinator], SensorEntity
+    ModbusEntity, CoordinatorEntity[CombinedDeviceCoordinator], SensorEntity
 ):
     """Sensor exposing selected combination type."""
 
@@ -127,12 +130,13 @@ class CombinedPairTypeSensor(
         name: str = "Combination Type",
     ) -> None:
         super().__init__(coordinator)
-        self._attr_has_entity_name = True
-        self._attr_name = name
-        self._attr_translation_key = "combined_pair_type"
-        self._attr_unique_id = _combined_unique_id(entry, "combined_pair_type")
-        self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        self._attr_device_info = _combined_device_info(entry)
+        self.assign_fixed_identity(
+            unique_id=_combined_unique_id(entry, "combined_pair_type"),
+            name=name,
+            translation_key="combined_pair_type",
+            device_info=_combined_device_info(entry),
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
 
     @property
     def native_value(self) -> str | None:
@@ -144,7 +148,9 @@ class CombinedPairTypeSensor(
         return str(combination_type) if combination_type else None
 
 
-class CombinedSumSensor(CoordinatorEntity[CombinedDeviceCoordinator], SensorEntity):
+class CombinedSumSensor(
+    ModbusEntity, CoordinatorEntity[CombinedDeviceCoordinator], SensorEntity
+):
     """Numeric sensor for combined power sums."""
 
     def __init__(
@@ -157,12 +163,13 @@ class CombinedSumSensor(CoordinatorEntity[CombinedDeviceCoordinator], SensorEnti
     ) -> None:
         super().__init__(coordinator)
         self._key = key
-        self._attr_has_entity_name = True
-        self._attr_name = name
-        self._attr_translation_key = key
-        self._attr_unique_id = _combined_unique_id(entry, key)
-        self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        self._attr_device_info = _combined_device_info(entry)
+        self.assign_fixed_identity(
+            unique_id=_combined_unique_id(entry, key),
+            name=name,
+            translation_key=key,
+            device_info=_combined_device_info(entry),
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
         self._attr_native_unit_of_measurement = unit
 
     def _metric_meta(self) -> dict[str, Any]:

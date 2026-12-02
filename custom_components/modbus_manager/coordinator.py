@@ -177,9 +177,16 @@ class ModbusCoordinator(DataUpdateCoordinator):
         # Cyclic writes for controls with a device-side timeout (opt-in per template)
         self.keepalive = KeepaliveManager(self)
 
-        # Start with a short interval - will be adjusted after register analysis
-        # Use 5 seconds as base to ensure we can update frequently
-        update_interval = timedelta(seconds=5)
+        # Registers are not grouped yet. Use the soonest configured cadence
+        # (default Fast = 10s), then _reschedule_for_next_due after each poll.
+        update_interval = timedelta(
+            seconds=seconds_until_next_due(
+                last_update_time={},
+                scan_group_seconds=self._scan_group_seconds,
+                populated_groups=(),
+                now=0.0,
+            )
+        )
 
         super().__init__(
             hass,
@@ -395,14 +402,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
             poll_registers
         )
         self._poll_cache_ready = True
-        populated_seconds = [
-            self._scan_group_seconds[group]
-            for group, regs in self._cached_registers_by_scan_group.items()
-            if regs
-        ]
-        self._update_coordinator_interval(
-            min(populated_seconds) if populated_seconds else 5
-        )
+        self._reschedule_for_next_due()
 
     def _find_registers_for_io(
         self, slave_id: int, address: int
@@ -590,6 +590,9 @@ class ModbusCoordinator(DataUpdateCoordinator):
             return self.register_data
 
         except UpdateFailed:
+            # A lost hub must not keep the startup cadence. Next wake is the
+            # next due group (or the soonest configured group when none is known).
+            self._reschedule_for_next_due()
             # UpdateFailed is handled by DataUpdateCoordinator; avoid extra log spam here
             if operation_id is not None:
                 self.performance_monitor.end_operation(
@@ -601,6 +604,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
             raise
         except Exception as e:
             _LOGGER.error("Error in coordinator update: %s", str(e))
+            self._reschedule_for_next_due()
             if operation_id is not None:
                 self.performance_monitor.end_operation(
                     device_id=self.entry.data.get("prefix", "unknown"),
@@ -1407,6 +1411,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
                         "availability",
                         "template",
                         "icon_template",
+                        "source",
                     ]:
                         if field in register and isinstance(register[field], str):
                             register[field] = replace_template_placeholders(

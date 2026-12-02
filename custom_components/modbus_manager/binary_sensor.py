@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .combined_entities import (
@@ -18,11 +18,11 @@ from .combined_specs import COMBINED_BINARY_METRIC_SPECS, combination_type_for_e
 from .const import CONF_ENTRY_TYPE, CONF_MM_GROUP, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
-    apply_template_entity_display,
     create_base_extra_state_attributes,
     get_entity_mm_group,
     is_coordinator_connected,
 )
+from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .modbus_utils import is_valid_modbus_address
 
@@ -203,7 +203,7 @@ async def async_setup_entry(
         _LOGGER.error("Error setting up coordinator binary sensors: %s", str(e))
 
 
-class ModbusCoordinatorBinarySensor(BinarySensorEntity):
+class ModbusCoordinatorBinarySensor(ModbusEntity, BinarySensorEntity):
     """Representation of a Modbus Coordinator Binary Sensor."""
 
     def __init__(
@@ -215,7 +215,7 @@ class ModbusCoordinatorBinarySensor(BinarySensorEntity):
         """Initialize the coordinator binary sensor."""
         self._coordinator = coordinator
         self._register_config = register_config
-        self._attr_device_info = DeviceInfo(**device_info)
+        self.set_device_info_from_mapping(device_info)
 
         # Extract basic properties (already processed by coordinator)
         # unique_id is already processed by coordinator with prefix via _process_entities_with_prefix
@@ -229,33 +229,15 @@ class ModbusCoordinatorBinarySensor(BinarySensorEntity):
         # Create register key for coordinator lookup
         self._register_key = f"{self._unique_id}_{self._address}"
 
-        # Set entity properties
-        self._attr_has_entity_name = True
-        apply_template_entity_display(self, register_config, fallback_name=self._name)
-
-        # unique_id should be just the value, not "binary_sensor.{value}"
-        # Home Assistant will auto-generate entity_id from unique_id
-        self._attr_unique_id = self._unique_id
-        default_entity_id = register_config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"binary_sensor.{default_entity_id}"
-
-        # Write each update to the state machine, even if the data is the same.
-        self._attr_force_update = register_config.get("force_update", False)
+        self.apply_template_identity(
+            register_config,
+            domain="binary_sensor",
+            fallback_name=self._name,
+            set_force_update=True,
+            set_category=True,
+            default_category=EntityCategory.DIAGNOSTIC,
+        )
         self._attr_icon = register_config.get("icon")
-
-        # Binary sensors are typically diagnostic (status indicators)
-        entity_category_str = register_config.get("entity_category")
-        if entity_category_str == "config":
-            self._attr_entity_category = EntityCategory.CONFIG
-        else:
-            # Default: DIAGNOSTIC for binary sensors (they expose status/diagnostics)
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
         # Minimize extra_state_attributes - only include static/essential attributes
         # Ensure slave_id is in register_config for base attributes

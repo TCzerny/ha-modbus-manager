@@ -93,7 +93,12 @@ def seconds_until_next_due(
             return min_wait
         waits.append(interval - (now - last))
     if not waits:
-        return 5.0
+        # No populated group yet. Wake on the soonest configured cadence.
+        # A fixed 5s tick is not a scan group.
+        configured = [float(value) for value in scan_group_seconds.values()]
+        if not configured:
+            return float(DEFAULT_SCAN_GROUP_SECONDS[SCAN_GROUP_SLOW])
+        return max(min_wait, min(configured))
     return max(min_wait, min(waits))
 
 

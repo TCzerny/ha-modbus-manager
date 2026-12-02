@@ -10,26 +10,25 @@ from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
-    apply_template_entity_display,
     create_base_extra_state_attributes,
     get_entity_mm_group,
     is_coordinator_connected,
     is_register_dependency_met,
 )
+from .entity import ModbusEntity
 from .keepalive import clamp_for_write, readback_capped_ok, store_keepalive_setpoint
 from .logger import ModbusManagerLogger
 
 _LOGGER = ModbusManagerLogger(__name__)
 
 
-class ModbusCoordinatorNumber(CoordinatorEntity, NumberEntity):
+class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
     """Coordinator-based Number entity."""
 
     def _coerce_numeric(self, value: Any, default: float, field_name: str) -> float:
@@ -68,48 +67,21 @@ class ModbusCoordinatorNumber(CoordinatorEntity, NumberEntity):
         """Initialize the coordinator number."""
         super().__init__(coordinator)
         self.register_config = register_config
-        self._attr_device_info = DeviceInfo(**device_info)
+        self.set_device_info_from_mapping(device_info)
 
-        # Set entity properties from register config
         # unique_id is already processed by coordinator with prefix via _process_entities_with_prefix
-        self._attr_has_entity_name = True
-        apply_template_entity_display(
-            self,
+        self.apply_template_identity(
             register_config,
+            domain="number",
             fallback_name=register_config.get("name", "Unknown Number"),
+            set_force_update=True,
+            set_category=True,
         )
-        self._attr_unique_id = register_config.get("unique_id", "unknown")
-        default_entity_id = register_config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"number.{default_entity_id}"
-
-        # Write each update to the state machine, even if the data is the same.
-        self._attr_force_update = register_config.get("force_update", False)
         self._attr_native_unit_of_measurement = register_config.get(
             "unit_of_measurement", ""
         )
         self._attr_device_class = register_config.get("device_class")
         self._attr_icon = register_config.get("icon")
-
-        # Set entity category:
-        # - None (default): Primary sensors that represent main data points.
-        # - diagnostic: Used for read-only information about the device’s health or status.
-        # - config: Used for entities that change how a device behaves.
-        # An entity with a category will:
-        # - Not be exposed to cloud, Alexa, or Google Assistant components.
-        # - Not be included in indirect service calls to devices or areas.
-        entity_category_str = register_config.get("entity_category")
-        if entity_category_str == "diagnostic":
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        elif entity_category_str == "config":
-            self._attr_entity_category = EntityCategory.CONFIG
-        else:
-            self._attr_entity_category = None
 
         # Number-specific properties
         raw_min_value = register_config.get("min_value", 0)
