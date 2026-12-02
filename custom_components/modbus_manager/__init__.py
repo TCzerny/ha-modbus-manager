@@ -11,6 +11,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -342,84 +343,89 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
 async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Modbus Manager using coordinator pattern (experimental)."""
+    _LOGGER.info(
+        "Setting up Modbus Manager with coordinator for %s",
+        entry.data.get("prefix", "unknown"),
+    )
+    template_name = entry.data.get("template")
+    if not template_name:
+        raise ConfigEntryError("This hub entry has no template")
+    from .generic_device import is_generic_device_template
+    from .template_loader import get_template_by_name
+
+    if not is_generic_device_template(str(template_name)):
+        template = await get_template_by_name(str(template_name))
+        if not template:
+            raise ConfigEntryError(f"Template {template_name} was not found")
+
     try:
-        _LOGGER.info(
-            "Setting up Modbus Manager with coordinator for %s",
-            entry.data.get("prefix", "unknown"),
-        )
+        hub = await async_create_modbus_transport(hass, entry)
+    except (ConfigEntryNotReady, ConfigEntryError):
+        raise
+    except Exception as err:
+        raise ConfigEntryNotReady("Modbus transport is not ready") from err
+    if not await hub.async_setup_probe():
+        raise ConfigEntryNotReady("Modbus device did not answer a setup read")
 
+    # Create coordinator
+    coordinator = ModbusCoordinator(
+        hass=hass,
+        hub=hub,
+        device_config=entry.data,
+        entry=entry,
+    )
+
+    # Store coordinator on the config entry. Unload drops the entry.
+    entry.runtime_data = ModbusRuntimeData(
+        coordinator=coordinator,
+        transport=hub,
+        performance_monitor=coordinator.performance_monitor,
+    )
+
+    # Registry devices before platforms so the config-flow finish screen
+    # can offer name and area for inverter, battery, and wallbox.
+    await async_register_entry_devices(hass, entry)
+
+    # Start coordinator refresh fully in background (Option A).
+    # Do not block entry setup on initial Modbus roundtrips.
+    initial_refresh_task = asyncio.create_task(
+        coordinator.async_config_entry_first_refresh()
+    )
+
+    def _log_initial_refresh_result(task: asyncio.Task) -> None:
         try:
-            hub = await async_create_modbus_transport(hass, entry)
-        except Exception as e:
-            _LOGGER.error(
-                "Failed to setup Modbus transport for coordinator: %s", str(e)
+            task.result()
+        except Exception as err:
+            _LOGGER.debug(
+                "Coordinator initial background refresh finished with error: %s",
+                str(err),
             )
-            return False
 
-        # Create coordinator
-        coordinator = ModbusCoordinator(
-            hass=hass,
-            hub=hub,
-            device_config=entry.data,
-            entry=entry,
+    initial_refresh_task.add_done_callback(_log_initial_refresh_result)
+
+    # Keep registry consistent with current dynamic filtering output.
+    await _cleanup_stale_registry_entities(hass, entry, coordinator)
+
+    # Load platforms for coordinator-based entities
+    try:
+        platform_task = asyncio.create_task(
+            hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         )
+        await platform_task
+        coordinator.invalidate_poll_cache()
+        _LOGGER.debug("Coordinator platforms loaded successfully: %s", PLATFORMS)
+    except Exception as err:
+        raise ConfigEntryError("Coordinator platforms could not be loaded") from err
 
-        # Store coordinator on the config entry. Unload drops the entry.
-        entry.runtime_data = ModbusRuntimeData(
-            coordinator=coordinator,
-            transport=hub,
-            performance_monitor=coordinator.performance_monitor,
-        )
+    # Normalize binary_sensor entity_ids to include device prefix (case-insensitive)
+    await _normalize_binary_sensor_entity_ids(hass, entry)
 
-        # Registry devices before platforms so the config-flow finish screen
-        # can offer name and area for inverter, battery, and wallbox.
-        await async_register_entry_devices(hass, entry)
+    _LOGGER.info(
+        "Modbus Manager coordinator setup completed for %s",
+        entry.data.get("prefix", "unknown"),
+    )
 
-        # Start coordinator refresh fully in background (Option A).
-        # Do not block entry setup on initial Modbus roundtrips.
-        initial_refresh_task = asyncio.create_task(
-            coordinator.async_config_entry_first_refresh()
-        )
-
-        def _log_initial_refresh_result(task: asyncio.Task) -> None:
-            try:
-                task.result()
-            except Exception as err:
-                _LOGGER.debug(
-                    "Coordinator initial background refresh finished with error: %s",
-                    str(err),
-                )
-
-        initial_refresh_task.add_done_callback(_log_initial_refresh_result)
-
-        # Keep registry consistent with current dynamic filtering output.
-        await _cleanup_stale_registry_entities(hass, entry, coordinator)
-
-        # Load platforms for coordinator-based entities
-        try:
-            platform_task = asyncio.create_task(
-                hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-            )
-            await platform_task
-            coordinator.invalidate_poll_cache()
-            _LOGGER.debug("Coordinator platforms loaded successfully: %s", PLATFORMS)
-        except Exception as e:
-            _LOGGER.error("Error loading coordinator platforms: %s", str(e))
-            return False
-
-        # Normalize binary_sensor entity_ids to include device prefix (case-insensitive)
-        await _normalize_binary_sensor_entity_ids(hass, entry)
-
-        _LOGGER.info(
-            "Modbus Manager coordinator setup completed for %s",
-            entry.data.get("prefix", "unknown"),
-        )
-
-        return True
-
-    except Exception as e:
-        _LOGGER.error("Error setting up coordinator: %s", str(e))
-        return False
+    return True
 
 
 async def _normalize_binary_sensor_entity_ids(
@@ -543,8 +549,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
             migration_result = await flow.async_migrate_entry(hass, entry)
             if not migration_result:
-                _LOGGER.error("Migration failed for entry %s", entry.entry_id)
-                return False
+                raise ConfigEntryError(
+                    f"Config entry {entry.entry_id} could not be migrated"
+                )
             _LOGGER.info("Fallback migration completed successfully")
 
         # Keep true config subentries in sync with current devices[] records.
@@ -587,9 +594,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Always use coordinator mode
         return await _setup_coordinator_entry(hass, entry)
 
-    except Exception as e:
-        _LOGGER.error("Error setting up Modbus Manager: %s", str(e))
-        return False
+    except (ConfigEntryNotReady, ConfigEntryError):
+        raise
+    except Exception as err:
+        raise ConfigEntryError("Modbus Manager could not be loaded") from err
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
