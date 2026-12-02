@@ -1,0 +1,67 @@
+"""Per-entry runtime objects for one loaded config entry.
+
+Process-wide ``hass.data[DOMAIN]`` keys are not stored here. Those are
+``_reload_in_progress`` and the shared hub cache ``global_hub_{host}_{port}``.
+Template file stems stay in the ``template_loader`` module cache.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.core import HomeAssistant
+
+from .const import DOMAIN
+
+
+@dataclass
+class ModbusRuntimeData:
+    """Coordinator, transport, and performance monitor for one entry."""
+
+    coordinator: Any
+    transport: Any | None = None
+    performance_monitor: Any | None = None
+
+
+type ModbusManagerConfigEntry = ConfigEntry[ModbusRuntimeData]
+
+
+def runtime_from_entry(entry: ConfigEntry) -> ModbusRuntimeData | None:
+    """Return runtime data when this entry has it.
+
+    During ``async_setup_entry`` the entry is not LOADED yet. Callers that
+    must ignore an unloaded entry check ``entry.state`` themselves.
+    """
+    runtime = getattr(entry, "runtime_data", None)
+    if isinstance(runtime, ModbusRuntimeData):
+        return runtime
+    return None
+
+
+def loaded_modbus_entries(
+    hass: HomeAssistant,
+) -> list[tuple[ConfigEntry, ModbusRuntimeData]]:
+    """Loaded entries and their runtime data. Skips process-wide hass.data keys."""
+    found: list[tuple[ConfigEntry, ModbusRuntimeData]] = []
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is not ConfigEntryState.LOADED:
+            continue
+        runtime = runtime_from_entry(entry)
+        if runtime is not None:
+            found.append((entry, runtime))
+    return found
+
+
+def coordinator_for_entry_id(hass: HomeAssistant, entry_id: str | None) -> Any | None:
+    """Return the coordinator for a loaded entry id."""
+    if not entry_id:
+        return None
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.state is not ConfigEntryState.LOADED:
+        return None
+    runtime = runtime_from_entry(entry)
+    if runtime is None:
+        return None
+    return runtime.coordinator

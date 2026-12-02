@@ -24,6 +24,7 @@ from .device_utils import (
 from .entity import ModbusEntity
 from .keepalive import clamp_for_write, readback_capped_ok, store_keepalive_setpoint
 from .logger import ModbusManagerLogger
+from .runtime_data import runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -484,12 +485,8 @@ async def async_setup_entry(
         return
     try:
         # Get coordinator from hass.data
-        if entry.entry_id not in hass.data[DOMAIN]:
-            _LOGGER.error("No coordinator data found for entry %s", entry.entry_id)
-            return
-
-        coordinator_data = hass.data[DOMAIN][entry.entry_id]
-        coordinator = coordinator_data.get("coordinator")
+        runtime = runtime_from_entry(entry)
+        coordinator = runtime.coordinator if runtime is not None else None
 
         if not coordinator:
             _LOGGER.error("No coordinator found for entry %s", entry.entry_id)

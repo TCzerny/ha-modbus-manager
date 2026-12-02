@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -19,9 +19,9 @@ from .combined_specs import (
     SOURCE_ROLE_INVERTER,
     combination_type_for_entry,
 )
-from .const import DOMAIN
 from .device_utils import entry_device_type_set
 from .logger import ModbusManagerLogger
+from .runtime_data import runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -97,11 +97,11 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not source_entry_id:
             return {"entry_id": None, "available": False, "data": {}}
 
-        source_data = self.hass.data.get(DOMAIN, {}).get(source_entry_id)
-        if not isinstance(source_data, dict):
+        entry = self.hass.config_entries.async_get_entry(source_entry_id)
+        if entry is None or entry.state is not ConfigEntryState.LOADED:
             return {"entry_id": source_entry_id, "available": False, "data": {}}
-
-        source_coordinator = source_data.get("coordinator")
+        runtime = runtime_from_entry(entry)
+        source_coordinator = runtime.coordinator if runtime is not None else None
         if source_coordinator is None:
             return {"entry_id": source_entry_id, "available": False, "data": {}}
 

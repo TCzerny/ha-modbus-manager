@@ -12,7 +12,6 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.template import Template
 
-from .const import DOMAIN
 from .device_utils import (
     apply_template_entity_display,
     create_base_extra_state_attributes,
@@ -311,14 +310,12 @@ class ModbusCalculatedSensor(SensorEntity):
             return True  # Default to available if check fails
 
     def _get_coordinator(self):
-        """Get coordinator from hass.data if available."""
-        if not getattr(self, "_config_entry_id", None):
-            return None
-        domain_data = self.hass.data.get(DOMAIN, {})
-        entry_data = domain_data.get(self._config_entry_id)
-        if not entry_data:
-            return None
-        return entry_data.get("coordinator")
+        """Get the coordinator for this entity's loaded config entry."""
+        from .runtime_data import coordinator_for_entry_id
+
+        return coordinator_for_entry_id(
+            self.hass, getattr(self, "_config_entry_id", None)
+        )
 
     def _is_data_available(self) -> bool:
         """Return False if the hub is offline or last update failed."""
@@ -829,14 +826,10 @@ class ModbusCalculatedBinarySensor(BinarySensorEntity):
             return True
 
     def _get_coordinator(self):
-        """Get coordinator from hass.data if available."""
-        if not self._config_entry_id:
-            return None
-        domain_data = self.hass.data.get(DOMAIN, {})
-        entry_data = domain_data.get(self._config_entry_id)
-        if not entry_data:
-            return None
-        return entry_data.get("coordinator")
+        """Get the coordinator for this entity's loaded config entry."""
+        from .runtime_data import coordinator_for_entry_id
+
+        return coordinator_for_entry_id(self.hass, self._config_entry_id)
 
     def _is_data_available(self) -> bool:
         """Return False if the hub is offline or last update failed."""

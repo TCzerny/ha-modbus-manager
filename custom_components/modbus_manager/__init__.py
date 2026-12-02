@@ -57,6 +57,7 @@ from .logger import ModbusManagerLogger
 from .modbus_client import async_create_modbus_transport
 from .performance_monitor import PerformanceMonitor
 from .register_optimizer import RegisterOptimizer
+from .runtime_data import ModbusRuntimeData, loaded_modbus_entries
 from .template_loader import (
     async_ensure_template_name_stems,
     get_template_by_name,
@@ -316,6 +317,11 @@ def _safe_generic_export_path(config_dir: str, filename: str) -> str | None:
 
 async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     """Set up the Modbus Manager component."""
+    # Process-wide keys only. Per-entry coordinator, transport, and the
+    # performance monitor live on ConfigEntry.runtime_data.
+    # _reload_in_progress: a template reload must not close the shared hub.
+    # global_hub_{host}_{port}: shared ModbusHub cache, written in modbus_client.py.
+    # Template file stems stay in the template_loader module cache.
     hass.data.setdefault(DOMAIN, {})
 
     # Set Home Assistant instance for custom template loading
@@ -358,17 +364,12 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
             entry=entry,
         )
 
-        # Store coordinator in hass.data
-        devices = entry.data.get("devices", [])
-        hass.data[DOMAIN][entry.entry_id] = {
-            "coordinator": coordinator,
-            "hub": hub,
-            "prefix": entry.data.get("prefix", "unknown"),
-            "template": entry.data.get("template", "unknown"),
-            "devices": devices,
-            "device_count": len(devices),
-            "performance_monitor": coordinator.performance_monitor,
-        }
+        # Store coordinator on the config entry. Unload drops the entry.
+        entry.runtime_data = ModbusRuntimeData(
+            coordinator=coordinator,
+            transport=hub,
+            performance_monitor=coordinator.performance_monitor,
+        )
 
         # Registry devices before platforms so the config-flow finish screen
         # can offer name and area for inverter, battery, and wallbox.
@@ -497,17 +498,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             from .combined_specs import combination_type_for_entry
 
             combination_type_for_entry(hass, entry)
-            hass.data.setdefault(DOMAIN, {})
             coordinator = CombinedDeviceCoordinator(hass=hass, entry=entry)
             await coordinator.async_load_daily_meters()
-            hass.data[DOMAIN][entry.entry_id] = {
-                "entry_type": ENTRY_TYPE_COMBINED_DEVICE,
-                "combined_prefix": entry.data.get("combined_prefix"),
-                "source_entry_id_a": entry.data.get("source_entry_id_a"),
-                "source_entry_id_b": entry.data.get("source_entry_id_b"),
-                "combination_type": entry.data.get("combination_type"),
-                "coordinator": coordinator,
-            }
+            entry.runtime_data = ModbusRuntimeData(coordinator=coordinator)
             await async_register_entry_devices(hass, entry)
             initial_refresh_task = asyncio.create_task(
                 coordinator.async_config_entry_first_refresh()
@@ -606,18 +599,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if entry_type == ENTRY_TYPE_COMBINED_DEVICE:
             # Unload every platform. Older versions also forwarded controls.
             await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-            if DOMAIN in hass.data and entry.entry_id in hass.data[DOMAIN]:
-                combined_data = hass.data[DOMAIN][entry.entry_id]
-                coordinator = (
-                    combined_data.get("coordinator")
-                    if isinstance(combined_data, dict)
-                    else None
-                )
-                if coordinator and hasattr(coordinator, "mark_as_unloading"):
-                    coordinator.mark_as_unloading()
-                if coordinator and hasattr(coordinator, "async_remove_daily_meters"):
-                    await coordinator.async_remove_daily_meters()
-                del hass.data[DOMAIN][entry.entry_id]
+            runtime = getattr(entry, "runtime_data", None)
+            coordinator = (
+                runtime.coordinator if isinstance(runtime, ModbusRuntimeData) else None
+            )
+            if coordinator and hasattr(coordinator, "mark_as_unloading"):
+                coordinator.mark_as_unloading()
+            if coordinator and hasattr(coordinator, "async_remove_daily_meters"):
+                await coordinator.async_remove_daily_meters()
             _LOGGER.debug(
                 "Unloaded combined device placeholder for %s",
                 entry.data.get("combined_prefix", entry.entry_id),
@@ -636,9 +625,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.debug("🔄 Reload detected - keeping Modbus connection alive")
 
         # Stop cyclic keepalive writes before the platforms go away.
-        hub_entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
-        if isinstance(hub_entry_data, dict):
-            keepalive = getattr(hub_entry_data.get("coordinator"), "keepalive", None)
+        hub_runtime = getattr(entry, "runtime_data", None)
+        if isinstance(hub_runtime, ModbusRuntimeData):
+            keepalive = getattr(hub_runtime.coordinator, "keepalive", None)
             if keepalive is not None:
                 keepalive.stop_all("unload")
 
@@ -655,17 +644,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.error("Error unloading platforms: %s", str(e))
 
         # Close Modbus hub on unload unless a template reload is in progress.
-        if entry.entry_id in hass.data[DOMAIN]:
-            hub_data = hass.data[DOMAIN][entry.entry_id]
-
-            # Mark coordinator as unloading and invalidate cache before unloading
-            if "coordinator" in hub_data:
-                coordinator = hub_data["coordinator"]
+        hub_runtime = getattr(entry, "runtime_data", None)
+        if isinstance(hub_runtime, ModbusRuntimeData):
+            coordinator = hub_runtime.coordinator
+            if coordinator is not None and hasattr(coordinator, "mark_as_unloading"):
                 coordinator.mark_as_unloading()
                 _LOGGER.debug("Coordinator marked as unloading and cache invalidated")
 
-            if "hub" in hub_data:
-                hub = hub_data["hub"]
+            hub = hub_runtime.transport
+            if hub is not None:
                 host = entry.data.get("host", "unknown")
                 port = entry.data.get("port", 502)
                 hub_name = f"modbus_manager_{host}_{port}"
@@ -691,18 +678,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         await hub.async_close()
                         _LOGGER.debug("Modbus transport successfully closed")
 
-                        if hub_name in hass.data[DOMAIN]:
-                            del hass.data[DOMAIN][hub_name]
-                        if global_hub_key in hass.data[DOMAIN]:
-                            del hass.data[DOMAIN][global_hub_key]
+                        domain_data = hass.data.get(DOMAIN, {})
+                        if hub_name in domain_data:
+                            del domain_data[hub_name]
+                        if global_hub_key in domain_data:
+                            del domain_data[global_hub_key]
                     except Exception as e:
                         _LOGGER.warning("Error closing Modbus hub: %s", str(e))
-
-            # Delete data (but hub reference remains for reload)
-            if not is_reload:
-                del hass.data[DOMAIN][entry.entry_id]
-            else:
-                _LOGGER.debug("Keeping entry data for reload")
 
         _LOGGER.debug(
             "Modbus Manager successfully unloaded for %s",
@@ -731,12 +713,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             if device_id:
                 # Get metrics for specific device
                 found = False
-                for entry_id, data in hass.data[DOMAIN].items():
-                    if not isinstance(data, dict):
-                        continue
-                    prefix = data.get("prefix")
+                for config_entry, runtime in loaded_modbus_entries(hass):
+                    prefix = config_entry.data.get("prefix")
                     if prefix and prefix == device_id.replace("modbus_manager_", ""):
-                        coordinator = data.get("coordinator")
+                        coordinator = runtime.coordinator
                         if coordinator and hasattr(coordinator, "performance_monitor"):
                             performance_monitor = coordinator.performance_monitor
                             if performance_monitor:
@@ -823,10 +803,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             else:
                 # Get global metrics from all coordinators
                 global_summary = {}
-                for entry_id, data in hass.data[DOMAIN].items():
-                    if not isinstance(data, dict):
-                        continue
-                    coordinator = data.get("coordinator")
+                for config_entry, runtime in loaded_modbus_entries(hass):
+                    entry_id = config_entry.entry_id
+                    coordinator = runtime.coordinator
                     if coordinator and hasattr(coordinator, "performance_monitor"):
                         performance_monitor = coordinator.performance_monitor
                         if performance_monitor:
@@ -839,8 +818,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     # Create notification with global metrics
                     message = "Global Performance Metrics\n\n"
                     for entry_id, metrics in global_summary.items():
-                        device_data = hass.data[DOMAIN].get(entry_id, {})
-                        prefix = device_data.get("prefix", "unknown")
+                        prefix = config_entry.data.get("prefix", "unknown")
 
                         # Use device-specific metrics, not global (global is always 0)
                         device_metrics = metrics.get("devices", {}).get(prefix, {})
@@ -921,12 +899,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             if device_id:
                 # Reset metrics for specific device
                 found = False
-                for entry_id, data in hass.data[DOMAIN].items():
-                    if not isinstance(data, dict):
-                        continue
-                    prefix = data.get("prefix")
+                for config_entry, runtime in loaded_modbus_entries(hass):
+                    prefix = config_entry.data.get("prefix")
                     if prefix and prefix == device_id.replace("modbus_manager_", ""):
-                        coordinator = data.get("coordinator")
+                        coordinator = runtime.coordinator
                         if coordinator and hasattr(coordinator, "performance_monitor"):
                             performance_monitor = coordinator.performance_monitor
                             if performance_monitor:
@@ -943,10 +919,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             else:
                 # Reset global metrics for all coordinators
                 reset_count = 0
-                for entry_id, data in hass.data[DOMAIN].items():
-                    if not isinstance(data, dict):
-                        continue
-                    coordinator = data.get("coordinator")
+                for config_entry, runtime in loaded_modbus_entries(hass):
+                    entry_id = config_entry.entry_id
+                    coordinator = runtime.coordinator
                     if coordinator and hasattr(coordinator, "performance_monitor"):
                         performance_monitor = coordinator.performance_monitor
                         if performance_monitor:
@@ -1089,28 +1064,15 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         updated_entities = 0
 
         # Iterate through all config entries
-        for entry_id, entry_data in list(hass.data[DOMAIN].items()):
-            # Skip non-entry data (like hubs, locks, etc.)
-            if not isinstance(entry_data, dict) or "template" not in entry_data:
+        for config_entry, _runtime in loaded_modbus_entries(hass):
+            entry_id = config_entry.entry_id
+            if "template" not in config_entry.data:
                 continue
-
-            # Filter by entry_id if provided
             if entry_id_filter and entry_id != entry_id_filter:
                 continue
 
-            # Get the config entry
-            config_entry = None
-            for entry in hass.config_entries.async_entries(DOMAIN):
-                if entry.entry_id == entry_id:
-                    config_entry = entry
-                    break
-
-            if not config_entry:
-                _LOGGER.warning("Config entry %s not found", entry_id)
-                continue
-
-            template_name = entry_data.get("template")
-            prefix = entry_data.get("prefix", "unknown")
+            template_name = config_entry.data.get("template")
+            prefix = config_entry.data.get("prefix", "unknown")
 
             from .generic_device import is_generic_device_template
 
@@ -1242,11 +1204,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     new_data["template_version"] = template_data.get("version", 1)
 
                     hass.config_entries.async_update_entry(config_entry, data=new_data)
-
-                    # Update runtime data
-                    entry_data["registers"] = template_registers
-                    entry_data["calculated_entities"] = template_calculated
-                    entry_data["controls"] = template_controls
 
                     updated_entries += 1
 

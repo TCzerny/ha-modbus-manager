@@ -9,12 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
+from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import create_base_extra_state_attributes, is_coordinator_connected
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .modbus_utils import reject_hex_encoding_for_control
+from .runtime_data import runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -25,7 +26,10 @@ async def async_setup_entry(
     """Set up Modbus Manager coordinator text entities from a config entry."""
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
         return
-    coordinator: ModbusCoordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    runtime = runtime_from_entry(entry)
+    if runtime is None or runtime.coordinator is None:
+        return
+    coordinator = runtime.coordinator
 
     # Get all entities from coordinator (structured dict)
     entities_dict = await coordinator._collect_all_registers()
@@ -242,9 +246,9 @@ class ModbusCoordinatorText(ModbusEntity, TextEntity):
                     self._attr_extra_state_attributes = {
                         **self._attr_extra_state_attributes,
                         "raw_value": raw_value if raw_value is not None else "N/A",
-                        "processed_value": processed_value
-                        if processed_value is not None
-                        else "N/A",
+                        "processed_value": (
+                            processed_value if processed_value is not None else "N/A"
+                        ),
                     }
                     if numeric_value is not None:
                         self._attr_extra_state_attributes[

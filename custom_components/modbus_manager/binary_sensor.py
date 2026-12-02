@@ -15,7 +15,7 @@ from .combined_entities import (
     CombinedComputedBinarySensor,
 )
 from .combined_specs import COMBINED_BINARY_METRIC_SPECS, combination_type_for_entry
-from .const import CONF_ENTRY_TYPE, CONF_MM_GROUP, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
+from .const import CONF_ENTRY_TYPE, CONF_MM_GROUP, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
     create_base_extra_state_attributes,
@@ -25,6 +25,7 @@ from .device_utils import (
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .modbus_utils import is_valid_modbus_address
+from .runtime_data import runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -35,12 +36,8 @@ async def async_setup_entry(
     """Set up Modbus Manager coordinator binary sensors from a config entry."""
     try:
         # Get coordinator from hass.data
-        if entry.entry_id not in hass.data[DOMAIN]:
-            _LOGGER.error("No coordinator data found for entry %s", entry.entry_id)
-            return
-
-        coordinator_data = hass.data[DOMAIN][entry.entry_id]
-        coordinator = coordinator_data.get("coordinator")
+        runtime = runtime_from_entry(entry)
+        coordinator = runtime.coordinator if runtime is not None else None
 
         if not coordinator:
             _LOGGER.error("No coordinator found for entry %s", entry.entry_id)

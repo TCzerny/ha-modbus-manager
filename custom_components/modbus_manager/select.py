@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
+from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
     create_base_extra_state_attributes,
@@ -23,6 +23,7 @@ from .device_utils import (
 from .entity import ModbusEntity
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
+from .runtime_data import runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -384,12 +385,8 @@ async def async_setup_entry(
         return
     try:
         # Get coordinator from hass.data
-        if entry.entry_id not in hass.data[DOMAIN]:
-            _LOGGER.error("No coordinator data found for entry %s", entry.entry_id)
-            return
-
-        coordinator_data = hass.data[DOMAIN][entry.entry_id]
-        coordinator = coordinator_data.get("coordinator")
+        runtime = runtime_from_entry(entry)
+        coordinator = runtime.coordinator if runtime is not None else None
 
         if not coordinator:
             _LOGGER.error("No coordinator found for entry %s", entry.entry_id)

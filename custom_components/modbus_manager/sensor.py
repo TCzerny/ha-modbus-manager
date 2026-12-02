@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .combined_entities import CombinedPairTypeSensor, CombinedSumSensor
 from .combined_specs import COMBINED_SENSOR_METRIC_SPECS, combination_type_for_entry
-from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
+from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
     create_base_extra_state_attributes,
@@ -22,6 +22,7 @@ from .device_utils import (
 )
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
+from .runtime_data import runtime_from_entry
 from .template_loader import load_templates
 from .value_processor import resolve_flags_sensor_values
 
@@ -289,12 +290,8 @@ async def async_setup_entry(
     """Set up Modbus Sensors from a config entry."""
     try:
         # Get coordinator from hass.data
-        if entry.entry_id not in hass.data[DOMAIN]:
-            _LOGGER.error("No coordinator data found for entry %s", entry.entry_id)
-            return
-
-        coordinator_data = hass.data[DOMAIN][entry.entry_id]
-        coordinator = coordinator_data.get("coordinator")
+        runtime = runtime_from_entry(entry)
+        coordinator = runtime.coordinator if runtime is not None else None
 
         if not coordinator:
             _LOGGER.error("No coordinator found for entry %s", entry.entry_id)

@@ -392,6 +392,8 @@ async def async_create_modbus_transport(
     hub_name = f"modbus_manager_{host}_{port}"
     global_hub_key = f"global_hub_{host}_{port}"
     connect_timeout = stored_entry_value(entry.data, entry.options, "timeout", 5)
+    # Shared ModbusHub objects for one host and port. Not per-entry runtime data.
+    # The key is global_hub_{host}_{port}. Per-entry objects live on runtime_data.
     domain_data = hass.data.setdefault(DOMAIN, {})
 
     existing_hub = domain_data.get(global_hub_key)
