@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🔄 Changed
+
+- **Config flow field help and options storage**: Every setup and options field has a description in English, German, Spanish, and Italian. Timeout, delay, message wait, post-write settle, Fast/Medium/Slow seconds, and dynamic device options saved from the options flow are stored on the config entry options. Existing data keys stay, so a current install loads with no reconfigure and no new `unique_id`. The three scan-group fields stay.
+
 ## [1.3.16] - 2026-11-27
 
 ### 🐛 Fixed

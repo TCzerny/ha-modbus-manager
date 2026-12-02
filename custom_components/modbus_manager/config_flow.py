@@ -5,7 +5,7 @@ import copy
 import json
 import os
 from signal import default_int_handler
-from typing import Any, List
+from typing import Any, List, Mapping
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -88,7 +88,15 @@ from .generic_device import (
 )
 from .hub_identify import IdentifyHit, async_identify_hub
 from .logger import ModbusManagerLogger
-from .scan_groups import persist_scan_groups, scan_group_seconds_from_config
+from .scan_groups import (
+    CONNECTION_OPTION_KEYS,
+    DEVICE_OPTION_KEYS,
+    DEVICE_TUNABLES_OPTION,
+    is_option_tunable,
+    persist_scan_groups,
+    scan_group_seconds_from_config,
+    stored_entry_value,
+)
 from .template_catalog import (
     DEVICE_CATEGORY_GENERIC,
     add_device_categories,
@@ -191,9 +199,12 @@ def _apply_post_write_settle_to_entry_data(
         hub["post_write_settle_milliseconds"] = milliseconds
 
 
-def _scan_group_schema_fields(source: dict[str, Any] | None = None) -> dict[Any, Any]:
+def _scan_group_schema_fields(
+    source: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
+) -> dict[Any, Any]:
     """Hub Fast / Medium / Slow poll intervals (seconds)."""
-    seconds = scan_group_seconds_from_config(source)
+    seconds = scan_group_seconds_from_config(source, options)
     return {
         vol.Optional(CONF_SCAN_GROUP_FAST, default=seconds[SCAN_GROUP_FAST]): vol.All(
             vol.Coerce(int),
@@ -621,8 +632,15 @@ def _apply_device_reconfigure(
     selected_device_id: str,
     user_input: dict[str, Any],
     template_data: dict[str, Any] | None,
-) -> dict[str, Any]:
-    """Return new hub entry.data with one devices[] record updated."""
+    *,
+    keep_dynamic_in_data: bool = True,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return new hub entry.data and dynamic options for one devices[] record.
+
+    Identity fields stay on the device record. When ``keep_dynamic_in_data``
+    is false, template dynamic options are returned separately and are not
+    written back onto ``entry.data``.
+    """
     devices: list[dict[str, Any]] = []
     for device in entry_data.get("devices") or []:
         if not isinstance(device, dict):
@@ -659,13 +677,18 @@ def _apply_device_reconfigure(
         updated_device["selected_model"] = user_input["selected_model"]
 
     pack_locked = _hub_has_separate_pack(devices, updated_device)
+    tunables: dict[str, Any] = {}
     for field_name in dynamic_config:
         if field_name == "valid_models":
             continue
         if field_name == "battery_config" and pack_locked:
             continue
-        if field_name in user_input:
-            updated_device[field_name] = user_input[field_name]
+        if field_name not in user_input:
+            continue
+        if not keep_dynamic_in_data and is_option_tunable(field_name):
+            tunables[field_name] = user_input[field_name]
+            continue
+        updated_device[field_name] = user_input[field_name]
 
     if pack_locked:
         pack = next(
@@ -711,14 +734,54 @@ def _apply_device_reconfigure(
         )
         if "selected_model" in updated_device:
             new_data["selected_model"] = updated_device["selected_model"]
-        for field_name in dynamic_config:
-            if field_name in updated_device:
-                new_data[field_name] = updated_device[field_name]
-        if _hub_has_separate_pack(new_devices, updated_device):
-            new_data["battery_enabled"] = True
-            new_data["battery_config"] = updated_device.get("battery_config")
+        if keep_dynamic_in_data:
+            for field_name in dynamic_config:
+                if field_name in updated_device:
+                    new_data[field_name] = updated_device[field_name]
+            if _hub_has_separate_pack(new_devices, updated_device):
+                new_data["battery_enabled"] = True
+                new_data["battery_config"] = updated_device.get("battery_config")
 
-    return new_data
+    return new_data, tunables
+
+
+def _overlay_device_option_values(
+    device: dict[str, Any], options: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    """Form defaults: per-device options, then hub options, then stored data."""
+    merged = dict(device)
+    options = options or {}
+    bucket = options.get(DEVICE_TUNABLES_OPTION)
+    device_id = str(device.get("device_entry_id") or "")
+    per_device: Mapping[str, Any] = {}
+    if device_id and isinstance(bucket, Mapping):
+        raw = bucket.get(device_id)
+        if isinstance(raw, Mapping):
+            per_device = raw
+    for key in DEVICE_OPTION_KEYS:
+        if key in per_device:
+            merged[key] = per_device[key]
+        elif key in options:
+            merged[key] = options[key]
+    return merged
+
+
+def _park_option_tunables(
+    original_data: Mapping[str, Any],
+    new_data: dict[str, Any],
+    options: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Keep a new tunable in options. Leave an existing data key at its old value."""
+    parked = dict(options or {})
+    for key in list(new_data):
+        if not is_option_tunable(key):
+            continue
+        parked[key] = new_data[key]
+        if key in original_data:
+            new_data[key] = original_data[key]
+        else:
+            new_data.pop(key, None)
+    return parked
 
 
 def _dynamic_input_for_device(
@@ -4560,7 +4623,7 @@ class ModbusManagerDeviceSubentryFlow(
             ):
                 return self.async_abort(reason="already_configured")
 
-            new_data = _apply_device_reconfigure(
+            new_data, _tunables = _apply_device_reconfigure(
                 entry.data,
                 selected_device_id,
                 user_input,
@@ -4867,6 +4930,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         selected_device = _apply_entry_data_fallbacks_to_device(
             selected_device, self.config_entry.data
         )
+        selected_device = _overlay_device_option_values(
+            selected_device, self.config_entry.options
+        )
         template_name = selected_device.get("template")
         template_data = (
             await get_template_by_name(template_name) if template_name else None
@@ -4886,16 +4952,25 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                 errors["prefix"] = "already_configured"
             else:
                 try:
-                    new_data = _apply_device_reconfigure(
+                    new_data, tunables = _apply_device_reconfigure(
                         self.config_entry.data,
                         selected_device.get("device_entry_id"),
                         user_input,
                         template_data,
+                        keep_dynamic_in_data=False,
                     )
                 except ValueError:
                     return self.async_abort(reason="config_error")
+                options = dict(self.config_entry.options)
+                device_id = str(selected_device.get("device_entry_id") or "")
+                if device_id and tunables:
+                    bucket = dict(options.get(DEVICE_TUNABLES_OPTION) or {})
+                    current = dict(bucket.get(device_id) or {})
+                    current.update(tunables)
+                    bucket[device_id] = current
+                    options[DEVICE_TUNABLES_OPTION] = bucket
                 self.hass.config_entries.async_update_entry(
-                    self.config_entry, data=new_data
+                    self.config_entry, data=new_data, options=options
                 )
                 await self.hass.config_entries.async_reload(self.config_entry.entry_id)
                 return self.async_create_entry(title="", data={})
@@ -5515,30 +5590,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     errors["host"] = "endpoint_in_use"
 
             if not errors:
-                new_data = dict(self.config_entry.data)
-                new_data["timeout"] = user_input.get(
-                    "timeout",
-                    self.config_entry.data.get("timeout", DEFAULT_TIMEOUT),
-                )
-                new_data["delay"] = user_input.get(
-                    "delay", self.config_entry.data.get("delay", DEFAULT_DELAY)
-                )
-                new_data["message_wait_milliseconds"] = user_input.get(
-                    "message_wait_milliseconds",
-                    self.config_entry.data.get(
-                        "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
-                    ),
-                )
-                _apply_post_write_settle_to_entry_data(
-                    new_data,
-                    int(
-                        user_input.get(
-                            "post_write_settle_milliseconds",
-                            _entry_post_write_settle_ms(self.config_entry.data),
-                        )
-                    ),
-                )
-                persist_scan_groups(new_data, user_input)
+                original = self.config_entry.data
+                options = dict(self.config_entry.options)
+                new_data = dict(original)
                 new_data["host"] = new_host
                 new_data["port"] = new_port
                 if current_modbus in _TCP_RTU_MODBUS_TYPES:
@@ -5556,13 +5610,27 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     hub_config = dict(hub_config)
                     hub_config["host"] = new_host
                     hub_config["port"] = new_port
-                    hub_config["post_write_settle_milliseconds"] = new_data[
-                        "post_write_settle_milliseconds"
-                    ]
                     if new_data.get("modbus_type"):
                         hub_config["type"] = new_data["modbus_type"]
                     new_data["hub"] = hub_config
-                persist_scan_groups(new_data, user_input)
+
+                scratch: dict[str, Any] = {}
+                persist_scan_groups(scratch, user_input)
+                for key in CONNECTION_OPTION_KEYS:
+                    if key in user_input:
+                        options[key] = user_input[key]
+                    elif key in scratch:
+                        options[key] = scratch[key]
+                for key in (
+                    CONF_SCAN_GROUP_FAST,
+                    CONF_SCAN_GROUP_MEDIUM,
+                    CONF_SCAN_GROUP_SLOW,
+                ):
+                    if key in scratch:
+                        options[key] = scratch[key]
+                settle = user_input.get("post_write_settle_milliseconds")
+                if settle is not None:
+                    options["post_write_settle_milliseconds"] = int(settle)
 
                 endpoint_changed = (new_host, new_port) != (
                     current_host,
@@ -5586,13 +5654,22 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     new_port,
                 )
                 scan_options = {
-                    CONF_SCAN_GROUP_FAST: new_data[CONF_SCAN_GROUP_FAST],
-                    CONF_SCAN_GROUP_MEDIUM: new_data[CONF_SCAN_GROUP_MEDIUM],
-                    CONF_SCAN_GROUP_SLOW: new_data[CONF_SCAN_GROUP_SLOW],
+                    CONF_SCAN_GROUP_FAST: options.get(
+                        CONF_SCAN_GROUP_FAST,
+                        stored_entry_value(original, options, CONF_SCAN_GROUP_FAST),
+                    ),
+                    CONF_SCAN_GROUP_MEDIUM: options.get(
+                        CONF_SCAN_GROUP_MEDIUM,
+                        stored_entry_value(original, options, CONF_SCAN_GROUP_MEDIUM),
+                    ),
+                    CONF_SCAN_GROUP_SLOW: options.get(
+                        CONF_SCAN_GROUP_SLOW,
+                        stored_entry_value(original, options, CONF_SCAN_GROUP_SLOW),
+                    ),
                 }
                 update_kwargs: dict[str, Any] = {
                     "data": new_data,
-                    "options": {**dict(self.config_entry.options), **scan_options},
+                    "options": options,
                 }
                 if entry_title is not None:
                     update_kwargs["title"] = entry_title
@@ -5620,25 +5697,45 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                 vol.Required("port", default=current_port): int,
                 vol.Required(
                     "timeout",
-                    default=self.config_entry.data.get("timeout", DEFAULT_TIMEOUT),
+                    default=stored_entry_value(
+                        self.config_entry.data,
+                        self.config_entry.options,
+                        "timeout",
+                        DEFAULT_TIMEOUT,
+                    ),
                 ): int,
                 vol.Required(
                     "delay",
-                    default=self.config_entry.data.get("delay", DEFAULT_DELAY),
+                    default=stored_entry_value(
+                        self.config_entry.data,
+                        self.config_entry.options,
+                        "delay",
+                        DEFAULT_DELAY,
+                    ),
                 ): int,
                 vol.Required(
                     "message_wait_milliseconds",
-                    default=self.config_entry.data.get(
-                        "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
+                    default=stored_entry_value(
+                        self.config_entry.data,
+                        self.config_entry.options,
+                        "message_wait_milliseconds",
+                        DEFAULT_MESSAGE_WAIT_MS,
                     ),
                 ): int,
                 vol.Required(
                     "post_write_settle_milliseconds",
-                    default=_entry_post_write_settle_ms(self.config_entry.data),
+                    default=stored_entry_value(
+                        self.config_entry.data,
+                        self.config_entry.options,
+                        "post_write_settle_milliseconds",
+                        _entry_post_write_settle_ms(self.config_entry.data),
+                    ),
                 ): int,
             }
         )
-        schema_fields.update(_scan_group_schema_fields(self.config_entry.data))
+        schema_fields.update(
+            _scan_group_schema_fields(self.config_entry.data, self.config_entry.options)
+        )
 
         return self.async_show_form(
             step_id="connection",
@@ -6166,7 +6263,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
 
             for param in dynamic_params:
                 if param in user_input:
-                    old_value = self.config_entry.data.get(param)
+                    old_value = stored_entry_value(
+                        self.config_entry.data, self.config_entry.options, param
+                    )
                     new_value = user_input[param]
                     if old_value != new_value:
                         dynamic_config_changed = True
@@ -6174,6 +6273,11 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
 
             # Update config entry
             new_data = dict(self.config_entry.data)
+            original_device_rows = {
+                str(device.get("device_entry_id")): dict(device)
+                for device in (self.config_entry.data.get("devices") or [])
+                if isinstance(device, dict) and device.get("device_entry_id")
+            }
             new_data.update(user_input)
 
             battery_selection = None
@@ -6276,12 +6380,17 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                         devices.append(battery_device)
                     _apply_hub_battery_from_pack_device(new_data, battery_device)
 
-            # Keep device-specific dynamic config in sync with options updates
+            # Keep device-specific dynamic config in sync with options updates.
+            # Tunables go to options. Identity fields stay on the device record.
             devices = new_data.get("devices")
+            options = dict(self.config_entry.options)
+            bucket = dict(options.get(DEVICE_TUNABLES_OPTION) or {})
             if isinstance(devices, list) and template_name:
                 for device in devices:
                     if device.get("template") != template_name:
                         continue
+                    device_id = str(device.get("device_entry_id") or "")
+                    per_device = dict(bucket.get(device_id) or {}) if device_id else {}
                     for key in dynamic_params:
                         if key not in user_input:
                             continue
@@ -6289,14 +6398,32 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                             user_input.get(key)
                         ):
                             continue
+                        if is_option_tunable(key):
+                            per_device[key] = user_input[key]
+                            continue
                         device[key] = user_input[key]
+                    if device_id and per_device:
+                        bucket[device_id] = per_device
+                    original_row = original_device_rows.get(device_id)
+                    if original_row is None:
+                        continue
+                    for key in list(device):
+                        if not is_option_tunable(key):
+                            continue
+                        if key in original_row:
+                            device[key] = original_row[key]
+                        else:
+                            device.pop(key, None)
+            if bucket:
+                options[DEVICE_TUNABLES_OPTION] = bucket
+            options = _park_option_tunables(self.config_entry.data, new_data, options)
 
             # Remove temporary fields
             new_data.pop("update_template", None)
             new_data.pop("configure_battery", None)
 
             self.hass.config_entries.async_update_entry(
-                self.config_entry, data=new_data
+                self.config_entry, data=new_data, options=options
             )
 
             _LOGGER.info("Configuration updated: %s", config_changes)

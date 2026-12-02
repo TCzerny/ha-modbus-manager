@@ -62,8 +62,10 @@ from .scan_groups import (
     SCAN_GROUPS,
     annotate_entity_buckets,
     annotate_register_scan_timing,
+    device_option_lookup,
     scan_group_seconds_from_config,
     seconds_until_next_due,
+    stored_entry_value,
 )
 from .sunspec_utils import (
     calculate_sunspec_register_address,
@@ -231,20 +233,40 @@ class ModbusCoordinator(DataUpdateCoordinator):
             "selected_model": self.entry.data.get("selected_model"),
             "connection_type": self.entry.data.get("connection_type"),
             "meter_type": self.entry.data.get("meter_type"),
-            "battery_config": self.entry.data.get("battery_config"),
+            "battery_config": stored_entry_value(
+                self.entry.data, self.entry.options, "battery_config"
+            ),
             "firmware_version": self.entry.data.get("firmware_version"),
-            "phases": self.entry.data.get("phases"),
-            "mppt_count": self.entry.data.get("mppt_count"),
-            "string_count": self.entry.data.get("string_count"),
-            "modules": self.entry.data.get("modules"),
+            "phases": stored_entry_value(self.entry.data, self.entry.options, "phases"),
+            "mppt_count": stored_entry_value(
+                self.entry.data, self.entry.options, "mppt_count"
+            ),
+            "string_count": stored_entry_value(
+                self.entry.data, self.entry.options, "string_count"
+            ),
+            "modules": stored_entry_value(
+                self.entry.data, self.entry.options, "modules"
+            ),
             "entity_ids_without_prefix": self.entry.data.get(
                 "entity_ids_without_prefix"
             ),
             "entity_id_strategy_by_device": [
-                (d.get("device_entry_id"), d.get("entity_id_strategy"))
+                (
+                    d.get("device_entry_id"),
+                    (
+                        device_option_lookup(
+                            d, self.entry.options, "entity_id_strategy"
+                        )[1]
+                        if device_option_lookup(
+                            d, self.entry.options, "entity_id_strategy"
+                        )[0]
+                        else d.get("entity_id_strategy")
+                    ),
+                )
                 for d in (devices if isinstance(devices, list) else [])
                 if isinstance(d, dict)
             ],
+            "device_tunables": (self.entry.options or {}).get("device_tunables"),
             "scan_group_fast": self.entry.data.get("scan_group_fast"),
             "scan_group_medium": self.entry.data.get("scan_group_medium"),
             "scan_group_slow": self.entry.data.get("scan_group_slow"),
@@ -257,7 +279,12 @@ class ModbusCoordinator(DataUpdateCoordinator):
         key: str,
         default: Any = None,
     ) -> tuple[Any, str]:
-        """Resolve value with priority: device -> entry fallback -> default."""
+        """Resolve value with priority: options -> device -> entry data -> default."""
+        found, opted = device_option_lookup(
+            device, getattr(self.entry, "options", None), key
+        )
+        if found:
+            return opted, "options"
         if key in device:
             return device.get(key), "device"
         if key in self.entry.data:
@@ -278,13 +305,15 @@ class ModbusCoordinator(DataUpdateCoordinator):
 
     def _resolve_post_write_settle_ms(self) -> int | None:
         """Return configured post-write settle in ms, or None for legacy auto mode."""
-        entry_data = self.entry.data
-        if "post_write_settle_milliseconds" in entry_data:
-            return int(entry_data["post_write_settle_milliseconds"])
-        hub = entry_data.get("hub")
-        if isinstance(hub, dict) and "post_write_settle_milliseconds" in hub:
-            return int(hub["post_write_settle_milliseconds"])
-        return None
+        value = stored_entry_value(
+            self.entry.data,
+            getattr(self.entry, "options", None),
+            "post_write_settle_milliseconds",
+            None,
+        )
+        if value is None:
+            return None
+        return int(value)
 
     def _post_write_settle_seconds(self) -> float:
         """Return post-write settle delay in seconds."""
@@ -461,7 +490,12 @@ class ModbusCoordinator(DataUpdateCoordinator):
                 now = asyncio.get_running_loop().time()
                 if now >= self._next_connect_attempt:
                     self._next_connect_attempt = now + self._connect_retry_interval
-                    connect_timeout = self.entry.data.get("timeout", 5)
+                    connect_timeout = stored_entry_value(
+                        self.entry.data,
+                        getattr(self.entry, "options", None),
+                        "timeout",
+                        5,
+                    )
                     if await async_ensure_hub_connected(self.hub, connect_timeout):
                         self._connect_failure_logged = False
                         _LOGGER.info("Modbus hub reconnected successfully")
@@ -818,13 +852,13 @@ class ModbusCoordinator(DataUpdateCoordinator):
                     ]:
                         continue
 
-                    # Resolve per-device first, then legacy entry fallback, then template default.
-                    if field_name in device:
-                        dynamic_config[field_name] = device[field_name]
-                        dynamic_config_source[field_name] = "device"
-                    elif field_name in self.entry.data:
-                        dynamic_config[field_name] = self.entry.data.get(field_name)
-                        dynamic_config_source[field_name] = "entry"
+                    # Options, then the device record, then legacy entry data, then the template default.
+                    value, source = self._resolve_device_or_entry_value(
+                        device, field_name, None
+                    )
+                    if source != "default":
+                        dynamic_config[field_name] = value
+                        dynamic_config_source[field_name] = source
                     elif isinstance(template_dynamic_config[field_name], dict):
                         default_value = template_dynamic_config[field_name].get(
                             "default"

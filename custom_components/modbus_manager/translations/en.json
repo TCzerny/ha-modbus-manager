@@ -33,6 +33,14 @@
                     "port": "Port",
                     "slave": "Slave ID",
                     "device_type": "Device Type"
+                },
+                "data_description": {
+                    "template": "YAML template used for this device.",
+                    "name": "Name shown for this device or entity.",
+                    "host": "IP address or hostname of the Modbus hub.",
+                    "port": "TCP port or serial device path.",
+                    "slave": "Modbus unit id used by this connection.",
+                    "device_type": "Role of this device on the hub."
                 }
             },
             "detect": {
@@ -49,6 +57,18 @@
                     "scan_group_fast": "Fast poll group (seconds)",
                     "scan_group_medium": "Medium poll group (seconds)",
                     "scan_group_slow": "Slow poll group (seconds)"
+                },
+                "data_description": {
+                    "host": "IP address or hostname of the Modbus hub.",
+                    "port": "TCP port or serial device path.",
+                    "modbus_type": "TCP, RTU over TCP, or serial.",
+                    "tls": "Use TLS for this TCP connection.",
+                    "timeout": "How many seconds to wait for a Modbus reply.",
+                    "delay": "Seconds to wait between Modbus requests.",
+                    "message_wait_milliseconds": "Pause between Modbus frames, in milliseconds.",
+                    "scan_group_fast": "Seconds between Fast group polls. Minimum 1.",
+                    "scan_group_medium": "Seconds between Medium group polls. Minimum 1.",
+                    "scan_group_slow": "Seconds between Slow group polls. Minimum 1."
                 }
             },
             "template": {
@@ -57,6 +77,10 @@
                 "data": {
                     "template": "Device template",
                     "template_category": "Device category"
+                },
+                "data_description": {
+                    "template": "YAML template used for this device.",
+                    "template_category": "Device category used to filter templates."
                 }
             },
             "template_pick": {
@@ -64,6 +88,9 @@
                 "description": "Category: {category}. Labels are manufacturer and model. Combined Device stays on the first setup menu.",
                 "data": {
                     "template": "Manufacturer — model"
+                },
+                "data_description": {
+                    "template": "YAML template used for this device."
                 }
             },
             "generic_entity": {
@@ -71,6 +98,9 @@
                 "description": "Entities added so far: {entity_count}. Holding and input registers only (no coils).",
                 "data": {
                     "entity_type": "Entity type"
+                },
+                "data_description": {
+                    "entity_type": "Platform used for this row, such as sensor or switch."
                 }
             },
             "generic_entity_core": {
@@ -89,6 +119,20 @@
                     "mm_group": "mm_group",
                     "translation_key": "Translation key (optional)",
                     "enabled_by_default": "Enabled by default"
+                },
+                "data_description": {
+                    "unique_id": "Stable id stored for this entity. Changing it splits history.",
+                    "name": "Name shown for this device or entity.",
+                    "address": "First Modbus register address for this row.",
+                    "input_type": "Modbus table to read, such as holding or input.",
+                    "data_type": "How the register bytes are decoded.",
+                    "scan_interval": "Legacy poll interval in seconds. Prefer a scan group.",
+                    "scan_group": "Fast, Medium, or Slow poll group for this row.",
+                    "entity_category": "Diagnostic, config, or a normal entity.",
+                    "icon": "Icon shown for this entity.",
+                    "mm_group": "Group this entity belongs to in Modbus Manager.",
+                    "translation_key": "Translation key for the entity name.",
+                    "enabled_by_default": "Create this entity enabled."
                 }
             },
             "generic_entity_fields": {
@@ -133,6 +177,46 @@
                     "button_press_value": "Button press value",
                     "options_text": "Options (one line, comma-separated: 0: Off, 1: On)",
                     "max_length": "Max length (bytes)"
+                },
+                "data_description": {
+                    "unique_id": "Stable id stored for this entity. Changing it splits history.",
+                    "name": "Name shown for this device or entity.",
+                    "address": "First Modbus register address for this row.",
+                    "input_type": "Modbus table to read, such as holding or input.",
+                    "data_type": "How the register bytes are decoded.",
+                    "count": "How many registers this value spans.",
+                    "scale": "Multiply the raw register by this number.",
+                    "offset": "Number added after scaling.",
+                    "precision": "Decimal places shown for this number.",
+                    "unit_of_measurement": "Unit shown next to the value.",
+                    "device_class": "Home Assistant device class for this entity.",
+                    "state_class": "How Home Assistant records this sensor over time.",
+                    "scan_interval": "Legacy poll interval in seconds. Prefer a scan group.",
+                    "scan_group": "Fast, Medium, or Slow poll group for this row.",
+                    "encoding": "Text encoding used for string registers.",
+                    "byte_order": "Order of bytes inside a multi-register value.",
+                    "swap": "Swap register words before decoding.",
+                    "entity_category": "Diagnostic, config, or a normal entity.",
+                    "icon": "Icon shown for this entity.",
+                    "mm_group": "Group this entity belongs to in Modbus Manager.",
+                    "bitmask": "Bits kept from the register before scaling.",
+                    "bit_position": "Bit inside the register that this entity reads.",
+                    "map_text": "Text shown for each numeric value.",
+                    "flags_text": "Labels for the bits in this register.",
+                    "read_function_code": "Modbus function used to read this row.",
+                    "write_function_code": "Modbus function used to write this row.",
+                    "never_resets": "This counter is not expected to return to zero.",
+                    "force_update": "Record a new state even when the value did not change.",
+                    "min_value": "Lowest value this control accepts.",
+                    "max_value": "Highest value this control accepts.",
+                    "step": "Smallest change allowed for this number.",
+                    "write_value": "Value written for the on or press action.",
+                    "write_value_off": "Value written for the off action.",
+                    "on_value": "Register value that means on.",
+                    "off_value": "Register value that means off.",
+                    "button_press_value": "Value written when the button is pressed.",
+                    "options_text": "Labels for each select option.",
+                    "max_length": "Maximum number of characters for this text."
                 }
             },
             "generic_entity_confirm": {
@@ -140,6 +224,9 @@
                 "description": "{entity_count} entit(y/ies) ready. Add another or create the hub.",
                 "data": {
                     "action": "Next"
+                },
+                "data_description": {
+                    "action": "What this step should do with the selected item."
                 }
             },
             "identify_confirm": {
@@ -154,6 +241,16 @@
                     "wallbox_slave_id": "Wallbox slave ID",
                     "connection_type": "Connection type (LAN, WiNet-S, or RS485)",
                     "choose_template_instead": "Choose a template myself (ignore this match)"
+                },
+                "data_description": {
+                    "template": "YAML template used for this device.",
+                    "prefix": "Name prefix for entities from this device.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "selected_model": "Model variant stored for this device.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "wallbox_slave_id": "Modbus unit id of the wallbox.",
+                    "connection_type": "How this device is reached, such as LAN or WiNet.",
+                    "choose_template_instead": "Skip detection and pick a template yourself."
                 }
             },
             "firmware": {
@@ -161,6 +258,9 @@
                 "description": "Select the firmware version for your {device_type}",
                 "data": {
                     "firmware_version": "Register mapping (firmware profile)"
+                },
+                "data_description": {
+                    "firmware_version": "Firmware version stored for this device."
                 }
             },
             "connection": {
@@ -187,7 +287,24 @@
                     "parity": "Parity"
                 },
                 "data_description": {
-                    "post_write_settle_milliseconds": "Wait after a control write before polling again. 0 = off. Use 1000+ on WiNet-S if needed."
+                    "post_write_settle_milliseconds": "Wait after a control write before polling again. 0 = off. Use 1000+ on WiNet-S if needed.",
+                    "prefix": "Name prefix for entities from this device.",
+                    "host": "IP address or hostname of the Modbus hub.",
+                    "port": "TCP port or serial device path.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "modbus_type": "TCP, RTU over TCP, or serial.",
+                    "tls": "Use TLS for this TCP connection.",
+                    "timeout": "How many seconds to wait for a Modbus reply.",
+                    "delay": "Seconds to wait between Modbus requests.",
+                    "message_wait_milliseconds": "Pause between Modbus frames, in milliseconds.",
+                    "scan_group_fast": "Seconds between Fast group polls. Minimum 1.",
+                    "scan_group_medium": "Seconds between Medium group polls. Minimum 1.",
+                    "scan_group_slow": "Seconds between Slow group polls. Minimum 1.",
+                    "use_coordinator": "Read this row through the shared poll coordinator.",
+                    "baudrate": "Serial port speed in bits per second.",
+                    "data_bits": "Number of data bits on the serial port.",
+                    "stop_bits": "Number of stop bits on the serial port.",
+                    "parity": "Serial parity: none, even, or odd."
                 }
             },
             "dynamic_config": {
@@ -231,6 +348,45 @@
                     "sunspec_model_103_address": "SunSpec Model 103 Address (Inverter Base - PV Data) - Optional, only change if needed",
                     "sunspec_model_160_address": "SunSpec Model 160 Address (Multiple MPPT Extension) - Optional, only change if needed",
                     "sunspec_model_124_address": "SunSpec Model 124 Address (Battery Storage Control) - Optional, only change if needed"
+                },
+                "data_description": {
+                    "connector_type": "Connector hardware used by the charger.",
+                    "rfid": "RFID reader is installed on the charger.",
+                    "phase_switching_registers": "Registers used when the charger switches phases.",
+                    "selected_model": "Model variant stored for this device.",
+                    "phases": "Number of electrical phases.",
+                    "mppt_count": "How many MPPT trackers are installed.",
+                    "string_count": "How many PV strings are connected.",
+                    "modules": "How many hardware modules are installed.",
+                    "max_current": "Highest charge current the hardware allows.",
+                    "connectors": "How many charge connectors are installed.",
+                    "connection_type": "How this device is reached, such as LAN or WiNet.",
+                    "firmware_version": "Firmware version stored for this device.",
+                    "battery_config": "How the inverter should treat the battery.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "dual_channel_meter": "This meter has two measurement channels.",
+                    "battery_enabled": "Turn battery registers on or off for this device.",
+                    "channel_2_enabled": "Read the second meter channel.",
+                    "charger_enabled": "Include the wallbox or charger registers.",
+                    "charger_phases": "Number of phases the charger uses.",
+                    "charger_region": "Region profile used by the charger.",
+                    "protocol_version": "Modbus protocol version reported by the device.",
+                    "meter_type": "Meter model connected to this hub.",
+                    "wallbox_connected": "A wallbox is connected to this hub.",
+                    "hkr2_enabled": "Include the second heating circuit.",
+                    "hkr3_enabled": "Include the third heating circuit.",
+                    "solar_enabled": "Include the solar registers.",
+                    "heat_pump_enabled": "Include the heat pump registers.",
+                    "pv2heat_enabled": "Include PV-to-heat registers.",
+                    "heat_meter_enabled": "Include the heat meter registers.",
+                    "entity_ids_without_prefix": "Leave the prefix off entity ids. Unique ids stay the same.",
+                    "entity_id_strategy": "How the entity id is built. The unique id stays the same.",
+                    "preheater_type": "Preheater installed on this device.",
+                    "post_heating_cooling_type": "What the device does after heating or cooling.",
+                    "display": "Which values the device display should show.",
+                    "sunspec_model_103_address": "Start register of SunSpec model 103.",
+                    "sunspec_model_160_address": "Start register of SunSpec model 160.",
+                    "sunspec_model_124_address": "Start register of SunSpec model 124."
                 }
             },
             "model_selection": {
@@ -238,6 +394,9 @@
                 "description": "Choose the exact model for {template_name}",
                 "data": {
                     "selected_model": "Select Model"
+                },
+                "data_description": {
+                    "selected_model": "Model variant stored for this device."
                 }
             },
             "battery_slave_id": {
@@ -245,6 +404,9 @@
                 "description": "Configure the Slave ID for the SBR/SBH Battery",
                 "data": {
                     "battery_slave_id": "Battery Slave ID (Default: 200)"
+                },
+                "data_description": {
+                    "battery_slave_id": "Modbus unit id of the battery."
                 }
             },
             "device_config": {
@@ -281,6 +443,38 @@
                     "storage_model_address": "Storage Model register address (optional)",
                     "meter_model_address": "Meter Model register address (optional)",
                     "use_coordinator": "Use Coordinator Mode (experimental)"
+                },
+                "data_description": {
+                    "prefix": "Name prefix for entities from this device.",
+                    "host": "IP address or hostname of the Modbus hub.",
+                    "port": "TCP port or serial device path.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "tls": "Use TLS for this TCP connection.",
+                    "timeout": "How many seconds to wait for a Modbus reply.",
+                    "delay": "Seconds to wait between Modbus requests.",
+                    "message_wait_milliseconds": "Pause between Modbus frames, in milliseconds.",
+                    "post_write_settle_milliseconds": "Wait after a control write before polling again. 0 = off. Use 1000+ on WiNet-S if needed.",
+                    "scan_group_fast": "Seconds between Fast group polls. Minimum 1.",
+                    "scan_group_medium": "Seconds between Medium group polls. Minimum 1.",
+                    "scan_group_slow": "Seconds between Slow group polls. Minimum 1.",
+                    "phases": "Number of electrical phases.",
+                    "mppt_count": "How many MPPT trackers are installed.",
+                    "battery_config": "How the inverter should treat the battery.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "firmware_version": "Firmware version stored for this device.",
+                    "connection_type": "How this device is reached, such as LAN or WiNet.",
+                    "dual_channel_meter": "This meter has two measurement channels.",
+                    "wallbox_connected": "A wallbox is connected to this hub.",
+                    "protocol_version": "Modbus protocol version reported by the device.",
+                    "preheater_type": "Preheater installed on this device.",
+                    "post_heating_cooling_type": "What the device does after heating or cooling.",
+                    "display": "Which values the device display should show.",
+                    "name": "Name shown for this device or entity.",
+                    "common_model_address": "Register where the common SunSpec model starts.",
+                    "inverter_model_address": "Register where the inverter model id is stored.",
+                    "storage_model_address": "Register where the storage model id is stored.",
+                    "meter_model_address": "Register where the meter model id is stored.",
+                    "use_coordinator": "Read this row through the shared poll coordinator."
                 }
             },
             "combined_device": {
@@ -290,6 +484,11 @@
                     "source_entry_id_a": "Source Entry A",
                     "source_entry_id_b": "Source Entry B",
                     "combined_prefix": "Combined Prefix"
+                },
+                "data_description": {
+                    "source_entry_id_a": "First hub joined into this combined device.",
+                    "source_entry_id_b": "Second hub joined into this combined device.",
+                    "combined_prefix": "Name prefix for the combined device."
                 }
             },
             "battery_detection": {
@@ -297,6 +496,9 @@
                 "description": "Is a battery connected to your {template_name} inverter?\n\nInverter: {inverter_prefix} ({inverter_host})\n\n{config_flow_note}",
                 "data": {
                     "battery_available": "Battery Available"
+                },
+                "data_description": {
+                    "battery_available": "Whether a battery is present on this hub."
                 }
             },
             "battery_template_selection": {
@@ -304,6 +506,9 @@
                 "description": "Choose the template for your battery:\n\nInverter: {inverter_prefix}\nAvailable Templates: {available_templates}\n\n{config_flow_note}",
                 "data": {
                     "battery_template": "Battery Template"
+                },
+                "data_description": {
+                    "battery_template": "YAML template used for the battery pack."
                 }
             },
             "battery_config": {
@@ -314,6 +519,12 @@
                     "battery_slave_id": "Battery Slave ID",
                     "battery_model": "Battery Model",
                     "battery_modules": "Number of Battery Modules"
+                },
+                "data_description": {
+                    "battery_prefix": "Name prefix for the battery device.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "battery_model": "Battery model stored for this pack.",
+                    "battery_modules": "How many battery modules are installed."
                 }
             },
             "rtu_parameters": {
@@ -324,6 +535,12 @@
                     "data_bits": "Data Bits",
                     "stop_bits": "Stop Bits",
                     "parity": "Parity"
+                },
+                "data_description": {
+                    "baudrate": "Serial port speed in bits per second.",
+                    "data_bits": "Number of data bits on the serial port.",
+                    "stop_bits": "Number of stop bits on the serial port.",
+                    "parity": "Serial parity: none, even, or odd."
                 }
             },
             "rtu_parameters_device": {
@@ -334,6 +551,12 @@
                     "data_bits": "Data Bits",
                     "stop_bits": "Stop Bits",
                     "parity": "Parity"
+                },
+                "data_description": {
+                    "baudrate": "Serial port speed in bits per second.",
+                    "data_bits": "Number of data bits on the serial port.",
+                    "stop_bits": "Number of stop bits on the serial port.",
+                    "parity": "Serial parity: none, even, or odd."
                 }
             },
             "reconfigure": {
@@ -363,6 +586,31 @@
                     "scan_group_fast": "Fast poll group (seconds)",
                     "scan_group_medium": "Medium poll group (seconds)",
                     "scan_group_slow": "Slow poll group (seconds)"
+                },
+                "data_description": {
+                    "modbus_type": "TCP, RTU over TCP, or serial.",
+                    "tls": "Use TLS for this TCP connection.",
+                    "prefix": "Name prefix for entities from this device.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "selected_model": "Model variant stored for this device.",
+                    "phases": "Number of electrical phases.",
+                    "mppt_count": "How many MPPT trackers are installed.",
+                    "string_count": "How many PV strings are connected.",
+                    "modules": "How many hardware modules are installed.",
+                    "firmware_version": "Firmware version stored for this device.",
+                    "connection_type": "How this device is reached, such as LAN or WiNet.",
+                    "meter_type": "Meter model connected to this hub.",
+                    "wallbox_connected": "A wallbox is connected to this hub.",
+                    "protocol_version": "Modbus protocol version reported by the device.",
+                    "battery_config": "How the inverter should treat the battery.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "timeout": "How many seconds to wait for a Modbus reply.",
+                    "delay": "Seconds to wait between Modbus requests.",
+                    "message_wait_milliseconds": "Pause between Modbus frames, in milliseconds.",
+                    "post_write_settle_milliseconds": "Wait after a control write before polling again. 0 = off. Use 1000+ on WiNet-S if needed.",
+                    "scan_group_fast": "Seconds between Fast group polls. Minimum 1.",
+                    "scan_group_medium": "Seconds between Medium group polls. Minimum 1.",
+                    "scan_group_slow": "Seconds between Slow group polls. Minimum 1."
                 }
             }
         },
@@ -430,6 +678,19 @@
                     "scan_group_fast": "Fast poll group (seconds)",
                     "scan_group_medium": "Medium poll group (seconds)",
                     "scan_group_slow": "Slow poll group (seconds)"
+                },
+                "data_description": {
+                    "modbus_type": "TCP, RTU over TCP, or serial.",
+                    "tls": "Use TLS for this TCP connection.",
+                    "host": "IP address or hostname of the Modbus hub.",
+                    "port": "TCP port or serial device path.",
+                    "timeout": "How many seconds to wait for a Modbus reply.",
+                    "delay": "Seconds to wait between Modbus requests.",
+                    "message_wait_milliseconds": "Pause between Modbus frames, in milliseconds.",
+                    "post_write_settle_milliseconds": "Wait after a control write before polling again. 0 = off. Use 1000+ on WiNet-S if needed.",
+                    "scan_group_fast": "Seconds between Fast group polls. Minimum 1.",
+                    "scan_group_medium": "Seconds between Medium group polls. Minimum 1.",
+                    "scan_group_slow": "Seconds between Slow group polls. Minimum 1."
                 }
             },
             "inverter": {
@@ -457,6 +718,29 @@
                     "charger_phases": "EV charger phase count",
                     "charger_region": "EV charger regional mode map",
                     "protocol_version": "Modbus protocol version"
+                },
+                "data_description": {
+                    "device_entry_id": "Stored id of this device. Do not edit it by hand.",
+                    "prefix": "Name prefix for entities from this device.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "selected_model": "Model variant stored for this device.",
+                    "phases": "Number of electrical phases.",
+                    "mppt_count": "How many MPPT trackers are installed.",
+                    "string_count": "How many PV strings are connected.",
+                    "modules": "How many hardware modules are installed.",
+                    "firmware_version": "Firmware version stored for this device.",
+                    "connection_type": "How this device is reached, such as LAN or WiNet.",
+                    "meter_type": "Meter model connected to this hub.",
+                    "wallbox_connected": "A wallbox is connected to this hub.",
+                    "entity_ids_without_prefix": "Leave the prefix off entity ids. Unique ids stay the same.",
+                    "entity_id_strategy": "How the entity id is built. The unique id stays the same.",
+                    "battery_config": "How the inverter should treat the battery.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "channel_2_enabled": "Read the second meter channel.",
+                    "charger_enabled": "Include the wallbox or charger registers.",
+                    "charger_phases": "Number of phases the charger uses.",
+                    "charger_region": "Region profile used by the charger.",
+                    "protocol_version": "Modbus protocol version reported by the device."
                 }
             },
             "battery": {
@@ -472,6 +756,17 @@
                     "battery_config": "Battery Configuration",
                     "entity_ids_without_prefix": "Entity IDs without prefix",
                     "entity_id_strategy": "Entity ID strategy"
+                },
+                "data_description": {
+                    "device_entry_id": "Stored id of this device. Do not edit it by hand.",
+                    "prefix": "Name prefix for entities from this device.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "selected_model": "Model variant stored for this device.",
+                    "modules": "How many hardware modules are installed.",
+                    "firmware_version": "Firmware version stored for this device.",
+                    "battery_config": "How the inverter should treat the battery.",
+                    "entity_ids_without_prefix": "Leave the prefix off entity ids. Unique ids stay the same.",
+                    "entity_id_strategy": "How the entity id is built. The unique id stays the same."
                 }
             },
             "device": {
@@ -498,6 +793,28 @@
                     "preheater_type": "Integrated preheater",
                     "post_heating_cooling_type": "External post-heating/cooling equipment",
                     "display": "Charging station has a screen"
+                },
+                "data_description": {
+                    "connector_type": "Connector hardware used by the charger.",
+                    "rfid": "RFID reader is installed on the charger.",
+                    "phase_switching_registers": "Registers used when the charger switches phases.",
+                    "device_entry_id": "Stored id of this device. Do not edit it by hand.",
+                    "prefix": "Name prefix for entities from this device.",
+                    "slave_id": "Modbus unit id of this device.",
+                    "selected_model": "Model variant stored for this device.",
+                    "firmware_version": "Firmware version stored for this device.",
+                    "connection_type": "How this device is reached, such as LAN or WiNet.",
+                    "hkr2_enabled": "Include the second heating circuit.",
+                    "hkr3_enabled": "Include the third heating circuit.",
+                    "solar_enabled": "Include the solar registers.",
+                    "heat_pump_enabled": "Include the heat pump registers.",
+                    "pv2heat_enabled": "Include PV-to-heat registers.",
+                    "heat_meter_enabled": "Include the heat meter registers.",
+                    "entity_ids_without_prefix": "Leave the prefix off entity ids. Unique ids stay the same.",
+                    "entity_id_strategy": "How the entity id is built. The unique id stays the same.",
+                    "preheater_type": "Preheater installed on this device.",
+                    "post_heating_cooling_type": "What the device does after heating or cooling.",
+                    "display": "Which values the device display should show."
                 }
             },
             "update_template": {
@@ -512,6 +829,12 @@
                     "battery_slave_id": "Battery Slave ID",
                     "battery_model": "Battery Model",
                     "battery_modules": "Number of Battery Modules"
+                },
+                "data_description": {
+                    "battery_prefix": "Name prefix for the battery device.",
+                    "battery_slave_id": "Modbus unit id of the battery.",
+                    "battery_model": "Battery model stored for this pack.",
+                    "battery_modules": "How many battery modules are installed."
                 }
             },
             "battery_options_selection": {
@@ -519,6 +842,9 @@
                 "description": "Select your battery configuration",
                 "data": {
                     "battery_selection": "Battery Selection"
+                },
+                "data_description": {
+                    "battery_selection": "Which battery pack to add or remove."
                 }
             },
             "generic_registers": {
@@ -527,6 +853,10 @@
                 "data": {
                     "device_entry_id": "Device",
                     "action": "Next"
+                },
+                "data_description": {
+                    "device_entry_id": "Stored id of this device. Do not edit it by hand.",
+                    "action": "What this step should do with the selected item."
                 }
             },
             "generic_opt_pick": {
@@ -534,6 +864,9 @@
                 "description": "Mode: {mode}. unique_id is the history key.",
                 "data": {
                     "unique_id": "Entity (unique_id)"
+                },
+                "data_description": {
+                    "unique_id": "Stable id stored for this entity. Changing it splits history."
                 }
             },
             "generic_opt_remove": {
@@ -541,6 +874,9 @@
                 "description": "Drop {unique_id} from this generic device. The entity registry row is not deleted; the entity will become unavailable so history is not split.",
                 "data": {
                     "confirm": "Remove from this device"
+                },
+                "data_description": {
+                    "confirm": "Confirm this change before it is saved."
                 }
             },
             "generic_opt_entity": {
@@ -548,6 +884,9 @@
                 "description": "Entities in this draft: {entity_count}. Holding and input registers only (no coils).",
                 "data": {
                     "entity_type": "Entity type"
+                },
+                "data_description": {
+                    "entity_type": "Platform used for this row, such as sensor or switch."
                 }
             },
             "generic_opt_core": {
@@ -566,6 +905,20 @@
                     "mm_group": "mm_group",
                     "translation_key": "Translation key (optional)",
                     "enabled_by_default": "Enabled by default"
+                },
+                "data_description": {
+                    "unique_id": "Stable id stored for this entity. Changing it splits history.",
+                    "name": "Name shown for this device or entity.",
+                    "address": "First Modbus register address for this row.",
+                    "input_type": "Modbus table to read, such as holding or input.",
+                    "data_type": "How the register bytes are decoded.",
+                    "scan_interval": "Legacy poll interval in seconds. Prefer a scan group.",
+                    "scan_group": "Fast, Medium, or Slow poll group for this row.",
+                    "entity_category": "Diagnostic, config, or a normal entity.",
+                    "icon": "Icon shown for this entity.",
+                    "mm_group": "Group this entity belongs to in Modbus Manager.",
+                    "translation_key": "Translation key for the entity name.",
+                    "enabled_by_default": "Create this entity enabled."
                 }
             },
             "generic_opt_fields": {
@@ -600,6 +953,36 @@
                     "button_press_value": "Button press value",
                     "options_text": "Options (one line, comma-separated: 0: Off, 1: On)",
                     "max_length": "Max length (bytes)"
+                },
+                "data_description": {
+                    "count": "How many registers this value spans.",
+                    "scale": "Multiply the raw register by this number.",
+                    "offset": "Number added after scaling.",
+                    "precision": "Decimal places shown for this number.",
+                    "unit_of_measurement": "Unit shown next to the value.",
+                    "device_class": "Home Assistant device class for this entity.",
+                    "state_class": "How Home Assistant records this sensor over time.",
+                    "encoding": "Text encoding used for string registers.",
+                    "byte_order": "Order of bytes inside a multi-register value.",
+                    "swap": "Swap register words before decoding.",
+                    "bitmask": "Bits kept from the register before scaling.",
+                    "bit_position": "Bit inside the register that this entity reads.",
+                    "map_text": "Text shown for each numeric value.",
+                    "flags_text": "Labels for the bits in this register.",
+                    "read_function_code": "Modbus function used to read this row.",
+                    "write_function_code": "Modbus function used to write this row.",
+                    "never_resets": "This counter is not expected to return to zero.",
+                    "force_update": "Record a new state even when the value did not change.",
+                    "min_value": "Lowest value this control accepts.",
+                    "max_value": "Highest value this control accepts.",
+                    "step": "Smallest change allowed for this number.",
+                    "write_value": "Value written for the on or press action.",
+                    "write_value_off": "Value written for the off action.",
+                    "on_value": "Register value that means on.",
+                    "off_value": "Register value that means off.",
+                    "button_press_value": "Value written when the button is pressed.",
+                    "options_text": "Labels for each select option.",
+                    "max_length": "Maximum number of characters for this text."
                 }
             },
             "generic_export": {
@@ -608,6 +991,10 @@
                 "data": {
                     "device_entry_id": "Device",
                     "confirm": "Write YAML files and notify"
+                },
+                "data_description": {
+                    "device_entry_id": "Stored id of this device. Do not edit it by hand.",
+                    "confirm": "Confirm this change before it is saved."
                 },
                 "menu_options": {
                     "generic_export_write": "Write YAML and notify",
@@ -620,6 +1007,9 @@
                 "description": "Choose a device to drop from this hub. Other devices stay. The last remaining device cannot be removed — delete the hub instead.",
                 "data": {
                     "device_entry_id": "Device"
+                },
+                "data_description": {
+                    "device_entry_id": "Stored id of this device. Do not edit it by hand."
                 }
             },
             "remove_device_confirm": {
@@ -627,6 +1017,9 @@
                 "description": "Remove {device} from this hub. The Home Assistant device is deleted. Entity registry rows for this device are cleaned on reload. Other devices and Combined Device entries are not changed.",
                 "data": {
                     "confirm": "Remove this device from the hub"
+                },
+                "data_description": {
+                    "confirm": "Confirm this change before it is saved."
                 }
             }
         },
@@ -680,6 +1073,24 @@
                         "connector_type": "Charging connector",
                         "rfid": "RFID information",
                         "phase_switching_registers": "Phase switching register support"
+                    },
+                    "data_description": {
+                        "template": "YAML template used for this device.",
+                        "template_category": "Device category used to filter templates.",
+                        "prefix": "Name prefix for entities from this device.",
+                        "slave_id": "Modbus unit id of this device.",
+                        "selected_model": "Model variant stored for this device.",
+                        "wallbox_connected": "A wallbox is connected to this hub.",
+                        "protocol_version": "Modbus protocol version reported by the device.",
+                        "hkr2_enabled": "Include the second heating circuit.",
+                        "hkr3_enabled": "Include the third heating circuit.",
+                        "solar_enabled": "Include the solar registers.",
+                        "heat_pump_enabled": "Include the heat pump registers.",
+                        "pv2heat_enabled": "Include PV-to-heat registers.",
+                        "heat_meter_enabled": "Include the heat meter registers.",
+                        "connector_type": "Connector hardware used by the charger.",
+                        "rfid": "RFID reader is installed on the charger.",
+                        "phase_switching_registers": "Registers used when the charger switches phases."
                     }
                 },
                 "template_pick": {
@@ -687,6 +1098,9 @@
                     "description": "Category: {category}. Labels are manufacturer and model.",
                     "data": {
                         "template": "Manufacturer — model"
+                    },
+                    "data_description": {
+                        "template": "YAML template used for this device."
                     }
                 },
                 "reconfigure": {
@@ -722,6 +1136,37 @@
                         "connector_type": "Charging connector",
                         "rfid": "RFID information",
                         "phase_switching_registers": "Phase switching register support"
+                    },
+                    "data_description": {
+                        "prefix": "Name prefix for entities from this device.",
+                        "slave_id": "Modbus unit id of this device.",
+                        "selected_model": "Model variant stored for this device.",
+                        "phases": "Number of electrical phases.",
+                        "mppt_count": "How many MPPT trackers are installed.",
+                        "string_count": "How many PV strings are connected.",
+                        "modules": "How many hardware modules are installed.",
+                        "firmware_version": "Firmware version stored for this device.",
+                        "connection_type": "How this device is reached, such as LAN or WiNet.",
+                        "meter_type": "Meter model connected to this hub.",
+                        "wallbox_connected": "A wallbox is connected to this hub.",
+                        "entity_ids_without_prefix": "Leave the prefix off entity ids. Unique ids stay the same.",
+                        "entity_id_strategy": "How the entity id is built. The unique id stays the same.",
+                        "battery_config": "How the inverter should treat the battery.",
+                        "battery_slave_id": "Modbus unit id of the battery.",
+                        "channel_2_enabled": "Read the second meter channel.",
+                        "charger_enabled": "Include the wallbox or charger registers.",
+                        "charger_phases": "Number of phases the charger uses.",
+                        "charger_region": "Region profile used by the charger.",
+                        "protocol_version": "Modbus protocol version reported by the device.",
+                        "hkr2_enabled": "Include the second heating circuit.",
+                        "hkr3_enabled": "Include the third heating circuit.",
+                        "solar_enabled": "Include the solar registers.",
+                        "heat_pump_enabled": "Include the heat pump registers.",
+                        "pv2heat_enabled": "Include PV-to-heat registers.",
+                        "heat_meter_enabled": "Include the heat meter registers.",
+                        "connector_type": "Connector hardware used by the charger.",
+                        "rfid": "RFID reader is installed on the charger.",
+                        "phase_switching_registers": "Registers used when the charger switches phases."
                     }
                 },
                 "generic_entity": {
@@ -729,6 +1174,9 @@
                     "description": "Entities added so far: {entity_count}. Holding and input registers only (no coils).",
                     "data": {
                         "entity_type": "Entity type"
+                    },
+                    "data_description": {
+                        "entity_type": "Platform used for this row, such as sensor or switch."
                     }
                 },
                 "generic_entity_core": {
@@ -747,6 +1195,20 @@
                         "mm_group": "mm_group",
                         "translation_key": "Translation key (optional)",
                         "enabled_by_default": "Enabled by default"
+                    },
+                    "data_description": {
+                        "unique_id": "Stable id stored for this entity. Changing it splits history.",
+                        "name": "Name shown for this device or entity.",
+                        "address": "First Modbus register address for this row.",
+                        "input_type": "Modbus table to read, such as holding or input.",
+                        "data_type": "How the register bytes are decoded.",
+                        "scan_interval": "Legacy poll interval in seconds. Prefer a scan group.",
+                        "scan_group": "Fast, Medium, or Slow poll group for this row.",
+                        "entity_category": "Diagnostic, config, or a normal entity.",
+                        "icon": "Icon shown for this entity.",
+                        "mm_group": "Group this entity belongs to in Modbus Manager.",
+                        "translation_key": "Translation key for the entity name.",
+                        "enabled_by_default": "Create this entity enabled."
                     }
                 },
                 "generic_entity_fields": {
@@ -781,6 +1243,36 @@
                         "button_press_value": "Button press value",
                         "options_text": "Options (one line, comma-separated: 0: Off, 1: On)",
                         "max_length": "Max length (bytes)"
+                    },
+                    "data_description": {
+                        "count": "How many registers this value spans.",
+                        "scale": "Multiply the raw register by this number.",
+                        "offset": "Number added after scaling.",
+                        "precision": "Decimal places shown for this number.",
+                        "unit_of_measurement": "Unit shown next to the value.",
+                        "device_class": "Home Assistant device class for this entity.",
+                        "state_class": "How Home Assistant records this sensor over time.",
+                        "encoding": "Text encoding used for string registers.",
+                        "byte_order": "Order of bytes inside a multi-register value.",
+                        "swap": "Swap register words before decoding.",
+                        "bitmask": "Bits kept from the register before scaling.",
+                        "bit_position": "Bit inside the register that this entity reads.",
+                        "map_text": "Text shown for each numeric value.",
+                        "flags_text": "Labels for the bits in this register.",
+                        "read_function_code": "Modbus function used to read this row.",
+                        "write_function_code": "Modbus function used to write this row.",
+                        "never_resets": "This counter is not expected to return to zero.",
+                        "force_update": "Record a new state even when the value did not change.",
+                        "min_value": "Lowest value this control accepts.",
+                        "max_value": "Highest value this control accepts.",
+                        "step": "Smallest change allowed for this number.",
+                        "write_value": "Value written for the on or press action.",
+                        "write_value_off": "Value written for the off action.",
+                        "on_value": "Register value that means on.",
+                        "off_value": "Register value that means off.",
+                        "button_press_value": "Value written when the button is pressed.",
+                        "options_text": "Labels for each select option.",
+                        "max_length": "Maximum number of characters for this text."
                     }
                 },
                 "generic_entity_confirm": {
@@ -788,6 +1280,9 @@
                     "description": "{entity_count} entit(y/ies) ready. Add another or attach this device to the hub.",
                     "data": {
                         "action": "Next"
+                    },
+                    "data_description": {
+                        "action": "What this step should do with the selected item."
                     }
                 }
             },

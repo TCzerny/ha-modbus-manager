@@ -23,7 +23,7 @@ from .const import (
     DOMAIN,
     MODBUS_HUB_FALLBACK_UNTIL_HA,
 )
-from .logger import ModbusManagerLogger
+from .scan_groups import stored_entry_value
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -216,13 +216,12 @@ class ModbusTransport:
 
     def _pacing_from_entry(self) -> tuple[float, float | None, float | None]:
         data = self.entry.data if self.entry is not None else {}
-        hub = data.get("hub") if isinstance(data.get("hub"), dict) else {}
-        wait_ms = data.get(
-            "message_wait_milliseconds",
-            hub.get("message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS),
+        options = self.entry.options if self.entry is not None else {}
+        wait_ms = stored_entry_value(
+            data, options, "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
         )
-        timeout = data.get("timeout", hub.get("timeout", DEFAULT_TIMEOUT))
-        delay = data.get("delay", hub.get("delay", DEFAULT_DELAY))
+        timeout = stored_entry_value(data, options, "timeout", DEFAULT_TIMEOUT)
+        delay = stored_entry_value(data, options, "delay", DEFAULT_DELAY)
         try:
             spacing = max(0.0, float(wait_ms) / 1000.0)
         except (TypeError, ValueError):
@@ -392,7 +391,7 @@ async def async_create_modbus_transport(
     port = entry.data.get("port", 502)
     hub_name = f"modbus_manager_{host}_{port}"
     global_hub_key = f"global_hub_{host}_{port}"
-    connect_timeout = entry.data.get("timeout", 5)
+    connect_timeout = stored_entry_value(entry.data, entry.options, "timeout", 5)
     domain_data = hass.data.setdefault(DOMAIN, {})
 
     existing_hub = domain_data.get(global_hub_key)
@@ -417,8 +416,10 @@ async def async_create_modbus_transport(
         "type": modbus_type,
         "host": host,
         "port": port,
-        "delay": entry.data.get("delay", 0),
-        "message_wait_milliseconds": entry.data.get(
+        "delay": stored_entry_value(entry.data, entry.options, "delay", 0),
+        "message_wait_milliseconds": stored_entry_value(
+            entry.data,
+            entry.options,
             "message_wait_milliseconds",
             entry.data.get("request_delay", DEFAULT_MESSAGE_WAIT_MS),
         ),

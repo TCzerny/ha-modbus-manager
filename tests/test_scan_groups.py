@@ -40,10 +40,13 @@ def _load_scan_groups():
     sys.modules.setdefault("modbus_manager", pkg)
     from modbus_manager.scan_groups import (  # type: ignore
         clamp_scan_group_seconds,
+        device_option_lookup,
+        is_option_tunable,
         normalize_scan_group,
         persist_scan_groups,
         scan_group_seconds_from_config,
         seconds_until_next_due,
+        stored_entry_value,
     )
 
     return (
@@ -52,6 +55,9 @@ def _load_scan_groups():
         normalize_scan_group,
         seconds_until_next_due,
         clamp_scan_group_seconds,
+        stored_entry_value,
+        device_option_lookup,
+        is_option_tunable,
     )
 
 
@@ -61,6 +67,9 @@ def _load_scan_groups():
     normalize_scan_group,
     seconds_until_next_due,
     clamp_scan_group_seconds,
+    stored_entry_value,
+    device_option_lookup,
+    is_option_tunable,
 ) = _load_scan_groups()
 
 
@@ -131,6 +140,34 @@ class ScanGroupTests(unittest.TestCase):
         )
         self.assertEqual(wait, 10)
         self.assertNotEqual(wait, 5)
+
+    def test_options_override_data_and_zero_is_kept(self) -> None:
+        data = {"timeout": 5, "delay": 1, "hub": {"delay": 9}}
+        options = {"timeout": 8, "delay": 0}
+        self.assertEqual(stored_entry_value(data, options, "timeout", 5), 8)
+        self.assertEqual(stored_entry_value(data, options, "delay", 1), 0)
+        self.assertEqual(stored_entry_value(data, {}, "delay", 1), 1)
+        self.assertEqual(stored_entry_value({}, {}, "timeout", 5), 5)
+        self.assertTrue(is_option_tunable("phases"))
+        self.assertFalse(is_option_tunable("host"))
+        self.assertFalse(is_option_tunable("slave_id"))
+        self.assertFalse(is_option_tunable("unique_id"))
+        found, value = device_option_lookup(
+            {"device_entry_id": "dev-1", "phases": 1},
+            {"device_tunables": {"dev-1": {"phases": 3}}, "phases": 2},
+            "phases",
+        )
+        self.assertTrue(found)
+        self.assertEqual(value, 3)
+        found, value = device_option_lookup(
+            {"device_entry_id": "dev-2", "phases": 1},
+            {"phases": 2},
+            "phases",
+        )
+        self.assertTrue(found)
+        self.assertEqual(value, 2)
+        found, _value = device_option_lookup({"phases": 1}, {}, "phases")
+        self.assertFalse(found)
 
 
 if __name__ == "__main__":

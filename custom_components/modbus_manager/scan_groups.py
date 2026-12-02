@@ -57,6 +57,108 @@ def scan_group_seconds_from_config(
     return seconds
 
 
+# Connection timing and template dynamic options. The same key names stay.
+# Options hold the value the options flow last saved. Data keeps the previous
+# copy so an install that has never opened options still loads.
+CONNECTION_OPTION_KEYS = frozenset(
+    {
+        "timeout",
+        "delay",
+        "message_wait_milliseconds",
+        "post_write_settle_milliseconds",
+        *SCAN_GROUP_CONF_KEYS.values(),
+    }
+)
+DEVICE_TUNABLES_OPTION = "device_tunables"
+DEVICE_OPTION_KEYS = frozenset(
+    {
+        "phases",
+        "mppt_count",
+        "string_count",
+        "modules",
+        "max_current",
+        "connectors",
+        "meter_type",
+        "wallbox_connected",
+        "protocol_version",
+        "battery_config",
+        "battery_enabled",
+        "battery_modules",
+        "dual_channel_meter",
+        "channel_2_enabled",
+        "charger_enabled",
+        "charger_phases",
+        "charger_region",
+        "connector_type",
+        "rfid",
+        "phase_switching_registers",
+        "hkr2_enabled",
+        "hkr3_enabled",
+        "solar_enabled",
+        "heat_pump_enabled",
+        "pv2heat_enabled",
+        "heat_meter_enabled",
+        "entity_ids_without_prefix",
+        "entity_id_strategy",
+        "preheater_type",
+        "post_heating_cooling_type",
+        "display",
+    }
+)
+
+
+def is_option_tunable(key: str) -> bool:
+    """Return True when the options flow stores this key in options, not data."""
+    return key in CONNECTION_OPTION_KEYS or key in DEVICE_OPTION_KEYS
+
+
+def stored_entry_value(
+    data: Mapping[str, Any] | None,
+    options: Mapping[str, Any] | None,
+    key: str,
+    default: Any = None,
+) -> Any:
+    """Read one setting from options, then entry data, then the nested hub."""
+    for source in (options, data):
+        if (
+            isinstance(source, Mapping)
+            and key in source
+            and _has_scan_group_value(source.get(key))
+        ):
+            return source[key]
+    if isinstance(data, Mapping):
+        hub = data.get("hub")
+        if (
+            isinstance(hub, Mapping)
+            and key in hub
+            and _has_scan_group_value(hub.get(key))
+        ):
+            return hub[key]
+    return default
+
+
+def device_option_lookup(
+    device: Mapping[str, Any] | None,
+    options: Mapping[str, Any] | None,
+    key: str,
+) -> tuple[bool, Any]:
+    """Return a per-device options value, then a hub-level options value."""
+    options = options or {}
+    bucket = options.get(DEVICE_TUNABLES_OPTION)
+    device_id = str((device or {}).get("device_entry_id") or "")
+    if device_id and isinstance(bucket, Mapping):
+        per_device = bucket.get(device_id)
+        if (
+            isinstance(per_device, Mapping)
+            and key in per_device
+            and _has_scan_group_value(per_device.get(key))
+        ):
+            return True, per_device[key]
+    if key in options and _has_scan_group_value(options.get(key)):
+        return True, options[key]
+    return False, None
+
+
 def persist_scan_groups(
     entry_data: dict[str, Any],
     user_input: Mapping[str, Any] | None = None,
@@ -149,9 +251,11 @@ def annotate_entity_buckets(
     for bucket in _ENTITY_BUCKETS:
         rows = entities.get(bucket) or []
         entities[bucket] = [
-            annotate_register_scan_timing(dict(row), seconds)
-            if isinstance(row, dict)
-            else row
+            (
+                annotate_register_scan_timing(dict(row), seconds)
+                if isinstance(row, dict)
+                else row
+            )
             for row in rows
         ]
     return entities
