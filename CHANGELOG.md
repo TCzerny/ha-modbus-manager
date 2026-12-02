@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Fixed
+
+- **Reconfigure on Home Assistant 2026**: Hub reconfigure saves the connection settings and closes with `reconfigure_successful`. Home Assistant 2026 rejects a reconfigure flow that creates a new entry. Stored keys and `unique_id` are unchanged. The three scan-group fields stay.
+- **Integration import**: `modbus_client` imports its logger, so the component can load.
+
 ### 🔄 Changed
 
 - **Config flow field help and options storage**: Every setup and options field has a description in English, German, Spanish, and Italian. Timeout, delay, message wait, post-write settle, Fast/Medium/Slow seconds, and dynamic device options saved from the options flow are stored on the config entry options. Existing data keys stay, so a current install loads with no reconfigure and no new `unique_id`. The three scan-group fields stay.

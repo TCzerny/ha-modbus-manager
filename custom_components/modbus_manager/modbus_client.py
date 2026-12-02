@@ -23,6 +23,7 @@ from .const import (
     DOMAIN,
     MODBUS_HUB_FALLBACK_UNTIL_HA,
 )
+from .logger import ModbusManagerLogger
 from .scan_groups import stored_entry_value
 
 _LOGGER = ModbusManagerLogger(__name__)

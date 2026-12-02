@@ -1901,7 +1901,8 @@ class ModbusManagerConfigFlow(
             _persist_tls(new_data, user_input)
             self.hass.config_entries.async_update_entry(config_entry, data=new_data)
             await self.hass.config_entries.async_reload(config_entry.entry_id)
-            return self.async_create_entry(title="", data={})
+            # HA 2026 rejects creating an entry from a reconfigure flow.
+            return self.async_abort(reason="reconfigure_successful")
 
         schema_fields: dict[Any, Any] = {}
         if current_modbus in _TCP_RTU_MODBUS_TYPES:
