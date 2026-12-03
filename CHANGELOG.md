@@ -9,24 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
-- **Config flow probe**: One temporary Modbus unit per slave during identify and connection tests on Home Assistant 2026.9+. Fewer connect cycles in the log. After a successful device detect, the final hub save skips a second connection test until host, port, or Modbus settings change. Probe failures log one summary line per session instead of one line per read.
-- **Setup read**: The connection test and hub setup read one register from the selected template. A type-code register is used when the template has one. Otherwise the first sensor, binary sensor, or control register is used. A generic device uses its first register. Address 0 is no longer assumed. `unique_id` stays.
-- **Performance**: The global performance notification lists each device instead of failing when metrics exist.
-- **Number**: A non-numeric dynamic limit no longer clears the number on every update.
-- **Reconfigure**: Hub reconfigure saves and closes. `unique_id` stays.
+- **Probe and setup read**: Identify and connection tests use one temporary Modbus unit per slave on Home Assistant 2026.9+. After a successful detect, saving the hub skips a repeat connection test until host, port, or Modbus settings change. Setup reads one register from the selected template (type code when available, otherwise the first sensor, binary sensor, or control; generic device uses its first register), not address 0.
+- **Performance notification**: Lists each device when metrics exist instead of failing.
+- **Number**: A non-numeric dynamic limit no longer clears the entity on every update.
+- **Reconfigure**: Hub reconfigure saves and closes correctly.
 
 ### 🔄 Changed
 
-- **Config flow help**: Field descriptions in English, German, Spanish, and Italian. Existing keys and `unique_id` stay.
-- **Connection test**: A new hub is stored only after one register read succeeds.
-- **Setup**: A hub that cannot open raises `ConfigEntryNotReady`. A missing template raises `ConfigEntryError`.
-- **Action errors**: Bad input raises a validation error, and a device failure raises an error.
+- **Config flow**: Field help in English, German, Spanish, and Italian.
+- **New hub**: Stored only after one register read succeeds.
+- **Setup**: Offline hub → retry later; missing template → setup error.
+- **Controls**: Invalid input and failed writes report clear errors.
 
 ### 📚 Documentation
 
-- **Removal**: The README explains how to delete one device, a hub, and the HACS install.
-- **Options**: The README lists every options field and what a blank value keeps.
-- **Setup**: The README lists every setup field, its default, and what the offered value stores.
+- **README**: Removing a device, a hub, or the HACS install; reference tables for options and setup fields (defaults and what blank keeps).
 
 ## [1.3.16] - 2026-11-27
 
