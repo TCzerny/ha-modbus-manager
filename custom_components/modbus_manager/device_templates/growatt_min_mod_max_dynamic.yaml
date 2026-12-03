@@ -240,6 +240,7 @@ sensors:
 
   - name: Grid frequency
     unique_id: grid_frequency
+    translation_key: "grid_frequency"
     mm_group: "PV_grid_status"
     address: 3025
     input_type: input
@@ -457,6 +458,7 @@ sensors:
 
   - name: Total load power
     unique_id: total_load_power
+    translation_key: "total_load_power"
     mm_group: "PV_load_power"
     address: 3045
     input_type: input
@@ -724,6 +726,7 @@ sensors:
   # Temperature Sensors
   - name: Inverter temperature
     unique_id: inverter_temperature
+    translation_key: "inverter_temperature"
     mm_group: "PV_temperature"
     address: 3093
     input_type: input
@@ -804,6 +807,7 @@ sensors:
   # Power Factor and Status
   - name: Inverter output Power Factor
     unique_id: power_factor
+    translation_key: "power_factor"
     mm_group: "PV_power_measurement"
     address: 3100
     input_type: input
@@ -1059,6 +1063,7 @@ controls:
   - type: "text"
     name: "Firmware version"
     unique_id: "firmware_version"
+    translation_key: "firmware"
     address: 9
     input_type: "holding"
     data_type: "string"
@@ -1261,6 +1266,7 @@ calculated:
 binary_sensors:
   - name: "PV generating"
     unique_id: "pv_generating"
+    translation_key: "pv_generating"
     type: "binary_sensor"
     availability: >-
       {{

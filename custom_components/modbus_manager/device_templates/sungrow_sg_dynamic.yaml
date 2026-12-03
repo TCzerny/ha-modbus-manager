@@ -119,7 +119,7 @@ sensors:
     unique_id: protocol_version_raw
     enabled_by_default: false
     always_poll: true
-    translation_key: "sg_protocol_version_raw"
+    translation_key: "protocol_version_raw"
     mm_group: "PV_device_info"
     address: 4951 # reg 4952-4953
     input_type: input
@@ -132,7 +132,7 @@ sensors:
   - name: Certification version of ARM Software
     unique_id: certification_version_arm_software
     enabled_by_default: false
-    translation_key: "sg_certification_version_arm_software"
+    translation_key: "certification_version_arm_software"
     mm_group: "PV_device_info"
     address: 4953 # reg 4954-4968 (15 registers UTF-8 string)
     input_type: input
@@ -146,7 +146,7 @@ sensors:
   - name: Certification version of DSP Software
     unique_id: certification_version_dsp_software
     enabled_by_default: false
-    translation_key: "sg_certification_version_dsp_software"
+    translation_key: "certification_version_dsp_software"
     mm_group: "PV_device_info"
     address: 4968 # reg 4969-4983 (15 registers UTF-8 string)
     input_type: input
@@ -158,7 +158,7 @@ sensors:
 
   - name: Sungrow inverter serial
     unique_id: inverter_serial
-    translation_key: "sg_inverter_serial"
+    translation_key: "inverter_serial"
     mm_group: "PV_device_info"
     address: 4989 # reg 4990
     input_type: input
@@ -168,7 +168,7 @@ sensors:
 
   - name: Sungrow device type code
     unique_id: sungrow_device_type_code
-    translation_key: "sg_sungrow_device_type_code"
+    translation_key: "sungrow_device_type_code"
     mm_group: "PV_device_info"
     address: 4999 # reg 5000
     input_type: input
@@ -293,7 +293,7 @@ sensors:
   # SG-specific Basic Registers
   - name: Output type
     unique_id: output_type
-    translation_key: "sg_output_type"
+    translation_key: "output_type"
     mm_group: "PV_device_info"
     address: 5001 # reg 5002
     input_type: input
@@ -306,7 +306,7 @@ sensors:
 
   - name: Daily PV generation
     unique_id: daily_pv_generation
-    translation_key: "sg_daily_pv_generation"
+    translation_key: "daily_pv_generation"
     mm_group: "PV_daily_energy"
     address: 5002 # reg 5003
     input_type: input
@@ -320,7 +320,7 @@ sensors:
 
   - name: Total PV generation
     unique_id: total_pv_generation
-    translation_key: "sg_total_pv_generation"
+    translation_key: "total_pv_generation"
     mm_group: "PV_total_energy"
     address: 5003 # reg 5004-5005
     input_type: input
@@ -348,7 +348,7 @@ sensors:
 
   - name: Inverter temperature
     unique_id: inverter_temperature
-    translation_key: "sg_inverter_temperature"
+    translation_key: "inverter_temperature"
     mm_group: "PV_temperature"
     address: 5007 # reg 5008
     input_type: input
@@ -378,7 +378,7 @@ sensors:
   # MPPT Data (will be filtered based on mppt_count)
   - name: MPPT1 voltage
     unique_id: mppt1_voltage
-    translation_key: "sg_mppt1_voltage"
+    translation_key: "mppt1_voltage"
     mm_group: "PV_mppt_voltage"
     address: 5010 # reg 5011
     input_type: input
@@ -392,7 +392,7 @@ sensors:
 
   - name: MPPT1 current
     unique_id: mppt1_current
-    translation_key: "sg_mppt1_current"
+    translation_key: "mppt1_current"
     mm_group: "PV_mppt_current"
     address: 5011 # reg 5012
     input_type: input
@@ -406,7 +406,7 @@ sensors:
 
   - name: MPPT2 voltage
     unique_id: mppt2_voltage
-    translation_key: "sg_mppt2_voltage"
+    translation_key: "mppt2_voltage"
     mm_group: "PV_mppt_voltage"
     address: 5012 # reg 5013
     input_type: input
@@ -421,7 +421,7 @@ sensors:
 
   - name: MPPT2 current
     unique_id: mppt2_current
-    translation_key: "sg_mppt2_current"
+    translation_key: "mppt2_current"
     mm_group: "PV_mppt_current"
     address: 5013 # reg 5014
     input_type: input
@@ -436,7 +436,7 @@ sensors:
 
   - name: MPPT3 voltage
     unique_id: mppt3_voltage
-    translation_key: "sg_mppt3_voltage"
+    translation_key: "mppt3_voltage"
     mm_group: "PV_mppt_voltage"
     address: 5014 # reg 5015
     input_type: input
@@ -451,7 +451,7 @@ sensors:
 
   - name: MPPT3 current
     unique_id: mppt3_current
-    translation_key: "sg_mppt3_current"
+    translation_key: "mppt3_current"
     mm_group: "PV_mppt_current"
     address: 5015 # reg 5016
     input_type: input
@@ -466,7 +466,7 @@ sensors:
 
   - name: Total DC power
     unique_id: total_dc_power
-    translation_key: "sg_total_dc_power"
+    translation_key: "total_dc_power"
     mm_group: "PV_total_dc_power"
     address: 5016 # reg 5017-5018
     input_type: input
@@ -483,7 +483,7 @@ sensors:
   # Phase Data (will be filtered based on phases)
   - name: Phase A voltage
     unique_id: phase_a_voltage
-    translation_key: "sg_phase_a_voltage"
+    translation_key: "phase_a_voltage"
     address: 5018 # reg 5019
     input_type: input
     data_type: uint16
@@ -496,7 +496,7 @@ sensors:
 
   - name: Phase B voltage
     unique_id: phase_b_voltage
-    translation_key: "sg_phase_b_voltage"
+    translation_key: "phase_b_voltage"
     address: 5019 # reg 5020
     input_type: input
     data_type: uint16
@@ -510,7 +510,7 @@ sensors:
 
   - name: Phase C voltage
     unique_id: phase_c_voltage
-    translation_key: "sg_phase_c_voltage"
+    translation_key: "phase_c_voltage"
     address: 5020 # reg 5021
     input_type: input
     data_type: uint16
@@ -524,7 +524,7 @@ sensors:
 
   - name: Phase A current
     unique_id: phase_a_current
-    translation_key: "sg_phase_a_current"
+    translation_key: "phase_a_current"
     address: 5021 # reg 5022
     input_type: input
     data_type: uint16
@@ -537,7 +537,7 @@ sensors:
 
   - name: Phase B current
     unique_id: phase_b_current
-    translation_key: "sg_phase_b_current"
+    translation_key: "phase_b_current"
     address: 5022 # reg 5023
     input_type: input
     data_type: uint16
@@ -551,7 +551,7 @@ sensors:
 
   - name: Phase C current
     unique_id: phase_c_current
-    translation_key: "sg_phase_c_current"
+    translation_key: "phase_c_current"
     address: 5023 # reg 5024
     input_type: input
     data_type: uint16
@@ -565,7 +565,7 @@ sensors:
 
   - name: Total active power
     unique_id: total_active_power
-    translation_key: "sg_total_active_power"
+    translation_key: "total_active_power"
     address: 5030 # reg 5031-5032
     input_type: input
     data_type: uint32
@@ -579,7 +579,7 @@ sensors:
 
   - name: Reactive power
     unique_id: reactive_power
-    translation_key: "sg_reactive_power"
+    translation_key: "reactive_power"
     address: 5032 # reg 5033
     input_type: input
     data_type: int32
@@ -609,7 +609,7 @@ sensors:
 
   - name: Grid frequency
     unique_id: grid_frequency
-    translation_key: "sg_grid_frequency"
+    translation_key: "grid_frequency"
     mm_group: "PV_grid_status"
     address: 5035 # reg 5036
     input_type: input
@@ -655,7 +655,7 @@ sensors:
   # Work State 2 (Appendix 2): U32 bit-based; flags key = bit position
   - name: "Running State"
     unique_id: "running_state"
-    translation_key: "sg_running_state"
+    translation_key: "running_state"
     mm_group: "PV_status"
     address: 5080 # reg 5081-5082
     condition: "selected_model != SG5.5RS-JP"
@@ -685,7 +685,7 @@ sensors:
     unique_id: meter_active_power_raw
     enabled_by_default: false
     always_poll: true
-    translation_key: "sg_meter_active_power_raw"
+    translation_key: "meter_active_power_raw"
     address: 5082 # reg 5083-5084
     input_type: input
     data_type: int32
@@ -744,7 +744,7 @@ sensors:
   # Reg 5091-5092: KTL/RT only; RS series uses calculated load_power from meter_power_raw (reg 5218)
   - name: "Load Power"
     unique_id: "load_power"
-    translation_key: "sg_load_power"
+    translation_key: "load_power"
     mm_group: "PV_load_power"
     address: 5090 # reg 5091-5092
     input_type: input
@@ -760,7 +760,7 @@ sensors:
 
   - name: Daily exported energy
     unique_id: daily_exported_energy
-    translation_key: "sg_daily_exported_energy"
+    translation_key: "daily_exported_energy"
     address: 5092 # reg 5093-5094
     input_type: input
     data_type: uint32
@@ -774,7 +774,7 @@ sensors:
 
   - name: Total exported energy
     unique_id: total_exported_energy
-    translation_key: "sg_total_exported_energy"
+    translation_key: "total_exported_energy"
     address: 5094 # reg 5095-5096
     input_type: input
     data_type: uint32
@@ -788,7 +788,7 @@ sensors:
 
   - name: "Daily Imported Energy"
     unique_id: "daily_imported_energy"
-    translation_key: "sg_daily_imported_energy"
+    translation_key: "daily_imported_energy"
     mm_group: "PV_energy_import"
     address: 5096 # reg 5097-5098
     input_type: input
@@ -804,7 +804,7 @@ sensors:
 
   - name: "Total Imported Energy"
     unique_id: "total_imported_energy"
-    translation_key: "sg_total_imported_energy"
+    translation_key: "total_imported_energy"
     mm_group: "PV_energy_import"
     address: 5098 # reg 5099
     input_type: input
@@ -820,7 +820,7 @@ sensors:
 
   - name: "Daily Direct Energy Consumption"
     unique_id: "daily_direct_energy_consumption"
-    translation_key: "sg_daily_direct_energy_consumption"
+    translation_key: "daily_direct_energy_consumption"
     mm_group: "PV_energy_consumption"
     address: 5100 # reg 5101-5102
     input_type: input
@@ -836,7 +836,7 @@ sensors:
 
   - name: "Total Direct Energy Consumption"
     unique_id: "total_direct_energy_consumption"
-    translation_key: "sg_total_direct_energy_consumption"
+    translation_key: "total_direct_energy_consumption"
     mm_group: "PV_energy_consumption"
     address: 5102 # reg 5103
     input_type: input
@@ -872,7 +872,7 @@ sensors:
   # Extended MPPT sensors (4-12) - will be filtered based on mppt_count
   - name: MPPT4 voltage
     unique_id: mppt4_voltage
-    translation_key: "sg_mppt4_voltage"
+    translation_key: "mppt4_voltage"
     mm_group: "PV_mppt_voltage"
     address: 5114 # reg 5115
     input_type: input
@@ -888,7 +888,7 @@ sensors:
 
   - name: MPPT4 current
     unique_id: mppt4_current
-    translation_key: "sg_mppt4_current"
+    translation_key: "mppt4_current"
     mm_group: "PV_mppt_current"
     address: 5115 # reg 5116
     input_type: input
@@ -1284,7 +1284,7 @@ sensors:
     unique_id: export_power_raw
     enabled_by_default: false
     always_poll: true
-    translation_key: "sg_export_power_raw"
+    translation_key: "export_power_raw"
     address: 5215 # reg 5216
     input_type: input
     data_type: int16
@@ -1834,7 +1834,7 @@ calculated:
   # Protocol Version (formatted) - from protocol_version_raw
   - name: "Protocol Version"
     unique_id: "protocol_version"
-    translation_key: "sg_protocol_version"
+    translation_key: "protocol_version"
     type: "sensor"
     availability: "{{ not is_state('[[mm:sensor:{PREFIX}_protocol_version_raw]]', 'unavailable') }}"
     state: >-
@@ -1858,7 +1858,7 @@ calculated:
   # MPPT Power Calculations
   - name: "MPPT1 Power"
     unique_id: "mppt1_power"
-    translation_key: "sg_mppt1_power"
+    translation_key: "mppt1_power"
     type: "sensor"
     availability: >-
       {{
@@ -1873,7 +1873,7 @@ calculated:
 
   - name: "MPPT2 Power"
     unique_id: "mppt2_power"
-    translation_key: "sg_mppt2_power"
+    translation_key: "mppt2_power"
     type: "sensor"
     condition: "mppt_count >= 2"
     availability: >-
@@ -1889,7 +1889,7 @@ calculated:
 
   - name: "MPPT3 Power"
     unique_id: "mppt3_power"
-    translation_key: "sg_mppt3_power"
+    translation_key: "mppt3_power"
     type: "sensor"
     condition: "mppt_count >= 3"
     availability: >-
@@ -1906,7 +1906,7 @@ calculated:
   # Extended MPPT Power calculations (4-12)
   - name: "MPPT4 Power"
     unique_id: "mppt4_power"
-    translation_key: "sg_mppt4_power"
+    translation_key: "mppt4_power"
     type: "sensor"
     condition: "mppt_count >= 4"
     availability: >-
@@ -1954,7 +1954,7 @@ calculated:
 
   - name: "Total MPPT Power"
     unique_id: "total_mppt_power"
-    translation_key: "sg_total_mppt_power"
+    translation_key: "total_mppt_power"
     type: "sensor"
     availability: >-
       {{
@@ -2031,7 +2031,7 @@ calculated:
   # RS series: documented load power (reg 5091-5092) is unavailable; mirror meter_power_raw (reg 5218)
   - name: "Load Power"
     unique_id: "load_power"
-    translation_key: "sg_load_power"
+    translation_key: "load_power"
     type: "sensor"
     condition: "selected_model in [SG3.0RS, SG3.6RS, SG4.0RS, SG5.0RS, SG6.0RS, SG8.0RS, SG10RS]"
     availability: "{{ not is_state('[[mm:sensor:{PREFIX}_meter_power_raw]]', 'unavailable') }}"
@@ -2043,7 +2043,7 @@ calculated:
 
   - name: "Import Power"
     unique_id: "import_power"
-    translation_key: "sg_import_power"
+    translation_key: "import_power"
     type: "sensor"
     availability: "{{ not is_state('[[mm:sensor:{PREFIX}_export_power_raw]]', 'unavailable') }}"
     state: >-
@@ -2062,7 +2062,7 @@ calculated:
 
   - name: "Export Power"
     unique_id: "export_power"
-    translation_key: "sg_export_power"
+    translation_key: "export_power"
     type: "sensor"
     availability: "{{states('[[mm:sensor:{PREFIX}_export_power_raw]]')|is_number }}"
     state: >-
@@ -2087,7 +2087,7 @@ calculated:
 
   - name: "Grid power signed"
     unique_id: "grid_power_signed"
-    translation_key: "sg_grid_power_signed"
+    translation_key: "grid_power_signed"
     type: "sensor"
     availability: "{{ states('[[mm:sensor:{PREFIX}_export_power_raw]]') not in ['unknown','unavailable'] }}"
     state: "{{ states('[[mm:sensor:{PREFIX}_export_power_raw]]')|int * -1 }}"
@@ -2102,7 +2102,7 @@ calculated:
 
   - name: "Total Load Power"
     unique_id: "total_load_power"
-    translation_key: "sg_total_load_power"
+    translation_key: "total_load_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_load_power]]', 'unavailable') }}
@@ -2115,7 +2115,7 @@ calculated:
   # System Efficiency Calculations
   - name: "Solar to Grid Efficiency"
     unique_id: "solar_to_grid_efficiency"
-    translation_key: "sg_solar_to_grid_efficiency"
+    translation_key: "solar_to_grid_efficiency"
     type: "sensor"
     availability: >-
       {{
@@ -2140,7 +2140,7 @@ calculated:
 
   - name: "Battery to Load Efficiency"
     unique_id: "battery_to_load_efficiency"
-    translation_key: "sg_battery_to_load_efficiency"
+    translation_key: "battery_to_load_efficiency"
     type: "sensor"
     availability: >-
       {{
@@ -2156,7 +2156,7 @@ calculated:
   # Power Balance Calculations
   - name: "Power Balance"
     unique_id: "power_balance"
-    translation_key: "sg_power_balance"
+    translation_key: "power_balance"
     type: "sensor"
     availability: >-
       {{
@@ -2184,7 +2184,7 @@ calculated:
   # Individual Phase Power Calculations
   - name: "Phase A Power"
     unique_id: "phase_a_power"
-    translation_key: "sg_phase_a_power"
+    translation_key: "phase_a_power"
     mm_group: "PV_phase_power"
     type: "sensor"
     availability: >-
@@ -2200,7 +2200,7 @@ calculated:
 
   - name: "Phase B Power"
     unique_id: "phase_b_power"
-    translation_key: "sg_phase_b_power"
+    translation_key: "phase_b_power"
     mm_group: "PV_phase_power"
     type: "sensor"
     condition: "phases >= 2"
@@ -2217,7 +2217,7 @@ calculated:
 
   - name: "Phase C Power"
     unique_id: "phase_c_power"
-    translation_key: "sg_phase_c_power"
+    translation_key: "phase_c_power"
     mm_group: "PV_phase_power"
     type: "sensor"
     condition: "phases >= 2"
@@ -2235,7 +2235,7 @@ calculated:
   # calculated sensor in case the meter is not available (grid is off) and returns 0x7FFFFF
   - name: "Meter Active Power"
     unique_id: "meter_active_power"
-    translation_key: "sg_meter_active_power"
+    translation_key: "meter_active_power"
     type: "sensor"
     availability: >-
       {{
@@ -2261,7 +2261,7 @@ calculated:
   # Energy Consumption Calculations
   - name: "Daily consumed energy"
     unique_id: "daily_consumed_energy"
-    translation_key: "sg_daily_consumed_energy"
+    translation_key: "daily_consumed_energy"
     type: "sensor"
     availability: >-
       {{
@@ -2284,7 +2284,7 @@ calculated:
 
   - name: "Total consumed energy"
     unique_id: "total_consumed_energy"
-    translation_key: "sg_total_consumed_energy"
+    translation_key: "total_consumed_energy"
     type: "sensor"
     availability: >-
       {{
@@ -2308,7 +2308,7 @@ calculated:
   ## some additional calculated sensors ideas
   - name: "Inverter Status Display"
     unique_id: "inverter_status_display"
-    translation_key: "sg_inverter_status_display"
+    translation_key: "inverter_status_display"
     type: "sensor"
     availability: >-
       {{
@@ -2345,7 +2345,7 @@ calculated:
 
   - name: "Grid Status"
     unique_id: "grid_status"
-    translation_key: "sg_grid_status"
+    translation_key: "grid_status"
     type: "sensor"
     availability: >-
       {{
@@ -2477,7 +2477,7 @@ binary_sensors:
   # Binary Sensors for Status Monitoring
   - name: "PV generating"
     unique_id: "pv_generating"
-    translation_key: "sg_pv_generating"
+    translation_key: "pv_generating"
     type: "binary_sensor"
     availability: >-
       {{
@@ -2504,7 +2504,7 @@ binary_sensors:
 
   - name: "PV generating (delay)"
     unique_id: "pv_generating_delay"
-    translation_key: "sg_pv_generating_delay"
+    translation_key: "pv_generating_delay"
     type: "binary_sensor"
     availability: "{{ not is_state('[[mm:binary_sensor:{PREFIX}_pv_generating]]', 'unavailable') }}"
     delay_on:
@@ -2515,7 +2515,7 @@ binary_sensors:
 
   - name: "Exporting power"
     unique_id: "exporting_power"
-    translation_key: "sg_exporting_power"
+    translation_key: "exporting_power"
     type: "binary_sensor"
     availability: >-
       {{
@@ -2542,7 +2542,7 @@ binary_sensors:
 
   - name: "Exporting power (delay)"
     unique_id: "exporting_power_delay"
-    translation_key: "sg_exporting_power_delay"
+    translation_key: "exporting_power_delay"
     type: "binary_sensor"
     availability: "{{ not is_state('[[mm:binary_sensor:{PREFIX}_exporting_power]]', 'unavailable') }}"
     delay_on:
@@ -2553,7 +2553,7 @@ binary_sensors:
 
   - name: "Importing power"
     unique_id: "importing_power"
-    translation_key: "sg_importing_power"
+    translation_key: "importing_power"
     type: "binary_sensor"
     availability: >-
       {{
@@ -2580,7 +2580,7 @@ binary_sensors:
 
   - name: "Importing power (delay)"
     unique_id: "importing_power_delay"
-    translation_key: "sg_importing_power_delay"
+    translation_key: "importing_power_delay"
     type: "binary_sensor"
     availability: "{{ not is_state('[[mm:binary_sensor:{PREFIX}_importing_power]]', 'unavailable') }}"
     delay_on:
@@ -2591,7 +2591,7 @@ binary_sensors:
 
   - name: "Positive load power"
     unique_id: "positive_load_power"
-    translation_key: "sg_positive_load_power"
+    translation_key: "positive_load_power"
     type: "binary_sensor"
     availability: >-
       {{
@@ -2617,7 +2617,7 @@ binary_sensors:
 
   - name: "Negative load power"
     unique_id: "negative_load_power"
-    translation_key: "sg_negative_load_power"
+    translation_key: "negative_load_power"
     type: "binary_sensor"
     availability: >-
       {{

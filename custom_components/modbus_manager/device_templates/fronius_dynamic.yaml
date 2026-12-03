@@ -194,6 +194,7 @@ sensors:
 
   - name: "Grid Frequency"
     unique_id: "grid_frequency"
+    translation_key: "grid_frequency"
     address: 276
     input_type: "holding"
     data_type: "int32"
@@ -207,6 +208,7 @@ sensors:
   # Per-phase measurements (register 286-327)
   - name: "Phase A Voltage"
     unique_id: "phase_a_voltage"
+    translation_key: "phase_a_voltage"
     address: 286
     input_type: "holding"
     data_type: "int32"
@@ -219,6 +221,7 @@ sensors:
 
   - name: "Phase B Voltage"
     unique_id: "phase_b_voltage"
+    translation_key: "phase_b_voltage"
     address: 294
     input_type: "holding"
     data_type: "int32"
@@ -232,6 +235,7 @@ sensors:
 
   - name: "Phase C Voltage"
     unique_id: "phase_c_voltage"
+    translation_key: "phase_c_voltage"
     address: 302
     input_type: "holding"
     data_type: "int32"
@@ -245,6 +249,7 @@ sensors:
 
   - name: "Phase A Current"
     unique_id: "phase_a_current"
+    translation_key: "phase_a_current"
     address: 288
     input_type: "holding"
     data_type: "int32"
@@ -257,6 +262,7 @@ sensors:
 
   - name: "Phase B Current"
     unique_id: "phase_b_current"
+    translation_key: "phase_b_current"
     address: 296
     input_type: "holding"
     data_type: "int32"
@@ -270,6 +276,7 @@ sensors:
 
   - name: "Phase C Current"
     unique_id: "phase_c_current"
+    translation_key: "phase_c_current"
     address: 304
     input_type: "holding"
     data_type: "int32"
@@ -283,6 +290,7 @@ sensors:
 
   - name: "Phase A Power"
     unique_id: "phase_a_power"
+    translation_key: "phase_a_power"
     address: 290
     input_type: "holding"
     data_type: "int32"
@@ -294,6 +302,7 @@ sensors:
 
   - name: "Phase B Power"
     unique_id: "phase_b_power"
+    translation_key: "phase_b_power"
     address: 298
     input_type: "holding"
     data_type: "int32"
@@ -306,6 +315,7 @@ sensors:
 
   - name: "Phase C Power"
     unique_id: "phase_c_power"
+    translation_key: "phase_c_power"
     address: 306
     input_type: "holding"
     data_type: "int32"
@@ -592,6 +602,7 @@ calculated:
 binary_sensors:
   - name: "PV Generating"
     unique_id: "pv_generating"
+    translation_key: "pv_generating"
     template: "{PREFIX}_pv_power_total"
     device_class: "power"
     condition: "{PREFIX}_pv_power_total > 0"

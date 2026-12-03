@@ -99,6 +99,7 @@ sensors:
   # Protocol version (8003-8004): U32, e.g. 0x02000100 = V1.0.2
   - name: Protocol Version Raw
     unique_id: protocol_version_raw
+    translation_key: "protocol_version_raw"
     address: 8002 # reg 8003-8004
     input_type: input
     data_type: uint32
@@ -234,6 +235,7 @@ sensors:
   # Total active power accumulated from connected inverters
   - name: Total Active Power
     unique_id: total_active_power
+    translation_key: "total_active_power"
     address: 8154 # reg 8155 - 8156
     input_type: input
     data_type: int32
@@ -250,6 +252,7 @@ sensors:
   # Note 1：This data is obtained through the GRID.CT sampling port of iHM;
   - name: Meter Active Power Raw
     unique_id: meter_active_power_raw
+    translation_key: "meter_active_power_raw"
     address: 8156 # reg 8157
     input_type: input
     data_type: int32
@@ -264,6 +267,7 @@ sensors:
 
   - name: Load Power
     unique_id: load_power
+    translation_key: "load_power"
     address: 8158 # reg 8159-8160
     input_type: input
     data_type: int32
@@ -447,6 +451,7 @@ sensors:
   # is 2: upload line voltage
   - name: Phase A Voltage
     unique_id: phase_a_voltage
+    translation_key: "phase_a_voltage"
     address: 8554 # reg 8555
     input_type: input
     data_type: uint16
@@ -460,6 +465,7 @@ sensors:
 
   - name: Phase B Voltage
     unique_id: phase_b_voltage
+    translation_key: "phase_b_voltage"
     address: 8555 # reg 8556
     input_type: input
     data_type: uint16
@@ -473,6 +479,7 @@ sensors:
 
   - name: Phase C Voltage
     unique_id: phase_c_voltage
+    translation_key: "phase_c_voltage"
     address: 8556 # reg 8557
     input_type: input
     data_type: uint16
@@ -486,6 +493,7 @@ sensors:
 
   - name: Grid Frequency
     unique_id: grid_frequency
+    translation_key: "grid_frequency"
     address: 8557 # reg 8558
     input_type: input
     data_type: uint16
@@ -886,6 +894,7 @@ calculated:
   # Protocol Version (formatted) - U32 e.g. 0x02000100 = V1.0.2
   - name: "Protocol Version"
     unique_id: "protocol_version"
+    translation_key: "protocol_version"
     type: "sensor"
     availability: "{{ not is_state('[[mm:sensor:{PREFIX}_protocol_version_raw]]', 'unavailable') }}"
     state: >-
@@ -922,6 +931,7 @@ calculated:
   # Grid meter convention: positive = import (draw from grid), negative = export (feed to grid)
   - name: "Import Power"
     unique_id: "import_power"
+    translation_key: "import_power"
     type: "sensor"
     availability: "{{ not is_state('[[mm:sensor:{PREFIX}_meter_active_power_raw]]', 'unavailable') }}"
     state: >-
@@ -941,6 +951,7 @@ calculated:
 
   - name: "Export Power"
     unique_id: "export_power"
+    translation_key: "export_power"
     type: "sensor"
     availability: "{{ states('[[mm:sensor:{PREFIX}_meter_active_power_raw]]') | is_number }}"
     state: >-
@@ -982,6 +993,7 @@ calculated:
 
   - name: "Phase A Power"
     unique_id: "phase_a_power"
+    translation_key: "phase_a_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_meter_phase_a_active_power_raw]]', 'unavailable') }}
@@ -994,6 +1006,7 @@ calculated:
 
   - name: "Phase B Power"
     unique_id: "phase_b_power"
+    translation_key: "phase_b_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_meter_phase_b_active_power_raw]]', 'unavailable') }}
@@ -1006,6 +1019,7 @@ calculated:
 
   - name: "Phase C Power"
     unique_id: "phase_c_power"
+    translation_key: "phase_c_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_meter_phase_c_active_power_raw]]', 'unavailable') }}

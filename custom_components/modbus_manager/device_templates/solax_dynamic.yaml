@@ -207,6 +207,7 @@ sensors:
 
   - name: "Grid Frequency"
     unique_id: "grid_frequency"
+    translation_key: "grid_frequency"
     address: 24
     input_type: "input"
     data_type: "uint16"
@@ -231,6 +232,7 @@ sensors:
 
   - name: "Inverter Temperature"
     unique_id: "inverter_temperature"
+    translation_key: "inverter_temperature"
     address: 42
     input_type: "input"
     data_type: "int16"
@@ -407,6 +409,7 @@ calculated:
 binary_sensors:
   - name: "PV Generating"
     unique_id: "pv_generating"
+    translation_key: "pv_generating"
     template: "{PREFIX}_pv_power_total"
     device_class: "power"
     condition: "{PREFIX}_pv_power_total > 0"

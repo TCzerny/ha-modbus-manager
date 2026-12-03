@@ -1352,15 +1352,6 @@
             "keba_error_code": {
                 "name": "Fehlercode"
             },
-            "keba_current_l1": {
-                "name": "Strom L1"
-            },
-            "keba_current_l2": {
-                "name": "Strom L2"
-            },
-            "keba_current_l3": {
-                "name": "Strom L3"
-            },
             "keba_serial_number": {
                 "name": "Seriennummer"
             },
@@ -1370,9 +1361,6 @@
             "keba_firmware_version_raw": {
                 "name": "Firmware-Version (Rohwert)"
             },
-            "keba_firmware_version": {
-                "name": "Firmware-Version"
-            },
             "keba_active_power": {
                 "name": "Wirkleistung"
             },
@@ -1381,18 +1369,6 @@
             },
             "keba_session_energy": {
                 "name": "Energie der Ladesitzung"
-            },
-            "keba_voltage_l1": {
-                "name": "Spannung L1"
-            },
-            "keba_voltage_l2": {
-                "name": "Spannung L2"
-            },
-            "keba_voltage_l3": {
-                "name": "Spannung L3"
-            },
-            "keba_power_factor": {
-                "name": "Leistungsfaktor"
             },
             "keba_maximum_charging_current": {
                 "name": "Maximaler Ladestrom"
@@ -1637,27 +1613,49 @@
                     "none": "Keine Ladung"
                 }
             },
-            "inverter_serial": "Wechselrichter Seriennummer",
+            "inverter_serial": {
+                "name": "Wechselrichter-Seriennummer"
+            },
             "device_code": "Gerätetyp",
             "daily_pv_gen_battery_discharge": "Tägliche PV-Erzeugung & Batterieentladung",
             "total_pv_gen_battery_discharge": "Gesamte PV-Erzeugung & Batterieentladung",
-            "inverter_temperature": "Wechselrichter Temperatur",
+            "inverter_temperature": {
+                "name": "Wechselrichtertemperatur"
+            },
             "system_status": "Systemstatus",
-            "running_state": "Betriebszustand",
-            "mppt1_voltage": "MPPT1 Spannung",
-            "mppt1_current": "MPPT1 Strom",
-            "mppt2_voltage": "MPPT2 Spannung",
-            "mppt2_current": "MPPT2 Strom",
+            "running_state": {
+                "name": "Laufzustand"
+            },
+            "mppt1_voltage": {
+                "name": "MPPT1-Spannung"
+            },
+            "mppt1_current": {
+                "name": "MPPT1-Strom"
+            },
+            "mppt2_voltage": {
+                "name": "MPPT2-Spannung"
+            },
+            "mppt2_current": {
+                "name": "MPPT2-Strom"
+            },
             "grid_voltage_l1": "Netzspannung L1",
             "grid_voltage_l2": "Netzspannung L2",
             "grid_voltage_l3": "Netzspannung L3",
             "grid_current_l1": "Netzstrom L1",
             "grid_current_l2": "Netzstrom L2",
             "grid_current_l3": "Netzstrom L3",
-            "phase_a_power": "Leistung Phase A",
-            "phase_b_power": "Leistung Phase B",
-            "phase_c_power": "Leistung Phase C",
-            "grid_frequency": "Netzfrequenz",
+            "phase_a_power": {
+                "name": "Leistung Phase A"
+            },
+            "phase_b_power": {
+                "name": "Leistung Phase B"
+            },
+            "phase_c_power": {
+                "name": "Leistung Phase C"
+            },
+            "grid_frequency": {
+                "name": "Netzfrequenz"
+            },
             "battery_voltage": "Batteriespannung",
             "battery_current": "Batteriestrom",
             "battery_power": "Batterieleistung",
@@ -1738,30 +1736,6 @@
             "pichler_lg_es2020_current_ventilation_level": {
                 "name": "Aktuelle Lüftungsstufe"
             },
-            "inepro_pro380_l1_voltage": {
-                "name": "Spannung L1"
-            },
-            "inepro_pro380_l2_voltage": {
-                "name": "Spannung L2"
-            },
-            "inepro_pro380_l3_voltage": {
-                "name": "Spannung L3"
-            },
-            "inepro_pro380_grid_frequency": {
-                "name": "Netzfrequenz"
-            },
-            "inepro_pro380_l1_current": {
-                "name": "Strom L1"
-            },
-            "inepro_pro380_l2_current": {
-                "name": "Strom L2"
-            },
-            "inepro_pro380_l3_current": {
-                "name": "Strom L3"
-            },
-            "inepro_pro380_total_active_power": {
-                "name": "Gesamtwirkleistung"
-            },
             "inepro_pro380_l1_active_power": {
                 "name": "Wirkleistung L1"
             },
@@ -1798,26 +1772,8 @@
             "shx_slave_count": {
                 "name": "Anzahl Slaves"
             },
-            "shx_inverter_serial": {
-                "name": "Wechselrichter-Seriennummer"
-            },
-            "shx_sungrow_device_type_code": {
-                "name": "Sungrow-Gerätetypcode"
-            },
-            "shx_protocol_version_raw": {
-                "name": "Protokollversion (Rohwert)"
-            },
-            "shx_certification_version_arm_software": {
-                "name": "Zertifizierungsversion ARM-Software"
-            },
-            "shx_certification_version_dsp_software": {
-                "name": "Zertifizierungsversion DSP-Software"
-            },
             "shx_nominal_output_power": {
                 "name": "Nennausgangsleistung"
-            },
-            "shx_output_type": {
-                "name": "Ausgangstyp"
             },
             "shx_inverter_firmware_info": {
                 "name": "Wechselrichter-Firmware"
@@ -1833,57 +1789,6 @@
             },
             "shx_total_pv_gen_battery_discharge": {
                 "name": "Gesamte PV-Erzeugung und Batterieentladung"
-            },
-            "shx_inverter_temperature": {
-                "name": "Wechselrichtertemperatur"
-            },
-            "shx_mppt1_voltage": {
-                "name": "MPPT1-Spannung"
-            },
-            "shx_mppt1_current": {
-                "name": "MPPT1-Strom"
-            },
-            "shx_mppt2_voltage": {
-                "name": "MPPT2-Spannung"
-            },
-            "shx_mppt2_current": {
-                "name": "MPPT2-Strom"
-            },
-            "shx_mppt3_voltage": {
-                "name": "MPPT3-Spannung"
-            },
-            "shx_mppt3_current": {
-                "name": "MPPT3-Strom"
-            },
-            "shx_mppt4_voltage": {
-                "name": "MPPT4-Spannung"
-            },
-            "shx_mppt4_current": {
-                "name": "MPPT4-Strom"
-            },
-            "shx_total_dc_power": {
-                "name": "Gesamte DC-Leistung"
-            },
-            "shx_phase_a_voltage": {
-                "name": "Spannung Phase A"
-            },
-            "shx_phase_b_voltage": {
-                "name": "Spannung Phase B"
-            },
-            "shx_phase_c_voltage": {
-                "name": "Spannung Phase C"
-            },
-            "shx_reactive_power": {
-                "name": "Blindleistung"
-            },
-            "shx_power_factor": {
-                "name": "Leistungsfaktor"
-            },
-            "shx_grid_frequency": {
-                "name": "Netzfrequenz"
-            },
-            "shx_meter_active_power_raw": {
-                "name": "Zähler Wirkleistung (Rohwert)"
             },
             "shx_meter_phase_a_active_power_raw": {
                 "name": "Zähler Wirkleistung Phase A (Rohwert)"
@@ -2113,29 +2018,14 @@
             "shx_system_state": {
                 "name": "Systemzustand"
             },
-            "shx_running_state": {
-                "name": "Laufzustand"
-            },
             "shx_load_adjustment_mode_selection_raw": {
                 "name": "Lastanpassungsmodus (Rohwert)"
-            },
-            "shx_daily_pv_generation": {
-                "name": "Tägliche PV-Erzeugung"
-            },
-            "shx_total_pv_generation": {
-                "name": "Gesamte PV-Erzeugung"
             },
             "shx_daily_exported_energy_from_pv": {
                 "name": "Täglich exportierte PV-Energie"
             },
             "shx_total_exported_energy_from_pv": {
                 "name": "Gesamte exportierte PV-Energie"
-            },
-            "shx_load_power": {
-                "name": "Lastleistung"
-            },
-            "shx_export_power_raw": {
-                "name": "Exportleistung (Rohwert)"
             },
             "shx_load_adjustment_mode_on_off_selection_raw": {
                 "name": "Lastanpassungsmodus Ein/Aus (Rohwert)"
@@ -2145,12 +2035,6 @@
             },
             "shx_total_battery_charge_from_pv": {
                 "name": "Gesamte Batterieladung aus PV"
-            },
-            "shx_daily_direct_energy_consumption": {
-                "name": "Täglicher Direktverbrauch"
-            },
-            "shx_total_direct_energy_consumption": {
-                "name": "Gesamter Direktverbrauch"
             },
             "shx_battery_voltage": {
                 "name": "Batteriespannung"
@@ -2182,35 +2066,11 @@
             "shx_self_consumption_of_today": {
                 "name": "Eigenverbrauch heute"
             },
-            "shx_phase_a_current": {
-                "name": "Strom Phase A"
-            },
-            "shx_phase_b_current": {
-                "name": "Strom Phase B"
-            },
-            "shx_phase_c_current": {
-                "name": "Strom Phase C"
-            },
-            "shx_total_active_power": {
-                "name": "Gesamtwirkleistung"
-            },
-            "shx_daily_imported_energy": {
-                "name": "Täglich importierte Energie"
-            },
-            "shx_total_imported_energy": {
-                "name": "Gesamte importierte Energie"
-            },
             "shx_daily_battery_charge": {
                 "name": "Tägliche Batterieladung"
             },
             "shx_total_battery_charge": {
                 "name": "Gesamte Batterieladung"
-            },
-            "shx_daily_exported_energy": {
-                "name": "Täglich exportierte Energie"
-            },
-            "shx_total_exported_energy": {
-                "name": "Gesamte exportierte Energie"
             },
             "shx_inverter_alarm_raw": {
                 "name": "Wechselrichter-Alarm"
@@ -2290,41 +2150,11 @@
             "shx_net_grid_power": {
                 "name": "Netzleistung (netto)"
             },
-            "shx_import_power": {
-                "name": "Importleistung"
-            },
-            "shx_export_power": {
-                "name": "Exportleistung"
-            },
-            "shx_total_load_power": {
-                "name": "Gesamte Lastleistung"
-            },
             "shx_real_load_power": {
                 "name": "Tatsächliche Lastleistung"
             },
-            "shx_solar_to_grid_efficiency": {
-                "name": "Wirkungsgrad PV zum Netz"
-            },
-            "shx_battery_to_load_efficiency": {
-                "name": "Wirkungsgrad Batterie zur Last"
-            },
-            "shx_power_balance": {
-                "name": "Leistungsbilanz"
-            },
             "shx_total_meter_phase_power": {
                 "name": "Gesamte Zähler-Phasenleistung"
-            },
-            "shx_phase_a_power": {
-                "name": "Leistung Phase A"
-            },
-            "shx_phase_b_power": {
-                "name": "Leistung Phase B"
-            },
-            "shx_phase_c_power": {
-                "name": "Leistung Phase C"
-            },
-            "shx_meter_active_power": {
-                "name": "Zähler Wirkleistung"
             },
             "shx_meter_phase_a_active_power": {
                 "name": "Zähler Wirkleistung Phase A"
@@ -2371,12 +2201,6 @@
             "shx_battery_charge_health_rated": {
                 "name": "Batterieladung (gesundheitsbezogen)"
             },
-            "shx_daily_consumed_energy": {
-                "name": "Täglich verbrauchte Energie"
-            },
-            "shx_total_consumed_energy": {
-                "name": "Gesamtverbrauchte Energie"
-            },
             "shx_signed_battery_power": {
                 "name": "Batterieleistung (vorzeichenbehaftet)"
             },
@@ -2391,9 +2215,6 @@
             },
             "shx_battery_discharging_power_signed": {
                 "name": "Batterie-Entladeleistung (vorzeichenbehaftet)"
-            },
-            "shx_grid_power_signed": {
-                "name": "Netzleistung (vorzeichenbehaftet)"
             },
             "shx_grid_export_power_signed": {
                 "name": "Netzexportleistung (vorzeichenbehaftet)"
@@ -2415,21 +2236,6 @@
             },
             "shx_dc_to_ac_efficiency": {
                 "name": "Wirkungsgrad DC zu AC"
-            },
-            "shx_mppt1_power": {
-                "name": "MPPT1-Leistung"
-            },
-            "shx_mppt2_power": {
-                "name": "MPPT2-Leistung"
-            },
-            "shx_mppt3_power": {
-                "name": "MPPT3-Leistung"
-            },
-            "shx_mppt4_power": {
-                "name": "MPPT4-Leistung"
-            },
-            "shx_total_mppt_power": {
-                "name": "Gesamte MPPT-Leistung"
             },
             "shx_pv_to_load_direct": {
                 "name": "PV direkt zur Last"
@@ -2473,15 +2279,6 @@
             "shx_pv_generation_hours_today": {
                 "name": "PV-Erzeugungsstunden heute"
             },
-            "shx_protocol_version": {
-                "name": "Protokollversion"
-            },
-            "shx_inverter_status_display": {
-                "name": "Wechselrichterstatus"
-            },
-            "shx_grid_status": {
-                "name": "Netzstatus"
-            },
             "shx_battery_status_indicator": {
                 "name": "Batteriestatus"
             },
@@ -2491,98 +2288,17 @@
             "sg_protocol_num": {
                 "name": "Protokollnummer"
             },
-            "sg_protocol_version_raw": {
-                "name": "Protokollversion (Rohwert)"
-            },
-            "sg_certification_version_arm_software": {
-                "name": "Zertifizierungsversion ARM-Software"
-            },
-            "sg_certification_version_dsp_software": {
-                "name": "Zertifizierungsversion DSP-Software"
-            },
-            "sg_inverter_serial": {
-                "name": "Sungrow-Wechselrichter-Seriennummer"
-            },
-            "sg_sungrow_device_type_code": {
-                "name": "Sungrow-Gerätetypcode"
-            },
-            "sg_output_type": {
-                "name": "Ausgangstyp"
-            },
-            "sg_daily_pv_generation": {
-                "name": "Tägliche PV-Erzeugung"
-            },
-            "sg_total_pv_generation": {
-                "name": "Gesamte PV-Erzeugung"
-            },
             "sg_total_running_time": {
                 "name": "Gesamtlaufzeit"
-            },
-            "sg_inverter_temperature": {
-                "name": "Wechselrichtertemperatur"
             },
             "sg_total_apparent_power": {
                 "name": "Gesamtscheinleistung"
             },
-            "sg_mppt1_voltage": {
-                "name": "MPPT1-Spannung"
-            },
-            "sg_mppt1_current": {
-                "name": "MPPT1-Strom"
-            },
-            "sg_mppt2_voltage": {
-                "name": "MPPT2-Spannung"
-            },
-            "sg_mppt2_current": {
-                "name": "MPPT2-Strom"
-            },
-            "sg_mppt3_voltage": {
-                "name": "MPPT3-Spannung"
-            },
-            "sg_mppt3_current": {
-                "name": "MPPT3-Strom"
-            },
-            "sg_total_dc_power": {
-                "name": "Gesamte DC-Leistung"
-            },
-            "sg_phase_a_voltage": {
-                "name": "Spannung Phase A"
-            },
-            "sg_phase_b_voltage": {
-                "name": "Spannung Phase B"
-            },
-            "sg_phase_c_voltage": {
-                "name": "Spannung Phase C"
-            },
-            "sg_phase_a_current": {
-                "name": "Strom Phase A"
-            },
-            "sg_phase_b_current": {
-                "name": "Strom Phase B"
-            },
-            "sg_phase_c_current": {
-                "name": "Strom Phase C"
-            },
-            "sg_total_active_power": {
-                "name": "Gesamtwirkleistung"
-            },
-            "sg_reactive_power": {
-                "name": "Blindleistung"
-            },
             "sg_power_factor_raw": {
                 "name": "Leistungsfaktor (Rohwert)"
             },
-            "sg_grid_frequency": {
-                "name": "Netzfrequenz"
-            },
             "sg_work_state": {
                 "name": "Betriebszustand"
-            },
-            "sg_running_state": {
-                "name": "Laufzustand"
-            },
-            "sg_meter_active_power_raw": {
-                "name": "Zähler Wirkleistung (Rohwert)"
             },
             "sg_meter_phase_a_power": {
                 "name": "Zählerleistung Phase A"
@@ -2593,35 +2309,8 @@
             "sg_meter_phase_c_power": {
                 "name": "Zählerleistung Phase C"
             },
-            "sg_load_power": {
-                "name": "Lastleistung"
-            },
-            "sg_daily_exported_energy": {
-                "name": "Täglich exportierte Energie"
-            },
-            "sg_total_exported_energy": {
-                "name": "Gesamte exportierte Energie"
-            },
-            "sg_daily_imported_energy": {
-                "name": "Täglich importierte Energie"
-            },
-            "sg_total_imported_energy": {
-                "name": "Gesamte importierte Energie"
-            },
-            "sg_daily_direct_energy_consumption": {
-                "name": "Täglicher Direktverbrauch"
-            },
-            "sg_total_direct_energy_consumption": {
-                "name": "Gesamter Direktverbrauch"
-            },
             "sg_daily_running_time": {
                 "name": "Tägliche Laufzeit"
-            },
-            "sg_mppt4_voltage": {
-                "name": "MPPT4-Spannung"
-            },
-            "sg_mppt4_current": {
-                "name": "MPPT4-Strom"
             },
             "sg_mppt5_voltage": {
                 "name": "MPPT5-Spannung"
@@ -2698,9 +2387,6 @@
             "sg_pid_alarm_code": {
                 "name": "PID-Alarmcode"
             },
-            "sg_export_power_raw": {
-                "name": "Exportleistung (Rohwert)"
-            },
             "sg_meter_power_raw": {
                 "name": "Zählerleistung (Rohwert)"
             },
@@ -2728,74 +2414,11 @@
             "sg_string_8_current": {
                 "name": "String-8-Strom"
             },
-            "sg_protocol_version": {
-                "name": "Protokollversion"
-            },
-            "sg_mppt1_power": {
-                "name": "MPPT1-Leistung"
-            },
-            "sg_mppt2_power": {
-                "name": "MPPT2-Leistung"
-            },
-            "sg_mppt3_power": {
-                "name": "MPPT3-Leistung"
-            },
-            "sg_mppt4_power": {
-                "name": "MPPT4-Leistung"
-            },
             "sg_mppt5_power": {
                 "name": "MPPT5-Leistung"
             },
             "sg_mppt6_power": {
                 "name": "MPPT6-Leistung"
-            },
-            "sg_total_mppt_power": {
-                "name": "Gesamte MPPT-Leistung"
-            },
-            "sg_import_power": {
-                "name": "Importleistung"
-            },
-            "sg_export_power": {
-                "name": "Exportleistung"
-            },
-            "sg_grid_power_signed": {
-                "name": "Netzleistung (vorzeichenbehaftet)"
-            },
-            "sg_total_load_power": {
-                "name": "Gesamte Lastleistung"
-            },
-            "sg_solar_to_grid_efficiency": {
-                "name": "Wirkungsgrad PV zum Netz"
-            },
-            "sg_battery_to_load_efficiency": {
-                "name": "Wirkungsgrad Batterie zur Last"
-            },
-            "sg_power_balance": {
-                "name": "Leistungsbilanz"
-            },
-            "sg_phase_a_power": {
-                "name": "Leistung Phase A"
-            },
-            "sg_phase_b_power": {
-                "name": "Leistung Phase B"
-            },
-            "sg_phase_c_power": {
-                "name": "Leistung Phase C"
-            },
-            "sg_meter_active_power": {
-                "name": "Zähler Wirkleistung"
-            },
-            "sg_daily_consumed_energy": {
-                "name": "Täglich verbrauchte Energie"
-            },
-            "sg_total_consumed_energy": {
-                "name": "Gesamtverbrauchte Energie"
-            },
-            "sg_inverter_status_display": {
-                "name": "Wechselrichterstatus"
-            },
-            "sg_grid_status": {
-                "name": "Netzstatus"
             },
             "sg_mppt7_power": {
                 "name": "MPPT7-Leistung"
@@ -2814,6 +2437,168 @@
             },
             "sg_mppt12_power": {
                 "name": "MPPT12-Leistung"
+            },
+            "battery_to_load_efficiency": {
+                "name": "Wirkungsgrad Batterie zur Last"
+            },
+            "certification_version_arm_software": {
+                "name": "Zertifizierungsversion ARM-Software"
+            },
+            "certification_version_dsp_software": {
+                "name": "Zertifizierungsversion DSP-Software"
+            },
+            "current_l1": {
+                "name": "Strom L1"
+            },
+            "current_l2": {
+                "name": "Strom L2"
+            },
+            "current_l3": {
+                "name": "Strom L3"
+            },
+            "daily_consumed_energy": {
+                "name": "Täglich verbrauchte Energie"
+            },
+            "daily_direct_energy_consumption": {
+                "name": "Täglicher Direktverbrauch"
+            },
+            "daily_exported_energy": {
+                "name": "Täglich exportierte Energie"
+            },
+            "daily_imported_energy": {
+                "name": "Täglich importierte Energie"
+            },
+            "daily_pv_generation": {
+                "name": "Tägliche PV-Erzeugung"
+            },
+            "export_power": {
+                "name": "Exportleistung"
+            },
+            "export_power_raw": {
+                "name": "Exportleistung (Rohwert)"
+            },
+            "grid_power_signed": {
+                "name": "Netzleistung (vorzeichenbehaftet)"
+            },
+            "grid_status": {
+                "name": "Netzstatus"
+            },
+            "import_power": {
+                "name": "Importleistung"
+            },
+            "inverter_status_display": {
+                "name": "Wechselrichterstatus"
+            },
+            "load_power": {
+                "name": "Lastleistung"
+            },
+            "meter_active_power": {
+                "name": "Zähler Wirkleistung"
+            },
+            "meter_active_power_raw": {
+                "name": "Zähler Wirkleistung (Rohwert)"
+            },
+            "mppt1_power": {
+                "name": "MPPT1-Leistung"
+            },
+            "mppt2_power": {
+                "name": "MPPT2-Leistung"
+            },
+            "mppt3_current": {
+                "name": "MPPT3-Strom"
+            },
+            "mppt3_power": {
+                "name": "MPPT3-Leistung"
+            },
+            "mppt3_voltage": {
+                "name": "MPPT3-Spannung"
+            },
+            "mppt4_current": {
+                "name": "MPPT4-Strom"
+            },
+            "mppt4_power": {
+                "name": "MPPT4-Leistung"
+            },
+            "mppt4_voltage": {
+                "name": "MPPT4-Spannung"
+            },
+            "output_type": {
+                "name": "Ausgangstyp"
+            },
+            "phase_a_current": {
+                "name": "Strom Phase A"
+            },
+            "phase_a_voltage": {
+                "name": "Spannung Phase A"
+            },
+            "phase_b_current": {
+                "name": "Strom Phase B"
+            },
+            "phase_b_voltage": {
+                "name": "Spannung Phase B"
+            },
+            "phase_c_current": {
+                "name": "Strom Phase C"
+            },
+            "phase_c_voltage": {
+                "name": "Spannung Phase C"
+            },
+            "power_balance": {
+                "name": "Leistungsbilanz"
+            },
+            "power_factor": {
+                "name": "Leistungsfaktor"
+            },
+            "protocol_version": {
+                "name": "Protokollversion"
+            },
+            "protocol_version_raw": {
+                "name": "Protokollversion (Rohwert)"
+            },
+            "reactive_power": {
+                "name": "Blindleistung"
+            },
+            "solar_to_grid_efficiency": {
+                "name": "Wirkungsgrad PV zum Netz"
+            },
+            "sungrow_device_type_code": {
+                "name": "Sungrow-Gerätetypcode"
+            },
+            "total_active_power": {
+                "name": "Gesamtwirkleistung"
+            },
+            "total_consumed_energy": {
+                "name": "Gesamtverbrauchte Energie"
+            },
+            "total_dc_power": {
+                "name": "Gesamte DC-Leistung"
+            },
+            "total_direct_energy_consumption": {
+                "name": "Gesamter Direktverbrauch"
+            },
+            "total_exported_energy": {
+                "name": "Gesamte exportierte Energie"
+            },
+            "total_imported_energy": {
+                "name": "Gesamte importierte Energie"
+            },
+            "total_load_power": {
+                "name": "Gesamte Lastleistung"
+            },
+            "total_mppt_power": {
+                "name": "Gesamte MPPT-Leistung"
+            },
+            "total_pv_generation": {
+                "name": "Gesamte PV-Erzeugung"
+            },
+            "voltage_l1": {
+                "name": "Spannung L1"
+            },
+            "voltage_l2": {
+                "name": "Spannung L2"
+            },
+            "voltage_l3": {
+                "name": "Spannung L3"
             }
         },
         "binary_sensor": {
@@ -2953,12 +2738,6 @@
             "pichler_lg_es2020_external_frost_protection_active": {
                 "name": "Externer Frostschutz aktiv"
             },
-            "shx_pv_generating": {
-                "name": "PV erzeugt"
-            },
-            "shx_pv_generating_delay": {
-                "name": "PV erzeugt (verzögert)"
-            },
             "shx_battery_charging": {
                 "name": "Batterie lädt"
             },
@@ -2971,47 +2750,29 @@
             "shx_battery_discharging_delay": {
                 "name": "Batterie entlädt (verzögert)"
             },
-            "shx_exporting_power": {
+            "exporting_power": {
                 "name": "Exportiert Leistung"
             },
-            "shx_exporting_power_delay": {
+            "exporting_power_delay": {
                 "name": "Exportiert Leistung (verzögert)"
             },
-            "shx_importing_power": {
+            "importing_power": {
                 "name": "Importiert Leistung"
             },
-            "shx_importing_power_delay": {
+            "importing_power_delay": {
                 "name": "Importiert Leistung (verzögert)"
             },
-            "shx_positive_load_power": {
-                "name": "Positive Lastleistung"
-            },
-            "shx_negative_load_power": {
+            "negative_load_power": {
                 "name": "Negative Lastleistung"
             },
-            "sg_pv_generating": {
+            "positive_load_power": {
+                "name": "Positive Lastleistung"
+            },
+            "pv_generating": {
                 "name": "PV erzeugt"
             },
-            "sg_pv_generating_delay": {
+            "pv_generating_delay": {
                 "name": "PV erzeugt (verzögert)"
-            },
-            "sg_exporting_power": {
-                "name": "Exportiert Leistung"
-            },
-            "sg_exporting_power_delay": {
-                "name": "Exportiert Leistung (verzögert)"
-            },
-            "sg_importing_power": {
-                "name": "Importiert Leistung"
-            },
-            "sg_importing_power_delay": {
-                "name": "Importiert Leistung (verzögert)"
-            },
-            "sg_positive_load_power": {
-                "name": "Positive Lastleistung"
-            },
-            "sg_negative_load_power": {
-                "name": "Negative Lastleistung"
             }
         },
         "select": {
@@ -3184,6 +2945,11 @@
                     "on": "Aktiviert",
                     "off": "Deaktiviert"
                 }
+            }
+        },
+        "text": {
+            "firmware": {
+                "name": "Firmware-Version"
             }
         }
     },
