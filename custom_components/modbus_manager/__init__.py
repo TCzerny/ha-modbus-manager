@@ -828,7 +828,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     # Create notification with global metrics
                     message = "Global Performance Metrics\n\n"
                     for entry_id, metrics in global_summary.items():
-                        prefix = config_entry.data.get("prefix", "unknown")
+                        prefix = "unknown"
+                        coordinator = None
+                        for candidate, candidate_runtime in loaded_modbus_entries(hass):
+                            if candidate.entry_id == entry_id:
+                                prefix = candidate.data.get("prefix", "unknown")
+                                coordinator = candidate_runtime.coordinator
+                                break
 
                         # Use device-specific metrics, not global (global is always 0)
                         device_metrics = metrics.get("devices", {}).get(prefix, {})
@@ -841,7 +847,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                             message += f"  Avg Throughput: {device_metrics.get('average_throughput', 0):.2f} bytes/s\n"
 
                             # Add optimization stats
-                            coordinator = device_data.get("coordinator")
                             if coordinator and hasattr(
                                 coordinator, "performance_monitor"
                             ):
