@@ -111,7 +111,7 @@ class PackBatteryOptionsTests(unittest.TestCase):
             "battery_enabled": True,
             "devices": [inverter, pack],
         }
-        updated = NS["_apply_device_reconfigure"](
+        updated, _tunables = NS["_apply_device_reconfigure"](
             entry,
             inverter["device_entry_id"],
             {

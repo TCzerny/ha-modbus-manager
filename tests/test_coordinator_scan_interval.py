@@ -20,6 +20,20 @@ from custom_components.modbus_manager.coordinator import ModbusCoordinator
 from custom_components.modbus_manager.scan_groups import seconds_until_next_due
 
 
+def _bind_scan_scheduler(fake: types.SimpleNamespace) -> None:
+    """Attach coordinator scheduling helpers to a lightweight fake."""
+    fake._due_scan_groups = types.MethodType(ModbusCoordinator._due_scan_groups, fake)
+    fake._reschedule_for_next_due = types.MethodType(
+        ModbusCoordinator._reschedule_for_next_due, fake
+    )
+    fake._update_coordinator_interval = types.MethodType(
+        ModbusCoordinator._update_coordinator_interval, fake
+    )
+    fake._refresh_scan_group_seconds = types.MethodType(
+        ModbusCoordinator._refresh_scan_group_seconds, fake
+    )
+
+
 def due_registers(now, last_update_time, registers_by_group, seconds=None):
     """Run the scheduler against a fake coordinator at monotonic time ``now``."""
     fake = types.SimpleNamespace(
@@ -27,6 +41,7 @@ def due_registers(now, last_update_time, registers_by_group, seconds=None):
         _last_update_time=last_update_time,
         _scan_group_seconds=seconds or dict(DEFAULT_SCAN_GROUP_SECONDS),
     )
+    _bind_scan_scheduler(fake)
     loop = mock.Mock()
     loop.time.return_value = now
     with mock.patch.object(
@@ -81,6 +96,7 @@ class ScanIntervalScheduleTest(unittest.TestCase):
             _scan_group_seconds=seconds,
             update_interval=timedelta(seconds=5),
         )
+        _bind_scan_scheduler(fake)
         loop = mock.Mock()
         loop.time.return_value = 105.0
         with mock.patch.object(
@@ -96,6 +112,7 @@ class ScanIntervalScheduleTest(unittest.TestCase):
             _scan_group_seconds=dict(DEFAULT_SCAN_GROUP_SECONDS),
             update_interval=timedelta(seconds=5),
         )
+        _bind_scan_scheduler(fake)
         loop = mock.Mock()
         loop.time.return_value = 50.0
         with mock.patch.object(
@@ -116,9 +133,16 @@ class ScanIntervalScheduleTest(unittest.TestCase):
             _last_update_time={SCAN_GROUP_SLOW: 1_000.0},
             _scan_group_seconds=dict(DEFAULT_SCAN_GROUP_SECONDS),
             update_interval=timedelta(seconds=5),
-            entry=types.SimpleNamespace(data={}),
+            entry=types.SimpleNamespace(data={}, options=None),
             performance_monitor=mock.Mock(),
+            register_data={},
         )
+        _bind_scan_scheduler(fake)
+
+        async def _ensure_cache() -> None:
+            return None
+
+        fake._ensure_register_interval_cache = _ensure_cache
         loop = mock.Mock()
         loop.time.return_value = 1_005.0
         read_register_range = mock.Mock()

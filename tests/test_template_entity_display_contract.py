@@ -14,7 +14,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEVICE_UTILS = ROOT / "custom_components/modbus_manager/device_utils.py"
-PLATFORMS = (
+ENTITY_MODULE = "entity.py"
+PLATFORMS_VIA_BASE = (
     "sensor.py",
     "binary_sensor.py",
     "number.py",
@@ -22,7 +23,6 @@ PLATFORMS = (
     "switch.py",
     "button.py",
     "text.py",
-    "calculated.py",
 )
 
 
@@ -99,11 +99,17 @@ class TemplateEntityDisplayContractTest(unittest.TestCase):
 
     def test_all_template_platforms_use_the_shared_helper(self):
         component = ROOT / "custom_components/modbus_manager"
-        for filename in PLATFORMS:
+        entity_source = (component / ENTITY_MODULE).read_text(encoding="utf-8")
+        self.assertIn("apply_template_entity_display(", entity_source)
+        self.assertIn("_attr_has_entity_name = True", entity_source)
+        self.assertIn("class ModbusEntity", entity_source)
+        for filename in PLATFORMS_VIA_BASE:
             with self.subTest(platform=filename):
                 source = (component / filename).read_text(encoding="utf-8")
-                self.assertIn("apply_template_entity_display(", source)
-                self.assertIn("_attr_has_entity_name = True", source)
+                self.assertIn("ModbusEntity", source)
+                self.assertIn("apply_template_identity(", source)
+        calculated = (component / "calculated.py").read_text(encoding="utf-8")
+        self.assertIn("apply_template_entity_display(", calculated)
 
     def test_select_never_reads_attr_name_after_display_helper(self):
         """Translated selects must not depend on the intentionally absent name."""

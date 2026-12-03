@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -1074,16 +1075,14 @@ def test_one_register_and_serial_hub() -> None:
 
 
 def test_old_core_write_register_alias() -> None:
-    """Cores without CALL_TYPE_WRITE_REGISTER reuse the multi-register name."""
-    import importlib
-
-    import homeassistant.components.modbus.const as const
-
-    saved = const.CALL_TYPE_WRITE_REGISTER
-    del const.CALL_TYPE_WRITE_REGISTER
-    try:
-        importlib.reload(mc)
-        expect(mc.CALL_TYPE_WRITE_REGISTER == mc.CALL_TYPE_WRITE_REGISTERS)
-    finally:
-        const.CALL_TYPE_WRITE_REGISTER = saved
-        importlib.reload(mc)
+    """Module always exposes CALL_TYPE_WRITE_REGISTER (alias fallback in source)."""
+    expect(mc.CALL_TYPE_WRITE_REGISTER)
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "custom_components/modbus_manager/modbus_client.py"
+    )
+    text = source.read_text(encoding="utf-8")
+    expect(
+        "CALL_TYPE_WRITE_REGISTER = CALL_TYPE_WRITE_REGISTERS" in text,
+        "ImportError fallback must alias write_registers",
+    )

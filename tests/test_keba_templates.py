@@ -20,7 +20,6 @@ import yaml
 from jinja2 import StrictUndefined
 from jinja2.nativetypes import NativeEnvironment
 from packaging import version
-
 from test_register_optimizer import ranges
 from test_scan_groups import normalize_scan_group  # Loads production constants.
 
@@ -72,7 +71,7 @@ def load_production_definitions(filename, namespace, names=None, assignments=())
         ):
             selected.append(node)
     source = ast.Module(selected, type_ignores=[])
-    exec(compile(source, filename, "exec"), namespace)
+    exec(compile(source, filename, "exec"), namespace)  # nosec B102
     return namespace
 
 
@@ -160,7 +159,7 @@ def production_namespace():
     exec(
         compile(ast.Module(methods, type_ignores=[]), "coordinator.py", "exec"),
         namespace,
-    )
+    )  # nosec B102
     return namespace
 
 
@@ -170,8 +169,9 @@ class KebaTemplatesTest(unittest.TestCase):
         cls.production = production_namespace()
         cls.templates = {
             model: yaml.safe_load(
-                (COMPONENT / "device_templates" / f"keba_kecontact_{model}.yaml")
-                .read_text(encoding="utf-8")
+                (
+                    COMPONENT / "device_templates" / f"keba_kecontact_{model}.yaml"
+                ).read_text(encoding="utf-8")
             )
             for model in ("p30", "p40")
         }
@@ -202,7 +202,9 @@ class KebaTemplatesTest(unittest.TestCase):
             return result
 
         return json.loads(
-            (COMPONENT / "translations" / f"{language}.json").read_text(encoding="utf-8"),
+            (COMPONENT / "translations" / f"{language}.json").read_text(
+                encoding="utf-8"
+            ),
             object_pairs_hook=unique_keys,
         )
 
@@ -212,9 +214,13 @@ class KebaTemplatesTest(unittest.TestCase):
             expected = {"sensor": set(), "binary_sensor": set()}
             for model, template in self.templates.items():
                 for section in ("sensors", "calculated", "binary_sensors"):
-                    domain = "binary_sensor" if section == "binary_sensors" else "sensor"
+                    domain = (
+                        "binary_sensor" if section == "binary_sensors" else "sensor"
+                    )
                     for entity in template[section]:
-                        with self.subTest(language=language, model=model, uid=entity["unique_id"]):
+                        with self.subTest(
+                            language=language, model=model, uid=entity["unique_id"]
+                        ):
                             key = entity["translation_key"]
                             self.assertEqual(key, f"keba_{entity['unique_id']}")
                             self.assertTrue(translations[domain][key]["name"].strip())
@@ -235,15 +241,21 @@ class KebaTemplatesTest(unittest.TestCase):
                     )
             for code in range(6):
                 expected.setdefault("keba_charging_state", set()).add(
-                    self.render(model, "charging_state", {"charging_state_raw": str(code)})
+                    self.render(
+                        model, "charging_state", {"charging_state_raw": str(code)}
+                    )
                 )
             for product in ("4212311", "4222311"):
                 for code in (0, 1, 3, 5, 7):
                     expected.setdefault("keba_cable_state", set()).add(
-                        self.render(model, "cable_state", {
-                            "cable_state_raw": str(code),
-                            "product_type_and_features": product,
-                        }).strip()
+                        self.render(
+                            model,
+                            "cable_state",
+                            {
+                                "cable_state_raw": str(code),
+                                "product_type_and_features": product,
+                            },
+                        ).strip()
                     )
         for language in ("en", "de"):
             translations = self.translations(language)["entity"]
@@ -264,16 +276,19 @@ class KebaTemplatesTest(unittest.TestCase):
 
     def test_localized_configuration_fields_match_template_options(self):
         paths = (
-            ("config", "dynamic_config"),
-            ("options", "device"),
-            ("config_subentries", "user"),
-            ("config_subentries", "reconfigure"),
+            (("config", "step"), "dynamic_config"),
+            (("options", "step"), "device"),
+            (("config_subentries", "device", "step"), "user"),
+            (("config_subentries", "device", "step"), "reconfigure"),
         )
         fields = {"connector_type", "rfid", "phase_switching_registers"}
         for language in ("en", "de"):
             translations = self.translations(language)
-            for section, step in paths:
-                labels = translations[section]["step"][step]["data"]
+            for path, step in paths:
+                labels = translations
+                for key in path:
+                    labels = labels[key]
+                labels = labels[step]["data"]
                 for field in fields:
                     self.assertIn(field, self.templates["p40"]["dynamic_config"])
                     self.assertTrue(labels[field].strip())
@@ -319,22 +334,28 @@ class KebaTemplatesTest(unittest.TestCase):
         loader = AsyncMock(return_value=template)
         with patch.dict(self.production, get_template_by_name=loader):
             with self.assertNoLogs(self.production["_LOGGER"], level="WARNING"):
-                result = asyncio.run(self.production["_extract_config_from_model"](
-                    None, "KeContact P30 c-series", template["name"]
-                ))
+                result = asyncio.run(
+                    self.production["_extract_config_from_model"](
+                        None, "KeContact P30 c-series", template["name"]
+                    )
+                )
         self.assertEqual(result, {})
         loader.assert_awaited_once_with(template["name"])
 
     def test_coordinator_preserves_existing_populated_model_config(self):
         template = deepcopy(self.templates["p30"])
         model_config = {"phases": 3, "max_charge_power": 22000}
-        template["dynamic_config"]["valid_models"]["KeContact P30 c-series"] = model_config
+        template["dynamic_config"]["valid_models"][
+            "KeContact P30 c-series"
+        ] = model_config
         loader = AsyncMock(return_value=template)
         with patch.dict(self.production, get_template_by_name=loader):
             with self.assertNoLogs(self.production["_LOGGER"], level="WARNING"):
-                result = asyncio.run(self.production["_extract_config_from_model"](
-                    None, "KeContact P30 c-series", template["name"]
-                ))
+                result = asyncio.run(
+                    self.production["_extract_config_from_model"](
+                        None, "KeContact P30 c-series", template["name"]
+                    )
+                )
         self.assertEqual(result, model_config)
         self.assertIsNot(result, model_config)
         loader.assert_awaited_once_with(template["name"])
@@ -344,9 +365,11 @@ class KebaTemplatesTest(unittest.TestCase):
         loader = AsyncMock(return_value=template)
         with patch.dict(self.production, get_template_by_name=loader):
             with self.assertLogs(self.production["_LOGGER"], level="WARNING") as logs:
-                result = asyncio.run(self.production["_extract_config_from_model"](
-                    None, "Unknown KEBA model", template["name"]
-                ))
+                result = asyncio.run(
+                    self.production["_extract_config_from_model"](
+                        None, "Unknown KEBA model", template["name"]
+                    )
+                )
         self.assertEqual(result, {})
         self.assertEqual(len(logs.records), 1)
         self.assertEqual(
@@ -365,7 +388,9 @@ class KebaTemplatesTest(unittest.TestCase):
             self.assertEqual(loaded["controls"], [])
             self.assertEqual(loaded["default_slave_id"], 255)
             for sensor in loaded["sensors"]:
-                self.assertEqual(sensor["translation_key"], f"keba_{sensor['unique_id']}")
+                self.assertEqual(
+                    sensor["translation_key"], f"keba_{sensor['unique_id']}"
+                )
                 self.assertEqual(sensor["entity_type"], "sensor")
                 self.assertEqual(sensor["scan_group"], normalize_scan_group(sensor))
 
@@ -401,8 +426,10 @@ class KebaTemplatesTest(unittest.TestCase):
         generated = []
         for template in self.templates.values():
             entities = sum(
-                (template[section] for section in
-                 ("sensors", "calculated", "binary_sensors")),
+                (
+                    template[section]
+                    for section in ("sensors", "calculated", "binary_sensors")
+                ),
                 [],
             )
             ids = [item["unique_id"] for item in entities]
@@ -429,19 +456,27 @@ class KebaTemplatesTest(unittest.TestCase):
             for uid in ("rfid_card_raw", "rfid_uid_prefix", "plug_locked"):
                 condition = self.entity(model, uid)["condition"]
                 self.assertFalse(evaluate(condition, defaults))
-            self.assertTrue(evaluate(
-                self.entity(model, "plug_locked")["condition"],
-                defaults | {"connector_type": "socket"},
-            ))
+            self.assertTrue(
+                evaluate(
+                    self.entity(model, "plug_locked")["condition"],
+                    defaults | {"connector_type": "socket"},
+                )
+            )
             for uid in ("rfid_card_raw", "rfid_uid_prefix"):
-                self.assertTrue(evaluate(
-                    self.entity(model, uid)["condition"],
-                    defaults | {"rfid": "enabled"},
-                ))
+                self.assertTrue(
+                    evaluate(
+                        self.entity(model, uid)["condition"],
+                        defaults | {"rfid": "enabled"},
+                    )
+                )
         for uid in ("phase_switching_source", "phase_switching_state"):
             condition = self.entity("p40", uid)["condition"]
-            self.assertFalse(evaluate(condition, {"phase_switching_registers": "unavailable"}))
-            self.assertTrue(evaluate(condition, {"phase_switching_registers": "confirmed"}))
+            self.assertFalse(
+                evaluate(condition, {"phase_switching_registers": "unavailable"})
+            )
+            self.assertTrue(
+                evaluate(condition, {"phase_switching_registers": "confirmed"})
+            )
 
     def test_real_uint32_decoding_and_documented_measurements(self):
         decode = self.production["_process_register_value"]
@@ -457,7 +492,9 @@ class KebaTemplatesTest(unittest.TestCase):
         for model in self.templates:
             for uid, raw, expected in examples:
                 with self.subTest(model=model, uid=uid):
-                    actual = decode(None, [raw >> 16, raw & 65535], self.entity(model, uid))
+                    actual = decode(
+                        None, [raw >> 16, raw & 65535], self.entity(model, uid)
+                    )
                     self.assertAlmostEqual(actual, expected)
 
     def test_energy_firmware_boundary_and_statistics(self):
@@ -467,12 +504,12 @@ class KebaTemplatesTest(unittest.TestCase):
         )
         process = self.production["process_register_value"]
         for uid, raw in (("total_energy", 38101), ("session_energy", 165)):
-            self.assertAlmostEqual(
-                process(raw, self.entity("p30", uid)), raw * 0.001
-            )
+            self.assertAlmostEqual(process(raw, self.entity("p30", uid)), raw * 0.001)
             for firmware, scale in (
-                ("1.0.0", 0.001), ("1.2.0", 0.001),
-                ("1.2.1", 0.0001), ("1.3.0", 0.0001),
+                ("1.0.0", 0.001),
+                ("1.2.0", 0.001),
+                ("1.2.1", 0.0001),
+                ("1.3.0", 0.0001),
             ):
                 entity = apply(self.entity("p40", uid), firmware, replacements)
                 self.assertAlmostEqual(process(raw, entity), raw * scale)
@@ -524,22 +561,23 @@ class KebaTemplatesTest(unittest.TestCase):
                 scale = entity["scale"]
                 raw_values = (10000, 12000, 0, 1000)
                 values = [
-                    decode(None, [raw >> 16, raw & 65535], entity)
-                    for raw in raw_values
+                    decode(None, [raw >> 16, raw & 65535], entity) for raw in raw_values
                 ]
                 for actual, raw in zip(values, raw_values):
                     self.assertAlmostEqual(actual, raw * scale)
-                self.assertFalse(
-                    suppress(entity["state_class"], values[2], values[1])
-                )
+                self.assertFalse(suppress(entity["state_class"], values[2], values[1]))
 
     def test_plug_lock_and_vehicle_truth_table(self):
         for model in self.templates:
             self.assertNotIn("device_class", self.entity(model, "plug_locked"))
             for code in (0, 1, 3, 5, 7):
                 values = {"cable_state_raw": str(code)}
-                self.assertTrue(self.render(model, "plug_locked", values, "availability"))
-                self.assertEqual(self.render(model, "plug_locked", values), code in (3, 7))
+                self.assertTrue(
+                    self.render(model, "plug_locked", values, "availability")
+                )
+                self.assertEqual(
+                    self.render(model, "plug_locked", values), code in (3, 7)
+                )
                 self.assertEqual(
                     self.render(model, "vehicle_connected", values), code in (5, 7)
                 )
@@ -551,10 +589,10 @@ class KebaTemplatesTest(unittest.TestCase):
                 self.assertEqual(
                     self.render(model, "charging_active", values), code == 3
                 )
-                self.assertEqual(
-                    self.render(model, "error_present", values), code == 4
+                self.assertEqual(self.render(model, "error_present", values), code == 4)
+                self.assertTrue(
+                    self.render(model, "charging_state", values, "availability")
                 )
-                self.assertTrue(self.render(model, "charging_state", values, "availability"))
                 self.assertIsInstance(self.render(model, "charging_state", values), str)
 
     def test_unavailable_and_unknown_codes_do_not_become_false_healthy_states(self):
@@ -580,14 +618,21 @@ class KebaTemplatesTest(unittest.TestCase):
                 self.render(model, "rfid_uid_prefix", {"rfid_card_raw": "3570234960"}),
                 "D4CD7650",
             )
-            self.assertFalse(self.render(
-                model, "rfid_uid_prefix", {"rfid_card_raw": "0"}, "availability"
-            ))
-        for code, expected in ((3, "Station connected"), (7, "Vehicle connected")):
+            self.assertFalse(
+                self.render(
+                    model, "rfid_uid_prefix", {"rfid_card_raw": "0"}, "availability"
+                )
+            )
+        for code, expected in ((3, "station_connected"), (7, "vehicle_connected")):
             self.assertEqual(
-                self.render("p40", "cable_state", {
-                    "cable_state_raw": str(code), "product_type_and_features": "4212311"
-                }).strip(),
+                self.render(
+                    "p40",
+                    "cable_state",
+                    {
+                        "cable_state_raw": str(code),
+                        "product_type_and_features": "4212311",
+                    },
+                ).strip(),
                 expected,
             )
 

@@ -1,6 +1,8 @@
 """Line coverage for the seven platform modules. No device and no network."""
 
 import asyncio
+import importlib
+import sys
 from types import SimpleNamespace
 
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -50,6 +52,16 @@ def expect(condition, message):
     """Fail the test without a bare assert (bandit)."""
     if not condition:
         raise AssertionError(message)
+
+
+def _calculated_module():
+    """Fresh calculated import; earlier tests may leave stub modules in sys.modules."""
+    for mod in (
+        "custom_components.modbus_manager.calculated",
+        "homeassistant.helpers.event",
+    ):
+        sys.modules.pop(mod, None)
+    return importlib.import_module("custom_components.modbus_manager.calculated")
 
 
 class _Registry:
@@ -294,7 +306,7 @@ def test_sensor_values_and_setup():
                 imported.update(kwargs)
                 self._mm_group = None
 
-        import custom_components.modbus_manager.calculated as calculated
+        calculated = _calculated_module()
 
         calculated.ModbusCalculatedSensor = _Calc
 
@@ -418,7 +430,7 @@ def test_binary_sensor_states_and_setup():
             def __init__(self, *args, **kwargs):
                 self._mm_group = None
 
-        import custom_components.modbus_manager.calculated as calculated
+        calculated = _calculated_module()
 
         calculated.ModbusCalculatedBinarySensor = _Calc
         payload = {
