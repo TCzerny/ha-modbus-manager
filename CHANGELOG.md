@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Controls**: Invalid input and failed writes report clear errors.
 - **Development**: VS Code devcontainer follows [integration_blueprint](https://github.com/ludeeus/integration_blueprint) (`scripts/setup`, `scripts/develop`) instead of the Home Assistant Docker dev service ([#136](https://github.com/TCzerny/ha-modbus-manager/issues/136)).
 - **Tests**: The `tests/` tree is tracked in git; `tests/test_template_translations.py` enforces the same blocking rules as `scripts/check_template_translations.py` (missing keys in YAML still allowed).
+- **Translations (T040)**: Shared bare `translation_key` values for matching SG/SHx and cross-vendor entities (e.g. `import_power`, `grid_frequency`); one name row per key in all locale files. `unique_id` unchanged.
 
 ### 📚 Documentation
 
