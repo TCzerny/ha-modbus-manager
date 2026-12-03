@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Connection test**: A new hub is stored only after one register read succeeds.
 - **Setup**: A hub that cannot open raises `ConfigEntryNotReady`. A missing template raises `ConfigEntryError`.
 
+### 📚 Documentation
+
+- **Removal**: The README explains how to delete one device, a hub, and the HACS install.
+
 ## [1.3.16] - 2026-11-27
 
 ### 🐛 Fixed

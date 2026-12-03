@@ -50,6 +50,18 @@ A modular, template-based Modbus Manager for Home Assistant with predefined devi
    - Search for "Modbus Manager"
    - Follow the configuration wizard (YAML template, **Generic Device**, or Combined Device)
 
+## 🗑️ Removing the integration
+
+Deleting the integration in Home Assistant is enough. Nothing on the Modbus device has to change.
+
+To drop one device from a hub that has two or more, open the hub, choose **Configure**, then **Remove device**, pick the device, and confirm. The last device stays until you delete the hub. See [Services](docs/SERVICES.md).
+
+To delete a hub or a Combined Device, open **Settings** → **Devices & Services**, select Modbus Manager, and delete that config entry. Deleting a Combined Device leaves its two source hubs in place.
+
+Recorder history stays on the old `entity_id`. Deleting the entry does not delete that history by itself.
+
+To remove the integration files, open HACS, go to **Integrations**, open Modbus Manager, choose **Uninstall**, and restart Home Assistant.
+
 ## 🚀 Features
 
 - **Predefined Device Templates**: Ready-to-use templates for popular devices
