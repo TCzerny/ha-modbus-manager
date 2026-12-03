@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 📚 Documentation
 
 - **Removal**: The README explains how to delete one device, a hub, and the HACS install.
+- **Options**: The README lists every options field and what a blank value keeps.
 
 ## [1.3.16] - 2026-11-27
 
