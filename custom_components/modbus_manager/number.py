@@ -358,7 +358,6 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
                 self.coordinator, self.register_config, requested
             )
             if target is None:
-                _LOGGER.error("Not writing %s: %s", name, clamp_reason)
                 raise self._write_error("number_write_failed", failed_placeholders)
             if target != requested:
                 _LOGGER.info(
@@ -390,7 +389,6 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
             )
 
             if not result:
-                _LOGGER.error("Failed to set %s to %s", name, target)
                 self._mark_register_unavailable()
                 raise self._write_error("number_write_failed", failed_placeholders)
 
@@ -398,11 +396,6 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
             after_ts = (after or {}).get("timestamp")
             actual = (after or {}).get("processed_value")
             if after is None or after_ts == before_ts or actual is None:
-                _LOGGER.error(
-                    "Wrote %s to %s but could not read the register back",
-                    name,
-                    target,
-                )
                 self._mark_register_unavailable()
                 raise self._write_error(
                     "number_write_verify_unread", failed_placeholders
@@ -419,13 +412,6 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
             if not self._display_values_match(
                 target, actual_f
             ) and not readback_capped_ok(self.register_config, target, actual_f):
-                _LOGGER.error(
-                    "Device rejected %s write: wrote %s (requested %s), register is %s",
-                    name,
-                    target,
-                    requested,
-                    actual_f,
-                )
                 raise self._write_error(
                     "number_write_verify_mismatch",
                     {
@@ -447,9 +433,6 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
         except HomeAssistantError:
             raise
         except Exception as err:
-            _LOGGER.error(
-                "Error setting number %s to %s: %s", name, requested, str(err)
-            )
             self._mark_register_unavailable()
             raise self._write_error("number_write_failed", failed_placeholders) from err
 

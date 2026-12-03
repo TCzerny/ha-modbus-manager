@@ -7,6 +7,7 @@ from typing import Any, Optional
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -20,7 +21,7 @@ from .device_utils import (
     is_coordinator_connected,
     is_register_dependency_met,
 )
-from .entity import ModbusEntity
+from .entity import ModbusEntity, action_error
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
 from .runtime_data import runtime_from_entry
@@ -301,10 +302,12 @@ class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
             numeric_value = self._find_numeric_value_for_option(option)
 
             if numeric_value is None:
-                _LOGGER.error(
-                    "Option %s not found in mapping for %s", option, self._log_label
+                raise action_error(
+                    ServiceValidationError,
+                    "invalid_option",
+                    option=option,
+                    name=self._log_label,
                 )
-                return
 
             _LOGGER.debug(
                 "Writing select %s: option=%s, numeric_value=%d",
@@ -338,22 +341,25 @@ class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
                 call_type,
             )
 
-            if result:
-                _LOGGER.debug("Successfully set %s to %s", self._log_label, option)
-                store_keepalive_setpoint(
-                    self.coordinator,
-                    self.register_key,
-                    self.register_config,
-                    numeric_value,
-                    "raw",
+            if not result:
+                raise action_error(
+                    HomeAssistantError, "write_failed", name=self._log_label
                 )
-            else:
-                _LOGGER.error("Failed to set %s to %s", self._log_label, option)
-
-        except Exception as e:
-            _LOGGER.error(
-                "Error setting select %s to %s: %s", self._log_label, option, str(e)
+            _LOGGER.debug("Successfully set %s to %s", self._log_label, option)
+            store_keepalive_setpoint(
+                self.coordinator,
+                self.register_key,
+                self.register_config,
+                numeric_value,
+                "raw",
             )
+
+        except (HomeAssistantError, ServiceValidationError):
+            raise
+        except Exception as err:
+            raise action_error(
+                HomeAssistantError, "write_failed", name=self._log_label
+            ) from err
 
     @property
     def should_poll(self) -> bool:

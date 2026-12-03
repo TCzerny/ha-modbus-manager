@@ -7,11 +7,11 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .entity import ModbusEntity
+from .entity import ModbusEntity, action_error
 from .keepalive import GroupState, KeepaliveManager
 
 
@@ -85,13 +85,9 @@ class KeepaliveGroupSwitch(_KeepaliveGroupEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         if self._group_id not in self._manager.groups:
-            raise HomeAssistantError(
-                "Keepalive group no longer exists; reload the entry"
-            )
+            raise action_error(ServiceValidationError, "keepalive_group_missing")
         if not self._manager.is_active(self._group_id) and not self._manager.link_ok():
-            raise HomeAssistantError(
-                "Keepalive not started: Modbus link down or last poll failed"
-            )
+            raise action_error(HomeAssistantError, "keepalive_link_down")
         # Starts a tracked round task; state updates arrive through the listener.
         self._manager.async_activate(self._group_id)
         self.async_write_ha_state()

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo, Entity, EntityCategory
 
+from .const import DOMAIN
 from .device_utils import apply_template_entity_display
 
 
@@ -81,6 +83,23 @@ class ModbusEntity(Entity):
         if entity_category is not None:
             self._attr_entity_category = entity_category
         self._attr_device_info = device_info
+
+
+def action_error(
+    exc_type: type[HomeAssistantError],
+    translation_key: str,
+    **placeholders: Any,
+) -> HomeAssistantError:
+    """Build a translated action error. The caller raises it."""
+    kwargs: dict[str, Any] = {
+        "translation_domain": DOMAIN,
+        "translation_key": translation_key,
+    }
+    if placeholders:
+        kwargs["translation_placeholders"] = {
+            key: str(value) for key, value in placeholders.items()
+        }
+    return exc_type(**kwargs)
 
 
 def _category_from_template(

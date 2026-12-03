@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Config flow help**: Field descriptions in English, German, Spanish, and Italian. Existing keys and `unique_id` stay.
 - **Connection test**: A new hub is stored only after one register read succeeds.
 - **Setup**: A hub that cannot open raises `ConfigEntryNotReady`. A missing template raises `ConfigEntryError`.
+- **Action errors**: Bad input raises a validation error, and a device failure raises an error.
 
 ### 📚 Documentation
 

@@ -7,12 +7,13 @@ from typing import Any
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import create_base_extra_state_attributes, is_coordinator_connected
-from .entity import ModbusEntity
+from .entity import ModbusEntity, action_error
 from .logger import ModbusManagerLogger
 from .runtime_data import runtime_from_entry
 
@@ -175,10 +176,9 @@ class ModbusCoordinatorButton(ModbusEntity, ButtonEntity):
                     refresh=self._button_press_duration <= 0,
                 )
                 if not result:
-                    _LOGGER.error(
-                        "Button press write failed for register %d", self._address
+                    raise action_error(
+                        HomeAssistantError, "write_failed", name=self._name
                     )
-                    return
                 _LOGGER.debug(
                     "Button pressed: wrote value %d to register %d",
                     self._button_press_value,
@@ -196,22 +196,30 @@ class ModbusCoordinatorButton(ModbusEntity, ButtonEntity):
                     reset_call_type = get_write_call_type(
                         reset_count, write_function_code
                     )
-                    await self._coordinator.async_pb_write(
+                    reset_result = await self._coordinator.async_pb_write(
                         slave_id,
                         self._address,
                         reset_value,
                         reset_call_type,
                     )
+                    if not reset_result:
+                        raise action_error(
+                            HomeAssistantError, "write_failed", name=self._name
+                        )
                     _LOGGER.debug(
                         "Button reset: wrote value 0 to register %d after %d seconds",
                         self._address,
                         self._button_press_duration,
                     )
             else:
-                _LOGGER.warning("Cannot write to read-only register %d", self._address)
+                raise action_error(ServiceValidationError, "read_only", name=self._name)
 
-        except Exception as e:
-            _LOGGER.error("Error pressing button %s: %s", self._name, str(e))
+        except (HomeAssistantError, ServiceValidationError):
+            raise
+        except Exception as err:
+            raise action_error(
+                HomeAssistantError, "write_failed", name=self._name
+            ) from err
 
     async def async_added_to_hass(self) -> None:
         """When entity is added to hass."""

@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
@@ -16,7 +17,7 @@ from .device_utils import (
     is_coordinator_connected,
     is_register_dependency_met,
 )
-from .entity import ModbusEntity
+from .entity import ModbusEntity, action_error
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
 from .runtime_data import runtime_from_entry
@@ -233,21 +234,11 @@ class ModbusCoordinatorSwitch(ModbusEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on."""
-        try:
-            # Write to Modbus register using write_value
-            await self._write_register(self._write_value)
-
-        except Exception as e:
-            _LOGGER.error("Error turning on switch %s: %s", self._name, str(e))
+        await self._write_register(self._write_value)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off."""
-        try:
-            # Write to Modbus register using write_value_off
-            await self._write_register(self._write_value_off)
-
-        except Exception as e:
-            _LOGGER.error("Error turning off switch %s: %s", self._name, str(e))
+        await self._write_register(self._write_value_off)
 
     async def _write_register(self, value: int) -> None:
         """Write value to Modbus register."""
@@ -279,14 +270,15 @@ class ModbusCoordinatorSwitch(ModbusEntity, SwitchEntity):
                 write_value,
                 call_type,
             )
-            if result:
-                store_keepalive_setpoint(
-                    self._coordinator,
-                    self._register_key,
-                    self._register_config,
-                    value,
-                    "raw",
-                )
+            if not result:
+                raise action_error(HomeAssistantError, "write_failed", name=self._name)
+            store_keepalive_setpoint(
+                self._coordinator,
+                self._register_key,
+                self._register_config,
+                value,
+                "raw",
+            )
 
             _LOGGER.debug(
                 "Wrote value %d to register %d (slave_id: %d)",
@@ -295,13 +287,12 @@ class ModbusCoordinatorSwitch(ModbusEntity, SwitchEntity):
                 slave_id,
             )
 
-        except Exception as e:
-            _LOGGER.error(
-                "Error writing to register %d: %s",
-                self._address,
-                str(e),
-            )
+        except HomeAssistantError:
             raise
+        except Exception as err:
+            raise action_error(
+                HomeAssistantError, "write_failed", name=self._name
+            ) from err
 
     async def async_added_to_hass(self) -> None:
         """When entity is added to hass."""

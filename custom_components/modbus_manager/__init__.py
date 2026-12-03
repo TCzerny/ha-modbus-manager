@@ -11,7 +11,12 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryError,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -54,6 +59,7 @@ from .device_utils import (
     resolve_device_role_type,
     resolve_entity_id_strategy,
 )
+from .entity import action_error
 from .logger import ModbusManagerLogger
 from .modbus_client import async_create_modbus_transport
 from .performance_monitor import PerformanceMonitor
@@ -714,9 +720,8 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         try:
             device_id = call.data.get("device_id") if call.data else None
 
-            if not DOMAIN in hass.data:
-                _LOGGER.warning("No Modbus Manager entries found")
-                return {"error": "No Modbus Manager entries found"}
+            if DOMAIN not in hass.data:
+                raise action_error(ServiceValidationError, "no_entries")
 
             if device_id:
                 # Get metrics for specific device
@@ -802,12 +807,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                                 # Return data for UI display
                                 return {"device_id": device_id, "metrics": summary}
                 if not found:
-                    _LOGGER.warning(
-                        "Device %s not found or has no performance monitor", device_id
+                    raise action_error(
+                        ServiceValidationError, "unknown_device", device_id=device_id
                     )
-                    return {
-                        "error": f"Device {device_id} not found or has no performance monitor"
-                    }
             else:
                 # Get global metrics from all coordinators
                 global_summary = {}
@@ -889,20 +891,18 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         },
                     )
                     return {"message": "No performance metrics available"}
-        except Exception as e:
-            _LOGGER.error(
-                "Error in performance_monitor service: %s", str(e), exc_info=True
-            )
-            return {"error": str(e)}
+        except (ServiceValidationError, HomeAssistantError):
+            raise
+        except Exception as err:
+            raise action_error(HomeAssistantError, "service_failed") from err
 
     async def performance_reset_service(call):
         """Handle performance reset service."""
         try:
             device_id = call.data.get("device_id") if call.data else None
 
-            if not DOMAIN in hass.data:
-                _LOGGER.warning("No Modbus Manager entries found")
-                return
+            if DOMAIN not in hass.data:
+                raise action_error(ServiceValidationError, "no_entries")
 
             if device_id:
                 # Reset metrics for specific device
@@ -921,8 +921,8 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                                 found = True
                                 break
                 if not found:
-                    _LOGGER.warning(
-                        "Device %s not found or has no performance monitor", device_id
+                    raise action_error(
+                        ServiceValidationError, "unknown_device", device_id=device_id
                     )
             else:
                 # Reset global metrics for all coordinators
@@ -941,10 +941,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     )
                 else:
                     _LOGGER.debug("No performance monitors found to reset")
-        except Exception as e:
-            _LOGGER.error(
-                "Error in performance_reset service: %s", str(e), exc_info=True
-            )
+        except (ServiceValidationError, HomeAssistantError):
+            raise
+        except Exception as err:
+            raise action_error(HomeAssistantError, "service_failed") from err
 
     # register_optimize service removed - register optimization is automatic and handled by the coordinator
 
@@ -964,8 +964,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             device_entry_id = call.data.get("device_entry_id") if call.data else None
 
             if not entry_id:
-                _LOGGER.error("add_entity_prefix requires entry_id")
-                return
+                raise action_error(
+                    ServiceValidationError, "missing_field", field="entry_id"
+                )
 
             config_entry = None
             for entry in hass.config_entries.async_entries(DOMAIN):
@@ -974,14 +975,16 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     break
 
             if not config_entry:
-                _LOGGER.error("Config entry %s not found", entry_id)
-                return
+                raise action_error(
+                    ServiceValidationError, "unknown_entry", entry_id=entry_id
+                )
 
             entity_registry = er.async_get(hass)
             devices = config_entry.data.get("devices", [])
             if not isinstance(devices, list):
-                _LOGGER.error("No devices in entry %s", entry_id)
-                return
+                raise action_error(
+                    ServiceValidationError, "unknown_device", device_id=entry_id
+                )
 
             # Map device_entry_id -> prefix for unprefixed devices.
             targets = {}
@@ -1002,11 +1005,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 targets[dev_id] = prefix.lower()
 
             if not targets:
-                _LOGGER.warning(
-                    "No devices with entity_id_strategy=legacy_unprefixed found for entry %s",
-                    entry_id,
-                )
-                return
+                raise action_error(ServiceValidationError, "no_unprefixed_devices")
 
             updated = 0
             for reg_entry in list(entity_registry.entities.values()):
@@ -1025,12 +1024,12 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     continue
                 new_entity_id = f"{domain}.{prefix_lower}_{object_id}"
                 if entity_registry.async_get(new_entity_id):
-                    _LOGGER.warning(
-                        "Skipping rename due to conflict: %s -> %s",
-                        reg_entry.entity_id,
-                        new_entity_id,
+                    raise action_error(
+                        ServiceValidationError,
+                        "entity_id_conflict",
+                        entity_id=reg_entry.entity_id,
+                        new_entity_id=new_entity_id,
                     )
-                    continue
                 entity_registry.async_update_entity(
                     reg_entry.entity_id, new_entity_id=new_entity_id
                 )
@@ -1041,10 +1040,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 updated,
                 entry_id,
             )
-        except Exception as e:
-            _LOGGER.error(
-                "Error in add_entity_prefix service: %s", str(e), exc_info=True
-            )
+        except (ServiceValidationError, HomeAssistantError):
+            raise
+        except Exception as err:
+            raise action_error(HomeAssistantError, "service_failed") from err
 
     async def reload_templates_service(call):
         """Handle template reload service - reload templates and update entity attributes without restart.
@@ -1100,8 +1099,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 template_data = await get_template_by_name(template_name)
 
                 if not template_data:
-                    _LOGGER.error("Template %s could not be loaded", template_name)
-                    continue
+                    raise action_error(
+                        HomeAssistantError,
+                        "template_load_failed",
+                        template=template_name,
+                    )
 
                 # Process template to get fresh entity definitions
                 if isinstance(template_data, dict):
@@ -1223,11 +1225,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         len(template_controls),
                     )
 
-            except Exception as e:
-                _LOGGER.error("Error reloading template %s: %s", template_name, str(e))
-                import traceback
-
-                _LOGGER.error("Traceback: %s", traceback.format_exc())
+            except (ServiceValidationError, HomeAssistantError):
+                raise
+            except Exception as err:
+                raise action_error(
+                    HomeAssistantError,
+                    "template_load_failed",
+                    template=template_name,
+                ) from err
 
         # Reload the integration to apply changes
         if updated_entries > 0:
@@ -1256,10 +1261,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                             "✅ Config entry %s reloaded successfully - no connection interruption",
                             entry.entry_id,
                         )
-                    except Exception as e:
-                        _LOGGER.error(
-                            "Error reloading entry %s: %s", entry.entry_id, str(e)
-                        )
+                    except Exception as err:
+                        raise action_error(
+                            HomeAssistantError, "service_failed"
+                        ) from err
             finally:
                 # Clear reload flag
                 hass.data[DOMAIN]["_reload_in_progress"] = False
@@ -1282,6 +1287,18 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         "notification_id": "modbus_reload_templates",
                     },
                 )
+        elif entry_id_filter:
+            known = any(
+                entry.entry_id == entry_id_filter
+                for entry in hass.config_entries.async_entries(DOMAIN)
+            )
+            if not known:
+                raise action_error(
+                    ServiceValidationError, "unknown_entry", entry_id=entry_id_filter
+                )
+            raise action_error(
+                ServiceValidationError, "no_template", entry_id=entry_id_filter
+            )
         else:
             _LOGGER.debug("No templates were updated")
 
@@ -1298,7 +1315,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 default_timeout=DEFAULT_TIMEOUT,
             )
             if error or params is None:
-                return {"error": error or "Invalid service parameters"}
+                raise action_error(
+                    ServiceValidationError,
+                    "invalid_parameters",
+                    error=error or "Invalid service parameters",
+                )
 
             target = params["target"]
             slave_id = params["slave_id"]
@@ -1353,25 +1374,15 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 )
             return response
         except DeviceIdentificationError as exc:
-            _LOGGER.warning("Device identification failed: %s", exc)
-            if notify:
-                await hass.services.async_call(
-                    "persistent_notification",
-                    "create",
-                    {
-                        "title": "Modbus Manager — Device identification",
-                        "message": str(exc),
-                        "notification_id": "modbus_fc43_error",
-                    },
-                )
-            return {"error": str(exc)}
+            raise action_error(
+                HomeAssistantError,
+                "device_identification_failed",
+                error=str(exc),
+            ) from exc
+        except (ServiceValidationError, HomeAssistantError):
+            raise
         except Exception as exc:
-            _LOGGER.error(
-                "Error in read_device_identification service: %s",
-                exc,
-                exc_info=True,
-            )
-            return {"error": str(exc)}
+            raise action_error(HomeAssistantError, "service_failed") from exc
 
     async def export_generic_device_service(call):
         """Write a Generic Device as a YAML template (custom dir + signed download)."""
@@ -1409,14 +1420,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 matches.append((entry, device))
 
         if not matches:
-            return {"error": "No matching generic device found"}
+            raise action_error(
+                ServiceValidationError,
+                "unknown_device",
+                device_id=prefix_filter or entry_id or "generic",
+            )
         if len(matches) > 1:
-            return {
-                "error": (
-                    "Several generic devices match; pass entry_id, "
-                    "device_entry_id, or prefix"
-                )
-            }
+            raise action_error(ServiceValidationError, "ambiguous_device")
         _entry, device = matches[0]
         try:
             result = await async_export_generic_device(hass, device)
@@ -1424,9 +1434,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 hass, result, str(device.get("prefix") or "generic")
             )
             return result
+        except (ServiceValidationError, HomeAssistantError):
+            raise
         except Exception as exc:
-            _LOGGER.error("Generic YAML export failed: %s", exc, exc_info=True)
-            return {"error": str(exc)}
+            raise action_error(HomeAssistantError, "service_failed") from exc
 
     # Register services
     hass.services.async_register(

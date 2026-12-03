@@ -7,12 +7,13 @@ from typing import Any
 from homeassistant.components.text import TextEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import create_base_extra_state_attributes, is_coordinator_connected
-from .entity import ModbusEntity
+from .entity import ModbusEntity, action_error
 from .logger import ModbusManagerLogger
 from .modbus_utils import reject_hex_encoding_for_control
 from .runtime_data import runtime_from_entry
@@ -207,22 +208,25 @@ class ModbusCoordinatorText(ModbusEntity, TextEntity):
                     write_value,
                     call_type,
                 )
-                if result:
-                    _LOGGER.debug(
-                        "Text value written to register %d: %s", self._address, value
+                if not result:
+                    raise action_error(
+                        HomeAssistantError, "write_failed", name=self._name
                     )
-                else:
-                    _LOGGER.error(
-                        "Error writing text value to register %d", self._address
-                    )
-            except ValueError:
-                raise
-            except Exception as e:
-                _LOGGER.error(
-                    "Error writing text value to register %d: %s", self._address, str(e)
+                _LOGGER.debug(
+                    "Text value written to register %d: %s", self._address, value
                 )
+            except (HomeAssistantError, ServiceValidationError):
+                raise
+            except ValueError as err:
+                raise action_error(
+                    ServiceValidationError, "invalid_value", name=self._name
+                ) from err
+            except Exception as err:
+                raise action_error(
+                    HomeAssistantError, "write_failed", name=self._name
+                ) from err
         else:
-            _LOGGER.warning("Cannot write to read-only register %d", self._address)
+            raise action_error(ServiceValidationError, "read_only", name=self._name)
 
     async def async_added_to_hass(self) -> None:
         """When entity is added to hass."""
