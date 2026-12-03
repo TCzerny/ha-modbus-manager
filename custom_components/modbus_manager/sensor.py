@@ -28,6 +28,9 @@ from .value_processor import resolve_flags_sensor_values
 
 _LOGGER = ModbusManagerLogger(__name__)
 
+# Coordinator reads are already serialized. 0 means Home Assistant does not queue updates.
+PARALLEL_UPDATES = 0
+
 
 def should_suppress_spurious_total_zero(
     state_class: str | None,
