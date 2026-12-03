@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- **Performance**: The global performance notification lists each device instead of failing when metrics exist.
 - **Reconfigure**: Hub reconfigure saves and closes. `unique_id` stays.
 
 ### 🔄 Changed
