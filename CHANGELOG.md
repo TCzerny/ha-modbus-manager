@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🔄 Changed
 
+- **Sungrow SHx — PV generation hours today ([#154](https://github.com/TCzerny/ha-modbus-manager/issues/154))**: `pv_generation_hours_today` uses calculated `mode: increasing_time` on the slow scan group. Each rise of `daily_pv_generation` adds up to one slow interval; a counter drop starts the day at 0.0 h. Replaces the Jinja ratio (daily kWh / live DC kW) and the 50 W floor. Older ratio statistics on the same `unique_id` are not restored. Template v1.2.34.
 - **Config flow**: Field help in English, German, Spanish, and Italian.
 - **New hub**: Stored only after one register read succeeds.
 - **Setup**: Offline hub → retry later; missing template → setup error.

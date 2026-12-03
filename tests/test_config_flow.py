@@ -1,6 +1,6 @@
 """Config-flow coverage for user, subentry, and options flows.
 
-Runs inside the Home Assistant dev container (homeassistant-dev). Modbus reads
+Runs in the devcontainer with pip Home Assistant (see scripts/pytest.sh). Modbus reads
 and entry setup are stubbed so no device is required.
 """
 

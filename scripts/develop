@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Start Home Assistant after the workspace is ready (#136, integration_blueprint pattern).
+set -e
+cd "$(dirname "$0")/.."
+
+if [[ ! -d "${PWD}/config" ]]; then
+  mkdir -p "${PWD}/config"
+  export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}${PWD}/custom_components"
+  hass --config "${PWD}/config" --script ensure_config
+fi
+
+export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}${PWD}/custom_components"
+exec hass --config "${PWD}/config" --debug "$@"

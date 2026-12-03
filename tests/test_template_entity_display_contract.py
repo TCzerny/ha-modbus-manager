@@ -109,7 +109,8 @@ class TemplateEntityDisplayContractTest(unittest.TestCase):
                 self.assertIn("ModbusEntity", source)
                 self.assertIn("apply_template_identity(", source)
         calculated = (component / "calculated.py").read_text(encoding="utf-8")
-        self.assertIn("apply_template_entity_display(", calculated)
+        self.assertIn("ModbusEntity", calculated)
+        self.assertIn("apply_template_identity(", calculated)
 
     def test_select_never_reads_attr_name_after_display_helper(self):
         """Translated selects must not depend on the intentionally absent name."""

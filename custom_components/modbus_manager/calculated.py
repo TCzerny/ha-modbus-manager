@@ -2,24 +2,28 @@
 
 import logging
 import re
+from datetime import datetime
 from typing import Any, Dict
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.template import Template
+from homeassistant.util import dt as dt_util
 
+from .const import SCAN_GROUPS
 from .device_utils import (
-    apply_template_entity_display,
     create_base_extra_state_attributes,
     generate_entity_name,
     get_entity_mm_group,
     is_coordinator_connected,
     resolve_mm_registry_markers_ex,
 )
+from .entity import ModbusEntity
+from .scan_groups import scan_group_seconds_from_config
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -121,13 +125,89 @@ def _inject_coordinator_states(
     return result
 
 
+def _plain_entity_id(text: str | None) -> str | None:
+    """Return a resolved entity id, ignoring an unresolved registry marker."""
+    if not text:
+        return None
+    entity_id = text.strip().lower()
+    if "." not in entity_id or " " in entity_id or entity_id.endswith(".unknown"):
+        return None
+    if "[[" in entity_id:
+        return None
+    return entity_id
+
+
 def _mm_template_fields_have_markers(
     *parts: str | None,
 ) -> bool:
     return any(p and "[[mm:" in p for p in parts if p is not None)
 
 
-class ModbusCalculatedSensor(SensorEntity):
+# Written only by increasing_time, so an older ratio on the same entity is not restored.
+INCREASING_TIME_MODE = "increasing_time"
+INCREASING_TIME_VALUE = "increasing_time_value"
+INCREASING_TIME_AT = "increasing_time_at"
+_INCREASING_TIME_EPSILON = 1e-6
+
+
+def apply_increasing_time(
+    accumulated_hours: float,
+    last_value: float | None,
+    last_at: datetime | None,
+    current_value: float,
+    current_at: datetime,
+    interval_seconds: float,
+) -> tuple[float, float, datetime]:
+    """Add the time since the last rise, at most one read interval.
+
+    The first sample only stores the baseline. A drop starts the count at 0.
+    """
+    if interval_seconds <= 0:
+        raise ValueError("interval_seconds must be positive")
+    if last_value is None or last_at is None:
+        return accumulated_hours, current_value, current_at
+    if current_value < last_value - _INCREASING_TIME_EPSILON:
+        return 0.0, current_value, current_at
+    if current_value <= last_value + _INCREASING_TIME_EPSILON:
+        return accumulated_hours, last_value, last_at
+    gap = (current_at - last_at).total_seconds()
+    if gap <= 0:
+        return accumulated_hours, current_value, current_at
+    credit = min(gap, interval_seconds) / 3600.0
+    return accumulated_hours + credit, current_value, current_at
+
+
+def restored_increasing_time(
+    state: str | None,
+    attributes: dict | None,
+) -> tuple[float, float | None, datetime | None]:
+    """Restore a count only when this mode wrote its marker attribute."""
+    attrs = attributes or {}
+    if INCREASING_TIME_VALUE not in attrs:
+        return 0.0, None, None
+    hours = 0.0
+    if state not in (None, "", "unknown", "unavailable", "none"):
+        try:
+            hours = float(state)
+        except (TypeError, ValueError):
+            hours = 0.0
+        if hours < 0:
+            hours = 0.0
+    try:
+        last_value = float(attrs[INCREASING_TIME_VALUE])
+    except (TypeError, ValueError):
+        return 0.0, None, None
+    raw_at = attrs.get(INCREASING_TIME_AT)
+    if not isinstance(raw_at, str):
+        return 0.0, None, None
+    try:
+        last_at = datetime.fromisoformat(raw_at)
+    except ValueError:
+        return 0.0, None, None
+    return hours, last_value, last_at
+
+
+class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
     """Representation of a calculated sensor."""
 
     def __init__(
@@ -157,38 +237,47 @@ class ModbusCalculatedSensor(SensorEntity):
             config.get("name") or config.get("unique_id") or "Unknown Calculated Sensor"
         )
 
-        # Extract configuration
         # Name is already processed by coordinator with prefix via _process_entities_with_prefix
-        # The coordinator removes prefix from name when has_entity_name=True
-        self._attr_has_entity_name = True
-        apply_template_entity_display(
-            self,
+        self.apply_template_identity(
             config,
+            domain="sensor",
             fallback_name=config.get("name", "Unknown Calculated Sensor"),
+            set_category=True,
         )
-        unique_id = config.get("unique_id", "unknown")
-
-        # unique_id should be just the value, not "sensor.{value}"
-        # Home Assistant will auto-generate entity_id from unique_id
-        self._attr_unique_id = unique_id
-        default_entity_id = config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"sensor.{default_entity_id}"
 
         # Store prefix for entity_id construction if needed (e.g., for protocol_version sensors)
         self._prefix = config.get("device_prefix") or device_prefix or "unknown"
 
-        # Template processing - support both 'template' and 'state' parameters
-        template_str = config.get("template", config.get("state", ""))
-        if not template_str:
-            raise ValueError(
-                f"Calculated entity {config.get('name', 'unknown')} has no template or state defined"
-            )
+        # increasing_time counts rises of a source value. Other rows keep a Jinja state.
+        self._increasing_time = config.get("mode") == INCREASING_TIME_MODE
+        self._increasing_hours = 0.0
+        self._increasing_last_value: float | None = None
+        self._increasing_last_at: datetime | None = None
+        self._increasing_entity_id: str | None = None
+        self._raw_source: str | None = None
+        self._increasing_interval: str | None = None
+        if self._increasing_time:
+            source = config.get("source")
+            interval = config.get("interval")
+            if not isinstance(source, str) or not source.strip():
+                raise ValueError(
+                    f"Calculated entity {self._log_label} mode increasing_time "
+                    "requires source"
+                )
+            if interval not in SCAN_GROUPS:
+                raise ValueError(
+                    f"Calculated entity {self._log_label} interval must be "
+                    "fast, medium, or slow"
+                )
+            self._raw_source = source
+            self._increasing_interval = str(interval)
+            template_str = ""
+        else:
+            template_str = config.get("template", config.get("state", ""))
+            if not template_str:
+                raise ValueError(
+                    f"Calculated entity {config.get('name', 'unknown')} has no template or state defined"
+                )
 
         # Raw strings (coordinator has applied Step A: [[mm:domain:sg_*]]; Step B in entity)
         self._raw_state = template_str
@@ -212,7 +301,7 @@ class ModbusCalculatedSensor(SensorEntity):
 
         self._mm_registry_frozen = False
         self._mm_any_markers = _mm_template_fields_have_markers(
-            self._raw_state, self._raw_availability, self._raw_icon
+            self._raw_state, self._raw_availability, self._raw_icon, self._raw_source
         )
         self._mm_hass_add_done = False
         self._mm_state_res = None
@@ -226,21 +315,6 @@ class ModbusCalculatedSensor(SensorEntity):
         self._attr_native_unit_of_measurement = config.get("unit_of_measurement")
         self._attr_device_class = config.get("device_class")
         self._attr_state_class = config.get("state_class")
-
-        # Set entity category:
-        # - None (default): Primary sensors that represent main data points.
-        # - diagnostic: Used for read-only information about the device’s health or status.
-        # - config: Used for entities that change how a device behaves.
-        # An entity with a category will:
-        # - Not be exposed to cloud, Alexa, or Google Assistant components.
-        # - Not be included in indirect service calls to devices or areas.
-        entity_category_str = config.get("entity_category")
-        if entity_category_str == "diagnostic":
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        elif entity_category_str == "config":
-            self._attr_entity_category = EntityCategory.CONFIG
-        else:
-            self._attr_entity_category = None
 
         # Template organization tag (exposed as extra_state_attributes mm_group only;
         # do not use Entity.group — reserved for HA core Group instances.)
@@ -261,11 +335,7 @@ class ModbusCalculatedSensor(SensorEntity):
         # Use device_info from config (already attached by coordinator)
         device_info_from_config = config.get("device_info")
         if device_info_from_config:
-            # Device info already provided by coordinator
-            # Convert dict to DeviceInfo object for proper device membership
-            from homeassistant.helpers.entity import DeviceInfo
-
-            self._attr_device_info = DeviceInfo(**device_info_from_config)
+            self.set_device_info_from_mapping(device_info_from_config)
         else:
             _LOGGER.error(
                 "Calculated entity %s missing device_info. Coordinator should provide this.",
@@ -343,6 +413,10 @@ class ModbusCalculatedSensor(SensorEntity):
             return ok
 
         state_s, s_ok = resolve_one(self._raw_state)
+        source_s, source_ok = "", True
+        if self._increasing_time:
+            source_s, source_ok = resolve_one(self._raw_source)
+            self._increasing_entity_id = _plain_entity_id(source_s)
         if self._raw_availability:
             avail_s, a_ok = resolve_one(self._raw_availability)
         else:
@@ -352,11 +426,16 @@ class ModbusCalculatedSensor(SensorEntity):
         else:
             icon_s, i_ok = "", True
 
-        try:
-            self._template = Template(state_s, self.hass)
-        except Exception as e:
-            _LOGGER.error("Error creating template for %s: %s", self._log_label, str(e))
-            raise
+        if self._increasing_time:
+            self._template = None
+        else:
+            try:
+                self._template = Template(state_s, self.hass)
+            except Exception as e:
+                _LOGGER.error(
+                    "Error creating template for %s: %s", self._log_label, str(e)
+                )
+                raise
 
         if self._raw_availability:
             try:
@@ -387,6 +466,7 @@ class ModbusCalculatedSensor(SensorEntity):
 
         fully = (
             field_ok(self._raw_state, s_ok)
+            and field_ok(self._raw_source, source_ok)
             and field_ok(self._raw_availability, a_ok)
             and field_ok(self._raw_icon, i_ok)
         )
@@ -397,13 +477,14 @@ class ModbusCalculatedSensor(SensorEntity):
                 self._log_label,
             )
 
-        self._dependency_entity_ids = _filter_placeholder_entity_deps(
-            _extract_template_entity_ids(
-                state_s,
-                avail_s if self._raw_availability else None,
-                icon_s if self._raw_icon else None,
-            )
+        dependency_ids = _extract_template_entity_ids(
+            state_s,
+            avail_s if self._raw_availability else None,
+            icon_s if self._raw_icon else None,
         )
+        if self._increasing_entity_id:
+            dependency_ids.add(self._increasing_entity_id)
+        self._dependency_entity_ids = _filter_placeholder_entity_deps(dependency_ids)
 
     def _mm_sync_dependency_listeners(self) -> None:
         """(Re)subscribe when dependency entity_ids change (e.g. after MM resolution)."""
@@ -498,15 +579,22 @@ class ModbusCalculatedSensor(SensorEntity):
         }
 
         # Use central function and add calculated-specific attributes
+        additional = {
+            "template": self._template_name,
+            "prefix": self._prefix,
+            "calculation_type": (
+                INCREASING_TIME_MODE if self._increasing_time else "state"
+            ),
+        }
+        if self._increasing_time and self._increasing_last_value is not None:
+            additional[INCREASING_TIME_VALUE] = self._increasing_last_value
+            if self._increasing_last_at is not None:
+                additional[INCREASING_TIME_AT] = self._increasing_last_at.isoformat()
         return create_base_extra_state_attributes(
             unique_id=self._attr_unique_id,
             register_config=register_config_like,
             scan_interval=self._config.get("scan_interval"),
-            additional_attributes={
-                "template": self._template_name,
-                "prefix": self._prefix,
-                "calculation_type": "state",
-            },
+            additional_attributes=additional,
         )
 
     @property
@@ -519,11 +607,84 @@ class ModbusCalculatedSensor(SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Register dependency listener for targeted recalculation."""
         await super().async_added_to_hass()
+        if self._increasing_time:
+            await self._restore_increasing_time()
         self._mm_hass_add_done = True
         self._mm_rebuild_registry_templates()
         self._mm_sync_dependency_listeners()
         self._mm_sync_coordinator_listener()
         self.async_schedule_update_ha_state(True)
+
+    async def _restore_increasing_time(self) -> None:
+        """Continue today's count. A stored ratio without the marker starts at 0."""
+        last = await self.async_get_last_state()
+        if last is None:
+            return
+        hours, last_value, last_at = restored_increasing_time(
+            last.state, last.attributes
+        )
+        self._increasing_hours = hours
+        self._increasing_last_value = last_value
+        self._increasing_last_at = last_at
+
+    def _increasing_interval_seconds(self) -> float:
+        """Seconds of the scan group named by this entity. Default comes from the hub."""
+        coordinator = self._get_coordinator()
+        entry = getattr(coordinator, "entry", None) if coordinator else None
+        data = getattr(entry, "data", None) if entry else None
+        options = getattr(entry, "options", None) if entry else None
+        seconds = scan_group_seconds_from_config(data, options)
+        group = self._increasing_interval or "slow"
+        return float(seconds[group])
+
+    async def _async_update_increasing_time(self) -> None:
+        """Add at most one scan-group interval when the source value rises."""
+        availability_template = self._availability_template
+        if self._availability_template is not None:
+            availability_template = self._render_template_source(
+                self._availability_template, self._mm_avail_res
+            )
+        if availability_template is not None:
+            try:
+                availability_result = await self.hass.async_add_executor_job(
+                    availability_template.render
+                )
+                self._availability_result = bool(availability_result)
+            except Exception as err:
+                _LOGGER.debug(
+                    "Error checking availability for %s: %s", self._log_label, err
+                )
+                self._availability_result = True
+        if hasattr(self, "_availability_result") and not self._availability_result:
+            self._attr_native_value = None
+            return
+        if not self._increasing_entity_id:
+            self._attr_native_value = None
+            return
+        source = self.hass.states.get(self._increasing_entity_id)
+        if source is None or source.state in ("unknown", "unavailable", "none", ""):
+            self._attr_native_value = None
+            return
+        try:
+            current_value = float(source.state)
+        except (TypeError, ValueError):
+            self._attr_native_value = None
+            return
+        current_at = source.last_changed or dt_util.utcnow()
+        if current_at.tzinfo is None:
+            current_at = current_at.replace(tzinfo=dt_util.UTC)
+        hours, last_value, last_at = apply_increasing_time(
+            self._increasing_hours,
+            self._increasing_last_value,
+            self._increasing_last_at,
+            current_value,
+            current_at,
+            self._increasing_interval_seconds(),
+        )
+        self._increasing_hours = hours
+        self._increasing_last_value = last_value
+        self._increasing_last_at = last_at
+        self._attr_native_value = hours
 
     async def async_will_remove_from_hass(self) -> None:
         """Remove dependency listener when entity is unloaded."""
@@ -550,6 +711,10 @@ class ModbusCalculatedSensor(SensorEntity):
             self._mm_rebuild_registry_templates()
             self._mm_sync_dependency_listeners()
         self._mm_sync_coordinator_listener()
+
+        if self._increasing_time:
+            await self._async_update_increasing_time()
+            return
 
         state_template = self._render_template_source(
             self._template, self._mm_state_res
@@ -695,7 +860,7 @@ class ModbusCalculatedSensor(SensorEntity):
                 self._attr_native_value = None
 
 
-class ModbusCalculatedBinarySensor(BinarySensorEntity):
+class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
     """Representation of a calculated binary sensor."""
 
     def __init__(
@@ -730,28 +895,12 @@ class ModbusCalculatedBinarySensor(BinarySensorEntity):
             config.get("name") or config.get("unique_id") or "Unknown Binary Sensor"
         )
 
-        # Extract configuration
         # Name is already processed by coordinator with prefix via _process_entities_with_prefix
-        # The coordinator removes prefix from name when has_entity_name=True
-        self._attr_has_entity_name = True
-        apply_template_entity_display(
-            self,
+        self.apply_template_identity(
             config,
+            domain="binary_sensor",
             fallback_name=config.get("name", "Unknown Binary Sensor"),
         )
-        unique_id = config.get("unique_id", "unknown")
-
-        # unique_id should be just the value, not "binary_sensor.{value}"
-        # Home Assistant will auto-generate entity_id from unique_id
-        self._attr_unique_id = unique_id
-        default_entity_id = config.get("default_entity_id")
-        if default_entity_id:
-            if isinstance(default_entity_id, str):
-                default_entity_id = default_entity_id.lower()
-            if "." in default_entity_id:
-                self.entity_id = default_entity_id
-            else:
-                self.entity_id = f"binary_sensor.{default_entity_id}"
 
         # Store prefix for entity_id construction if needed
         self._prefix = config.get("device_prefix") or device_prefix or "unknown"
@@ -784,11 +933,7 @@ class ModbusCalculatedBinarySensor(BinarySensorEntity):
         # Use device_info from config (already attached by coordinator)
         device_info_from_config = config.get("device_info")
         if device_info_from_config:
-            # Device info already provided by coordinator
-            # Convert dict to DeviceInfo object for proper device membership
-            from homeassistant.helpers.entity import DeviceInfo
-
-            self._attr_device_info = DeviceInfo(**device_info_from_config)
+            self.set_device_info_from_mapping(device_info_from_config)
         else:
             _LOGGER.error(
                 "Calculated binary sensor %s missing device_info. Coordinator should provide this.",

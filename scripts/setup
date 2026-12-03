@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# One-time devcontainer setup: Home Assistant (pip) and test/lint tools (#136).
+set -e
+cd "$(dirname "$0")/.."
+python3 -m pip install --requirement requirements_common.txt
+python3 -m pip install --requirement requirements_dev.txt
+pre-commit install
+chmod +x scripts/develop scripts/pytest.sh 2>/dev/null || true

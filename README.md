@@ -50,6 +50,10 @@ A modular, template-based Modbus Manager for Home Assistant with predefined devi
    - Search for "Modbus Manager"
    - Follow the configuration wizard (YAML template, **Generic Device**, or Combined Device)
 
+### Development
+
+Contributors use the VS Code devcontainer ([Development environment](docs/DEVELOPMENT.md)): `scripts/setup` on first build, then `scripts/develop` for Home Assistant and `scripts/pytest.sh` for tests.
+
 ## 🗑️ Removing the integration
 
 Deleting the integration in Home Assistant is enough. Nothing on the Modbus device has to change.

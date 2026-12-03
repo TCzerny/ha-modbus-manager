@@ -710,6 +710,22 @@ def blocking(lines: list[str]) -> list[str]:
     return [line for line in lines if not line.startswith("- no key:")]
 
 
+def blocking_failures() -> list[str]:
+    """Findings that fail the gate. Entities without ``translation_key`` are excluded."""
+    templates = load_templates()
+    languages = load_translations()
+    split_lines = same_unique_id(templates, languages)
+    alike_lines = almost_same(templates, languages)
+    duplicate_lines = duplicate_texts(languages)
+    open_lines = collect(templates, languages)
+    return (
+        split_lines
+        + alike_lines
+        + duplicate_lines
+        + [line for lines in open_lines.values() for line in blocking(lines)]
+    )
+
+
 def main() -> int:
     templates = load_templates()
     languages = load_translations()
@@ -731,12 +747,7 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    blocked = (
-        split_lines
-        + alike_lines
-        + duplicate_lines
-        + [line for lines in open_lines.values() for line in blocking(lines)]
-    )
+    blocked = blocking_failures()
     unkeyed = sum(
         1
         for lines in open_lines.values()
