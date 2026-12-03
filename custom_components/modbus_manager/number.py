@@ -258,6 +258,12 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
                 dynamic_max = self._get_value_from_referenced_register(
                     self._max_value_from_register
                 )
+                if dynamic_max is not None:
+                    dynamic_max = self._coerce_numeric(
+                        dynamic_max,
+                        self._fallback_max_value,
+                        "max_value_from_register",
+                    )
                 if dynamic_max is not None and dynamic_max > 0:
                     self._attr_native_max_value = self._coerce_numeric(
                         dynamic_max, self._fallback_max_value, "max_value_from_register"
