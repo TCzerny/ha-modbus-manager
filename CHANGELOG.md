@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-03
+
 ### 🐛 Fixed
 
 - **Probe and setup read**: Identify and connection tests use one temporary Modbus unit per slave on Home Assistant 2026.9+. After a successful detect, saving the hub skips a repeat connection test until host, port, or Modbus settings change. Setup reads one register from the selected template (type code when available, otherwise the first sensor, binary sensor, or control; generic device uses its first register), not address 0.
@@ -21,10 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New hub**: Stored only after one register read succeeds.
 - **Setup**: Offline hub → retry later; missing template → setup error.
 - **Controls**: Invalid input and failed writes report clear errors.
+- **Development**: VS Code devcontainer follows [integration_blueprint](https://github.com/ludeeus/integration_blueprint) (`scripts/setup`, `scripts/develop`) instead of the Home Assistant Docker dev service ([#136](https://github.com/TCzerny/ha-modbus-manager/issues/136)).
+- **Tests**: The `tests/` tree is tracked in git; `tests/test_template_translations.py` enforces the same blocking rules as `scripts/check_template_translations.py` (missing keys in YAML still allowed).
 
 ### 📚 Documentation
 
 - **README**: Removing a device, a hub, or the HACS install; reference tables for options and setup fields (defaults and what blank keeps).
+- **Development**: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for contributors.
 
 ## [1.3.16] - 2026-11-27
 
