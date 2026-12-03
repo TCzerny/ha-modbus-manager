@@ -86,7 +86,7 @@ from .generic_device import (
     normalize_generic_register,
     normalize_generic_registers,
 )
-from .hub_identify import IdentifyHit, async_identify_hub
+from .hub_identify import IdentifyHit, async_identify_hub, probe_read_from_template
 from .logger import ModbusManagerLogger
 from .modbus_client import async_one_register_read_succeeds
 from .scan_groups import (
@@ -1074,6 +1074,7 @@ class ModbusManagerConfigFlow(
         self._selected_template = None
         self._connection_params: dict[str, Any] = {}
         self._probe_result: IdentifyHit | None = None
+        self._connection_verified_in_flow = False
 
     def _combined_source_candidates(self) -> dict[str, str]:
         """Return selectable source entries for combined device flow."""
@@ -1587,6 +1588,7 @@ class ModbusManagerConfigFlow(
                         _LOGGER.debug("Hub identify failed: %s", err)
                         hit = None
                     self._probe_result = hit
+                    self._connection_verified_in_flow = hit is not None
                     if hit is None:
                         return await self.async_step_template()
                     return await self.async_step_identify_confirm()
@@ -1647,6 +1649,7 @@ class ModbusManagerConfigFlow(
         if user_input is not None:
             if user_input.get("choose_template_instead"):
                 self._probe_result = None
+                self._connection_verified_in_flow = False
                 return await self.async_step_template()
             chosen = str(user_input.get("template") or hit.template_name)
             self._selected_template = chosen
@@ -1941,14 +1944,33 @@ class ModbusManagerConfigFlow(
             },
         )
 
+    def _setup_probe_for_selected_template(self):
+        """Type-code register, or the first register, of the template being created."""
+        if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
+            try:
+                rows = normalize_generic_registers(
+                    getattr(self, "_generic_registers", None)
+                )
+            except GenericRegisterError:
+                return None
+            template_data = {"sensors": rows}
+        else:
+            template_data = self._templates.get(self._selected_template) or {}
+        return probe_read_from_template(template_data)
+
     async def _async_connection_read_or_form(self) -> FlowResult | None:
-        """Block a new hub until one register read succeeds.
+        """Block a new hub until the template register answers.
 
         Does not write model or slave. An identify miss can still open the
         template picker; this runs only when a hub entry would be created.
         """
+        if getattr(self, "_connection_verified_in_flow", False):
+            return None
         params = dict(getattr(self, "_connection_params", {}) or {})
-        if await async_one_register_read_succeeds(self.hass, params):
+        probe = self._setup_probe_for_selected_template()
+        if probe is not None and await async_one_register_read_succeeds(
+            self.hass, params, probe
+        ):
             return None
         self._connection_test_error = "cannot_connect"
         return await self.async_step_connection()
@@ -1971,6 +1993,7 @@ class ModbusManagerConfigFlow(
             persist_scan_groups(stored, user_input)
             _persist_tls(stored, user_input)
             self._connection_params = stored
+            self._connection_verified_in_flow = False
 
             # Proceed to model selection or dynamic config
             _LOGGER.info(

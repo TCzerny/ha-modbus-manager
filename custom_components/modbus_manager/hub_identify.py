@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 
 from .device_utils import find_applicable_version
 from .logger import ModbusManagerLogger
-from .modbus_client import TemporaryRegisterReader
+from .modbus_client import SetupProbe, TemporaryRegisterReader
 from .modbus_utils import decode_string_registers
 
 _LOGGER = ModbusManagerLogger(__name__)
@@ -162,13 +162,11 @@ def _type_code_entity(template_data: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def _register_count(spec: dict[str, Any]) -> int:
-    data_type = str(spec.get("data_type") or "uint16").strip().lower()
-    if data_type == "string":
-        return max(1, int(spec.get("count") or 1))
-    if data_type in {"uint32", "int32", "float32", "float"}:
-        return 2
-    return max(1, int(spec.get("count") or 1))
+def _entity_address(row: dict[str, Any]) -> int | None:
+    address = row.get("address")
+    if isinstance(address, bool) or not isinstance(address, int) or address < 0:
+        return None
+    return address
 
 
 def _input_types(spec: dict[str, Any]) -> list[str]:
@@ -177,6 +175,65 @@ def _input_types(spec: dict[str, Any]) -> list[str]:
         values = [str(item).strip().lower() for item in raw if str(item).strip()]
         return values or ["input"]
     return [str(raw).strip().lower() or "input"]
+
+
+def _register_count(spec: dict[str, Any]) -> int:
+    data_type = str(spec.get("data_type") or "uint16").strip().lower()
+    if data_type == "string":
+        try:
+            return max(1, int(spec.get("count") or 1))
+        except (TypeError, ValueError):
+            return 1
+    if data_type in {"uint32", "int32", "float32", "float"}:
+        return 2
+    try:
+        return max(1, int(spec.get("count") or 1))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _probe_from_entity(row: dict[str, Any]) -> SetupProbe | None:
+    """One holding or input read described by this entity."""
+    address = _entity_address(row)
+    if address is None:
+        return None
+    input_types = tuple(
+        item for item in _input_types(row) if item in {"holding", "input"}
+    )
+    if not input_types:
+        return None
+    return SetupProbe(
+        address=address,
+        count=_register_count(row),
+        input_types=input_types,
+    )
+
+
+def probe_read_from_template(template_data: dict[str, Any] | None) -> SetupProbe | None:
+    """Register the setup read should use for this template.
+
+    A type-code entity wins. Otherwise the first sensor, then binary sensor,
+    then control that names a holding or input address. No extra addresses
+    are tried.
+    """
+    if not isinstance(template_data, dict):
+        return None
+    type_code = _type_code_entity(template_data)
+    if type_code is not None:
+        probe = _probe_from_entity(type_code)
+        if probe is not None:
+            return probe
+    for key in ("sensors", "binary_sensors", "controls"):
+        rows = template_data.get(key) or []
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            probe = _probe_from_entity(row)
+            if probe is not None:
+                return probe
+    return None
 
 
 def _decode_registers(spec: dict[str, Any], registers: list[int]) -> Any:
@@ -234,6 +291,20 @@ class _ReadCache:
         return value
 
 
+async def _register_words(
+    reader: TemporaryRegisterReader,
+    slave_id: int,
+    address: int,
+    count: int,
+    input_type: str,
+) -> list[int] | None:
+    """Return register words, or None when the read fails or raises."""
+    try:
+        return await reader.async_read(slave_id, address, count, input_type)
+    except Exception:
+        return None
+
+
 async def _read_spec(
     reader: TemporaryRegisterReader,
     slave_id: int,
@@ -243,23 +314,14 @@ async def _read_spec(
     address = spec.get("address")
     if address is None:
         return None
-    count = _register_count(spec)
-    last_error: Exception | None = None
+    try:
+        count = _register_count(spec)
+    except (TypeError, ValueError):
+        return None
     for input_type in _input_types(spec):
-        try:
-            registers = await reader.async_read(
-                slave_id, int(address), count, input_type
-            )
-        except Exception as err:
-            last_error = err
-            _LOGGER.debug(
-                "Identify read failed slave=%s addr=%s type=%s: %s",
-                slave_id,
-                address,
-                input_type,
-                err,
-            )
-            continue
+        registers = await _register_words(
+            reader, slave_id, int(address), count, input_type
+        )
         if not registers:
             continue
         decoded = _decode_registers(spec, registers)
@@ -270,10 +332,6 @@ async def _read_spec(
         if isinstance(decoded, str) and not decoded:
             continue
         return decoded
-    if last_error is not None:
-        _LOGGER.debug(
-            "Identify spec at %s slave %s had no usable value", address, slave_id
-        )
     return None
 
 
@@ -346,11 +404,7 @@ async def _step1_match(
     """Read type-code entities; first matching parent template wins."""
     for name, data, entity, models in _parent_catalog(templates):
         slave_id = _default_slave_id(data)
-        try:
-            value = await cache.read(slave_id, entity)
-        except Exception as err:
-            _LOGGER.debug("Identify skipped template %s: %s", name, err)
-            continue
+        value = await cache.read(slave_id, entity)
         matched = _match_type_code(value, models)
         if matched is None:
             continue
@@ -390,21 +444,13 @@ async def _probe_connection_path(
     """
     saw_response = False
     for input_type in _input_types(CONNECTION_PATH_SPEC):
-        try:
-            registers = await reader.async_read(
-                slave_id,
-                int(CONNECTION_PATH_SPEC["address"]),
-                1,
-                input_type,
-            )
-        except Exception as err:
-            _LOGGER.debug(
-                "Identify connection-path read failed slave=%s type=%s: %s",
-                slave_id,
-                input_type,
-                err,
-            )
-            continue
+        registers = await _register_words(
+            reader,
+            slave_id,
+            int(CONNECTION_PATH_SPEC["address"]),
+            1,
+            input_type,
+        )
         # TemporaryRegisterReader returns None on transport/exception failure.
         if registers is None:
             continue
@@ -637,6 +683,10 @@ async def async_identify_hub(
         cache = _ReadCache(reader)
         hit = await _step1_match(cache, templates)
         if hit is None:
+            _LOGGER.debug(
+                "Hub identify: no parent template matched (%s type-code probes)",
+                len(catalog),
+            )
             return None
         await _step2_fill(cache, reader, hit, templates)
         if hit.wallbox_slave_id is not None:

@@ -71,7 +71,7 @@ class _Hub:
         self.probe = True
         self.closed = False
 
-    async def async_setup_probe(self) -> bool:
+    async def async_setup_probe(self, probe=None) -> bool:
         return self.probe
 
     async def async_close(self) -> None:
@@ -152,6 +152,16 @@ def _device(**extra: object) -> dict:
         "device_entry_id": "sg-1",
         "template_key": "generic",
         "entity_id_strategy": EntityIdStrategy.LEGACY_PREFIXED,
+        "generic_registers": [
+            {
+                "name": "Probe",
+                "unique_id": "probe",
+                "address": 1,
+                "input_type": "holding",
+                "data_type": "uint16",
+                "entity_type": "sensor",
+            }
+        ],
     }
     data.update(extra)
     return data

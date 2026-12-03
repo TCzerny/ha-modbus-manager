@@ -154,7 +154,7 @@ def _adopt(manager, result: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-async def _read(_hass, _params) -> bool:
+async def _read(_hass, _params, _probe=None) -> bool:
     return READ_OK["value"]
 
 

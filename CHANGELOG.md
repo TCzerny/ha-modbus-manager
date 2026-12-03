@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- **Config flow probe**: One temporary Modbus unit per slave during identify and connection tests on Home Assistant 2026.9+. Fewer connect cycles in the log. After a successful device detect, the final hub save skips a second connection test until host, port, or Modbus settings change. Probe failures log one summary line per session instead of one line per read.
+- **Setup read**: The connection test and hub setup read one register from the selected template. A type-code register is used when the template has one. Otherwise the first sensor, binary sensor, or control register is used. A generic device uses its first register. Address 0 is no longer assumed. `unique_id` stays.
 - **Performance**: The global performance notification lists each device instead of failing when metrics exist.
 - **Number**: A non-numeric dynamic limit no longer clears the number on every update.
 - **Reconfigure**: Hub reconfigure saves and closes. `unique_id` stays.

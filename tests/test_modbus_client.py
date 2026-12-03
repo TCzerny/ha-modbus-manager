@@ -438,11 +438,12 @@ def test_hub_backend_connect_and_sunspec() -> None:
 
 
 def test_setup_probe() -> None:
-    """Setup accepts the first holding or input word and rejects a silent bus."""
+    """Setup reads the given template register and rejects a silent bus."""
 
     async def _run() -> None:
+        both = mc.SetupProbe(0, 1, ("holding", "input"))
         expect(
-            await mc.ModbusTransport(SimpleNamespace(), None).async_setup_probe()
+            await mc.ModbusTransport(SimpleNamespace(), None).async_setup_probe(both)
             is False
         )
         entry = _entry({"host": "h", "slave_id": 2})
@@ -452,19 +453,30 @@ def test_setup_probe() -> None:
             "async_pb_call",
             side_effect=[SimpleNamespace(registers=[1]), SimpleNamespace(registers=[])],
         ):
-            expect(await transport.async_setup_probe() is True)
+            expect(await transport.async_setup_probe(both) is True)
         with patch.object(
             transport,
             "async_pb_call",
             side_effect=[None, SimpleNamespace(registers=[2])],
         ):
-            expect(await transport.async_setup_probe() is True)
+            expect(await transport.async_setup_probe(both) is True)
         with patch.object(
             transport,
             "async_pb_call",
             side_effect=[SimpleNamespace(registers=[]), SimpleNamespace()],
         ):
-            expect(await transport.async_setup_probe() is False)
+            expect(await transport.async_setup_probe(both) is False)
+
+        calls: list[tuple] = []
+
+        async def _input_only(slave, address, count, call_type):
+            calls.append((slave, address, count, call_type))
+            return SimpleNamespace(registers=[4])
+
+        with patch.object(transport, "async_pb_call", side_effect=_input_only):
+            sungrow = mc.SetupProbe(4999, 1, ("input",))
+            expect(await transport.async_setup_probe(sungrow) is True)
+        expect(calls == [(2, 4999, 1, "input")])
 
     asyncio.run(_run())
 
@@ -717,13 +729,20 @@ def test_temporary_reader_and_connection_check() -> None:
             "message_wait_milliseconds": 40,
             "slave_id": 1,
         }
+        unit_opens: list[int] = []
+
+        def _temp_counting(_hass, _params, slave):
+            unit_opens.append(int(slave))
+            return _Temp(unit)
+
         with patch(
             "homeassistant.components.modbus.async_get_temporary_unit",
-            side_effect=_temp,
+            side_effect=_temp_counting,
         ):
             async with mc.TemporaryRegisterReader(SimpleNamespace(), params) as reader:
                 holding = await reader.async_read(1, 0, 1, "holding")
                 inputs = await reader.async_read(1, 1, 1, "input")
+            expect(unit_opens == [1])
             unit.fail = RuntimeError("down")
             async with mc.TemporaryRegisterReader(SimpleNamespace(), params) as reader:
                 failed = await reader.async_read(1, 0, 1, "holding")
@@ -808,9 +827,10 @@ def test_temporary_reader_and_connection_check() -> None:
 
 
 def test_one_register_and_serial_hub() -> None:
-    """The connection check tries holding, then input, on TCP and serial."""
+    """The connection check reads the given register on TCP and serial."""
 
     async def _run() -> None:
+        both = mc.SetupProbe(0, 1, ("holding", "input"))
         unit = _Unit()
 
         def _temp(_hass, _params, _slave):
@@ -822,7 +842,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), {"host": "h", "slave": 3}
+                    SimpleNamespace(), {"host": "h", "slave": 3}, both
                 )
                 is True
             )
@@ -840,7 +860,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), {"host": "h", "connection_type": "rtu"}
+                    SimpleNamespace(), {"host": "h", "connection_type": "rtu"}, both
                 )
                 is True
             )
@@ -858,7 +878,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), {"host": "h"}
+                    SimpleNamespace(), {"host": "h"}, both
                 )
                 is False
             )
@@ -875,7 +895,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), {"host": "h", "modbus_type": "tcp"}
+                    SimpleNamespace(), {"host": "h", "modbus_type": "tcp"}, both
                 )
                 is False
             )
@@ -895,7 +915,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), serial_params
+                    SimpleNamespace(), serial_params, both
                 )
                 is True
             )
@@ -918,7 +938,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), dict(serial_params)
+                    SimpleNamespace(), dict(serial_params), both
                 )
                 is True
             )
@@ -955,7 +975,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), dict(serial_params)
+                    SimpleNamespace(), dict(serial_params), both
                 )
                 is False
             )
@@ -979,7 +999,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), dict(serial_params)
+                    SimpleNamespace(), dict(serial_params), both
                 )
                 is False
             )
@@ -998,7 +1018,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), dict(serial_params)
+                    SimpleNamespace(), dict(serial_params), both
                 )
                 is False
             )
@@ -1024,7 +1044,7 @@ def test_one_register_and_serial_hub() -> None:
         ):
             expect(
                 await mc.async_one_register_read_succeeds(
-                    SimpleNamespace(), dict(serial_params)
+                    SimpleNamespace(), dict(serial_params), both
                 )
                 is True
             )
@@ -1045,6 +1065,7 @@ def test_one_register_and_serial_hub() -> None:
                         "serial_port": "/dev/ttyS1",
                         "parity_name": "even",
                     },
+                    both,
                 )
                 is True
             )

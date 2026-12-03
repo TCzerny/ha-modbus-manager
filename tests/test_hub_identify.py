@@ -95,6 +95,62 @@ def test_parse_and_catalog_helpers() -> None:
     expect(hi._entity_by_unique_id(data, "") is None)
     expect(hi._entity_by_unique_id(data, "missing") is None)
     expect(hi._type_code_entity(data)["address"] == 5)
+    probe = hi.probe_read_from_template(data)
+    expect(probe is not None and probe.address == 5 and probe.input_types == ("input",))
+    sungrow = {
+        "sensors": [
+            {
+                "unique_id": "inverter_serial",
+                "address": 4989,
+                "input_type": "input",
+                "data_type": "string",
+                "count": 10,
+            },
+            {
+                "unique_id": "sungrow_device_type_code",
+                "address": 4999,
+                "input_type": "input",
+                "data_type": "uint16",
+            },
+        ]
+    }
+    sungrow_probe = hi.probe_read_from_template(sungrow)
+    expect(
+        sungrow_probe is not None
+        and sungrow_probe.address == 4999
+        and sungrow_probe.count == 1
+        and sungrow_probe.input_types == ("input",)
+    )
+    keba = {
+        "sensors": [
+            {
+                "unique_id": "product",
+                "address": 1000,
+                "input_type": "holding",
+                "data_type": "uint32",
+                "count": 2,
+            }
+        ]
+    }
+    keba_probe = hi.probe_read_from_template(keba)
+    expect(
+        keba_probe is not None
+        and keba_probe.address == 1000
+        and keba_probe.count == 2
+        and keba_probe.input_types == ("holding",)
+    )
+    expect(hi.probe_read_from_template({"calculated": [{"address": 1}]}) is None)
+    expect(
+        hi.probe_read_from_template({"sensors": [{"address": 1, "input_type": "coil"}]})
+        is None
+    )
+    first_sensor = hi.probe_read_from_template(
+        {
+            "controls": [{"address": 3, "input_type": "holding"}],
+            "sensors": [{"address": 8, "input_type": "input"}],
+        }
+    )
+    expect(first_sensor is not None and first_sensor.address == 8)
     expect(hi._register_count({"data_type": "string", "count": 0}) == 1)
     expect(hi._register_count({"data_type": "uint32"}) == 2)
     expect(hi._register_count({"data_type": "int32"}) == 2)
