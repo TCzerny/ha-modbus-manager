@@ -209,6 +209,146 @@ def _probe_from_entity(row: dict[str, Any]) -> SetupProbe | None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class EntrySetupProbe:
+    """One setup read: template register at the configured unit id."""
+
+    slave_id: int
+    probe: SetupProbe
+    template_name: str
+    device_prefix: str | None = None
+
+
+def resolve_setup_slave_id(
+    template_data: dict[str, Any],
+    entry_data: dict[str, Any],
+    device: dict[str, Any] | None = None,
+    *,
+    multi_device_hub: bool,
+) -> int:
+    """Modbus unit id for a hub setup read.
+
+    Per-device ``slave_id`` wins. On a single-device hub, hub-level ``slave_id``
+    is used when the device record omits it. Otherwise the template
+    ``default_slave_id`` applies (e.g. 247 for iHomeManager, 255 for KEBA).
+    """
+    if device is not None:
+        raw = device.get("slave_id")
+        if raw is not None and raw != "":
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                pass
+    if not multi_device_hub:
+        raw = entry_data.get("slave_id")
+        if raw is not None and raw != "":
+            try:
+                return int(raw)
+            except (TypeError, ValueError):
+                pass
+    return _default_slave_id(template_data)
+
+
+def _setup_probe_dedupe_key(item: EntrySetupProbe) -> tuple[int, int, tuple[str, ...]]:
+    return (item.slave_id, item.probe.address, item.probe.input_types)
+
+
+async def async_collect_entry_setup_probes(
+    entry: Any,
+) -> list[EntrySetupProbe]:
+    """Build setup probes for each configured hub device (or legacy top-level row)."""
+    from homeassistant.exceptions import ConfigEntryError
+
+    from .const import CONF_GENERIC_REGISTERS
+    from .generic_device import (
+        GenericRegisterError,
+        is_generic_device_template,
+        normalize_generic_registers,
+    )
+    from .template_loader import get_template_by_name
+
+    data = entry.data if hasattr(entry, "data") else entry
+    if not isinstance(data, dict):
+        return []
+
+    async def _template_data(
+        template_name: str, device: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        if not is_generic_device_template(template_name):
+            template = await get_template_by_name(template_name)
+            if not template:
+                raise ConfigEntryError(f"Template {template_name} was not found")
+            return template
+        rows = data.get(CONF_GENERIC_REGISTERS)
+        if device is not None:
+            rows = device.get(CONF_GENERIC_REGISTERS) or rows
+        try:
+            normalized = normalize_generic_registers(rows)
+        except GenericRegisterError as err:
+            raise ConfigEntryError(
+                "This template has no register for the setup read"
+            ) from err
+        return {"sensors": normalized}
+
+    devices = [
+        device for device in (data.get("devices") or []) if isinstance(device, dict)
+    ]
+    multi_device_hub = len(devices) > 1
+    collected: list[EntrySetupProbe] = []
+
+    async def _append_for_device(
+        template_name: str, device: dict[str, Any] | None
+    ) -> None:
+        name = str(template_name or "").strip()
+        if not name:
+            return
+        template_data = await _template_data(name, device)
+        probe = probe_read_from_template(template_data)
+        if probe is None:
+            raise ConfigEntryError(
+                f"Template {name} has no register for the setup read"
+            )
+        slave_id = resolve_setup_slave_id(
+            template_data, data, device, multi_device_hub=multi_device_hub
+        )
+        prefix = None
+        if device is not None:
+            raw_prefix = device.get("prefix")
+            if raw_prefix is not None and str(raw_prefix).strip():
+                prefix = str(raw_prefix).strip()
+        collected.append(
+            EntrySetupProbe(
+                slave_id=slave_id,
+                probe=probe,
+                template_name=name,
+                device_prefix=prefix,
+            )
+        )
+
+    if devices:
+        for device in devices:
+            template_name = str(device.get("template") or data.get("template") or "")
+            await _append_for_device(template_name, device)
+    else:
+        template_name = str(data.get("template") or "")
+        if not template_name:
+            raise ConfigEntryError("This hub entry has no template")
+        await _append_for_device(template_name, None)
+
+    if not collected:
+        raise ConfigEntryError("This hub entry has no template")
+
+    seen: set[tuple[int, int, tuple[str, ...]]] = set()
+    unique: list[EntrySetupProbe] = []
+    for item in collected:
+        key = _setup_probe_dedupe_key(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(item)
+    return unique
+
+
 def probe_read_from_template(template_data: dict[str, Any] | None) -> SetupProbe | None:
     """Register the setup read should use for this template.
 

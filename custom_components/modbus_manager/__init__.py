@@ -348,50 +348,15 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     return True
 
 
-async def _template_data_for_setup(entry: ConfigEntry) -> dict[str, Any]:
-    """YAML template, or the generic device's registers in entry order."""
-    from .generic_device import (
-        GenericRegisterError,
-        is_generic_device_template,
-        normalize_generic_registers,
-    )
-
-    template_name = str(entry.data.get("template") or "")
-    if not is_generic_device_template(template_name):
-        template = await get_template_by_name(template_name)
-        if not template:
-            raise ConfigEntryError(f"Template {template_name} was not found")
-        return template
-    rows = entry.data.get(CONF_GENERIC_REGISTERS)
-    if not rows:
-        for device in entry.data.get("devices") or []:
-            if isinstance(device, dict) and device.get(CONF_GENERIC_REGISTERS):
-                rows = device.get(CONF_GENERIC_REGISTERS)
-                break
-    try:
-        normalized = normalize_generic_registers(rows)
-    except GenericRegisterError as err:
-        raise ConfigEntryError(
-            "This template has no register for the setup read"
-        ) from err
-    return {"sensors": normalized}
-
-
 async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Modbus Manager using coordinator pattern (experimental)."""
     _LOGGER.info(
         "Setting up Modbus Manager with coordinator for %s",
         entry.data.get("prefix", "unknown"),
     )
-    template_name = entry.data.get("template")
-    if not template_name:
-        raise ConfigEntryError("This hub entry has no template")
-    template = await _template_data_for_setup(entry)
-    from .hub_identify import probe_read_from_template
+    from .hub_identify import async_collect_entry_setup_probes
 
-    probe = probe_read_from_template(template)
-    if probe is None:
-        raise ConfigEntryError("This template has no register for the setup read")
+    setup_probes = await async_collect_entry_setup_probes(entry)
 
     try:
         hub = await async_create_modbus_transport(hass, entry)
@@ -399,10 +364,17 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
         raise
     except Exception as err:
         raise ConfigEntryNotReady("Modbus transport is not ready") from err
-    if not await hub.async_setup_probe(probe):
-        kinds = " or ".join(probe.input_types)
+
+    for item in setup_probes:
+        if await hub.async_setup_probe(item.probe, slave_id=item.slave_id):
+            continue
+        kinds = " or ".join(item.probe.input_types)
+        label = item.template_name
+        if item.device_prefix:
+            label = f"{item.device_prefix} ({label})"
         raise ConfigEntryNotReady(
-            f"Modbus device did not answer a setup read of {kinds} register {probe.address}"
+            f"Modbus device did not answer a setup read of {kinds} register "
+            f"{item.probe.address} on slave {item.slave_id} for {label}"
         )
 
     # Create coordinator

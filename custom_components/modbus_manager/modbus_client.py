@@ -353,11 +353,16 @@ class ModbusTransport:
         _LOGGER.debug("Unsupported call_type on core unit backend: %s", call_type)
         return None
 
-    async def async_setup_probe(self, probe: SetupProbe) -> bool:
+    async def async_setup_probe(
+        self, probe: SetupProbe, *, slave_id: int | None = None
+    ) -> bool:
         """One short read during setup. Not the full register sweep."""
         if self.entry is None:
             return False
-        slave_id = int(self.entry.data.get("slave_id") or DEFAULT_SLAVE)
+        if slave_id is None:
+            slave_id = int(self.entry.data.get("slave_id") or DEFAULT_SLAVE)
+        else:
+            slave_id = int(slave_id)
         for call_type in probe.input_types:
             result = await self.async_pb_call(
                 slave_id, probe.address, probe.count, call_type

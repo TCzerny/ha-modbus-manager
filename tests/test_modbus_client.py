@@ -479,6 +479,11 @@ def test_setup_probe() -> None:
             expect(await transport.async_setup_probe(sungrow) is True)
         expect(calls == [(2, 4999, 1, "input")])
 
+        calls.clear()
+        with patch.object(transport, "async_pb_call", side_effect=_input_only):
+            expect(await transport.async_setup_probe(sungrow, slave_id=71) is True)
+        expect(calls == [(71, 4999, 1, "input")])
+
     asyncio.run(_run())
 
 

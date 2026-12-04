@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-04
+
+### 🐛 Fixed
+
+- **Hub setup read ([#159](https://github.com/TCzerny/ha-modbus-manager/issues/159))**: The template register probe at hub load uses each device’s configured `slave_id`, then the template `default_slave_id` (e.g. Sungrow iHomeManager on unit 247), not only the hub-level `slave_id`. Multi-device hubs run one probe per device.
+
 ## [1.4.0] - 2026-12-03
 
 ### 🐛 Fixed
