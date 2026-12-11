@@ -55,11 +55,16 @@ def loaded_modbus_entries(
 
 
 def coordinator_for_entry_id(hass: HomeAssistant, entry_id: str | None) -> Any | None:
-    """Return the coordinator for a loaded entry id."""
+    """Return the coordinator when ``runtime_data`` is set for this entry id.
+
+    Platforms load while the entry is still ``SETUP_IN_PROGRESS``. Calculated
+    entities need the coordinator then to inject disabled-source register values.
+    Callers that must ignore an unloading entry check ``entry.state`` themselves.
+    """
     if not entry_id:
         return None
     entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is None or entry.state is not ConfigEntryState.LOADED:
+    if entry is None:
         return None
     runtime = runtime_from_entry(entry)
     if runtime is None:

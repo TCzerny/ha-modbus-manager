@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 
 - **Hub options — Connection ([#161](https://github.com/TCzerny/ha-modbus-manager/issues/161))**: Saving timeout, delay, message wait, and post-write settle in the options flow no longer drops those values; only the scan group intervals were kept.
+- **Calculated sensors after restart ([#160](https://github.com/TCzerny/ha-modbus-manager/issues/160))**: When a Jinja source is a disabled `always_poll` raw register, calculated entities resolve the coordinator during entry setup again so coordinator injection and listeners attach after a restart.
 
 ## [1.4.1] - 2026-12-04
 
