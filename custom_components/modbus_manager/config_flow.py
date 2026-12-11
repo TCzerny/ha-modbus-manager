@@ -5702,20 +5702,6 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     new_host,
                     new_port,
                 )
-                scan_options = {
-                    CONF_SCAN_GROUP_FAST: options.get(
-                        CONF_SCAN_GROUP_FAST,
-                        stored_entry_value(original, options, CONF_SCAN_GROUP_FAST),
-                    ),
-                    CONF_SCAN_GROUP_MEDIUM: options.get(
-                        CONF_SCAN_GROUP_MEDIUM,
-                        stored_entry_value(original, options, CONF_SCAN_GROUP_MEDIUM),
-                    ),
-                    CONF_SCAN_GROUP_SLOW: options.get(
-                        CONF_SCAN_GROUP_SLOW,
-                        stored_entry_value(original, options, CONF_SCAN_GROUP_SLOW),
-                    ),
-                }
                 update_kwargs: dict[str, Any] = {
                     "data": new_data,
                     "options": options,
@@ -5732,7 +5718,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     await reload_dependent_combined_entries(
                         self.hass, self.config_entry.entry_id
                     )
-                return self.async_create_entry(title="", data=scan_options)
+                return self.async_create_entry(title="", data=options)
 
         schema_fields: dict[Any, Any] = {}
         if current_modbus in _TCP_RTU_MODBUS_TYPES:

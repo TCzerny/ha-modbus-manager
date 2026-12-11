@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Fixed
+
+- **Hub options — Connection ([#161](https://github.com/TCzerny/ha-modbus-manager/issues/161))**: Saving timeout, delay, message wait, and post-write settle in the options flow no longer drops those values; only the scan group intervals were kept.
+
 ## [1.4.1] - 2026-12-04
 
 ### 🐛 Fixed

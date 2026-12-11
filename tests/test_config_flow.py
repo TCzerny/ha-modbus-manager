@@ -736,11 +736,31 @@ async def _options_connection_and_device(h: Harness, meter: ConfigEntry) -> None
     )
     expect(shown["errors"]["host"] == "endpoint_in_use")
 
-    shown = await h.submit(h.options(), shown, host="10.3.0.8", port=502)
+    connection_options = {
+        "timeout": 4,
+        "delay": 1,
+        "message_wait_milliseconds": 150,
+        "post_write_settle_milliseconds": 750,
+        CONF_SCAN_GROUP_FAST: 11,
+        CONF_SCAN_GROUP_MEDIUM: 550,
+        CONF_SCAN_GROUP_SLOW: 650,
+    }
+    shown = await h.submit(
+        h.options(), shown, host="10.3.0.8", port=502, **connection_options
+    )
     expect(_rtype(shown) == "create_entry")
     updated = h.hass.config_entries.async_get_entry(meter.entry_id)
     expect(updated.data["host"] == "10.3.0.8")
     _assert_scans(updated)
+    for key, value in connection_options.items():
+        expect(
+            updated.options.get(key) == value,
+            f"hub options lost {key}: {updated.options.get(key)!r}",
+        )
+        expect(
+            shown["data"].get(key) == value,
+            f"create_entry data missing {key}: {shown['data'].get(key)!r}",
+        )
 
     result = await h.options().async_init(meter.entry_id)
     result = await h.menu(h.options(), result, "device")
