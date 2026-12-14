@@ -154,7 +154,7 @@ def _adopt(manager, result: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-async def _read(_hass, _params, _probe=None) -> bool:
+async def _read(_hass, _params, _probe=None, *, keep_open=None) -> bool:
     return READ_OK["value"]
 
 
@@ -402,27 +402,36 @@ async def _detect_then_meter(h: Harness) -> ConfigEntry:
     result = await _pick_template(h, result, "energy_meter", METER)
     expect(result["step_id"] == "device_config")
     READ_OK["value"] = False
-    result = await h.submit(
-        manager,
-        result,
+    edited = dict(
         prefix="meter_one",
-        host="10.1.0.21",
-        port=502,
+        host="10.1.0.20",
+        port=1502,
+        slave_id=8,
+        modbus_type="rtuovertcp",
+        timeout=7,
+        delay=2,
+        message_wait_milliseconds=0,
+        post_write_settle_milliseconds=0,
+        reuse_probe_connection=True,
+        reconnect_delay=12,
+        scan_group_fast=1,
+        scan_group_medium=15,
+        scan_group_slow=300,
     )
-    expect(result["step_id"] == "connection")
-    expect(result["errors"]["base"] == "cannot_connect")
+    expected = {**form_values(result), **edited}
+    for _ in range(3):
+        result = await h.submit(manager, result, **edited)
+        expect(result["step_id"] == "device_config")
+        expect(result["errors"]["base"] == "cannot_connect")
+        expect(form_values(result) == expected, form_values(result))
+        edited = {}
     READ_OK["value"] = True
-    result = await h.submit(
-        manager,
-        result,
-        prefix="meter_one",
-        host="10.1.0.21",
-        port=502,
-    )
+    result = await h.submit(manager, result, host="10.1.0.21")
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
     entry = _assert_entry(result, unique_id=None)
     expect(entry.data["host"] == "10.1.0.21")
+    expect(entry.data["port"] == 1502)
     expect(entry.data["prefix"] == "meter_one")
     _assert_scans(entry)
     return entry
@@ -1005,3 +1014,136 @@ async def _options_on_combined(h: Harness) -> None:
 def test_config_flow_paths() -> None:
     """Walk both flow classes, including error recovery and created unique ids."""
     asyncio.run(_run())
+
+
+def test_setup_connection_lifetime() -> None:
+    """Run real HA config flows and connection sharing with simulated device I/O."""
+    from unittest.mock import MagicMock
+
+    from custom_components.modbus_manager import config_flow, modbus_client
+
+    async def _run_checks():
+        h = Harness()
+        await h.start()
+        manager = h.user()
+        connections = []
+
+        def make_link(params):
+            link = MagicMock()
+            link.params = params
+            link.close = AsyncMock()
+            unit = link.for_unit.return_value
+            words = [] if params.host == "10.1.0.64" else [123]
+            unit.read_input_registers = AsyncMock(return_value=words)
+            unit.read_holding_registers = AsyncMock(return_value=words)
+            connections.append(link)
+            return link
+
+        async def setup(hass, entry):
+            transport = await modbus_client.async_create_modbus_transport(hass, entry)
+            probe = modbus_client.SetupProbe(3004, 2, ("input",))
+            return await transport.async_setup_probe(probe, slave_id=1)
+
+        async def form():
+            start = await h.menu(manager, await h.init_user(), "template")
+            result = await _pick_template(h, start, "energy_meter", METER)
+            expect(result["step_id"] == "device_config")
+            return result
+
+        try:
+            with (
+                patch(
+                    "custom_components.modbus_manager.config_flow.async_one_register_read_succeeds",
+                    modbus_client.async_one_register_read_succeeds,
+                ),
+                patch("custom_components.modbus_manager.async_setup_entry", setup),
+                patch(
+                    "custom_components.modbus_manager.async_unload_entry",
+                    AsyncMock(return_value=True),
+                ),
+                patch(
+                    "homeassistant.components.modbus.connection.ModbusConnection",
+                    side_effect=make_link,
+                ),
+            ):
+                first = await form()
+                defaults = form_values(first)
+                expect(defaults["reuse_probe_connection"] is False)
+                expect(defaults["reconnect_delay"] == 0)
+                for invalid in (-1, 601):
+                    with pytest.raises(config_flow.vol.Invalid):
+                        first["data_schema"]({**defaults, "reconnect_delay": invalid})
+                result = await h.submit(
+                    manager,
+                    first,
+                    prefix="shared",
+                    host="10.1.0.61",
+                    port=1502,
+                    reuse_probe_connection=True,
+                    reconnect_delay=90,
+                )
+                entry = _assert_entry(result, unique_id=None)
+                await h.hass.async_block_till_done()
+                expect(len(connections) == 1)
+                link = connections[0]
+                expect(link.params.host == "10.1.0.61" and link.params.port == 1502)
+                expect(link.for_unit.call_count >= 2, link.mock_calls)
+                link.close.assert_not_awaited()
+                await h.hass.config_entries.async_unload(entry.entry_id)
+                link.close.assert_awaited_once()
+
+                result = await h.submit(
+                    manager,
+                    await form(),
+                    prefix="paused",
+                    host="10.1.0.62",
+                    reconnect_delay=1,
+                )
+                expect(_rtype(result) == "progress", result)
+                expect(len(connections) == 2)
+                connections[1].close.assert_awaited_once()
+                flow_id = result["flow_id"]
+                task = _flow(manager, flow_id)._reconnect_task
+                expect(not task.done())
+                await task
+                await h.hass.async_block_till_done()
+                expect(_rtype(_flow(manager, flow_id).cur_step) == "progress_done")
+                result = await manager.async_configure(flow_id)
+                _assert_entry(result, unique_id=None)
+                expect(len(connections) == 3)
+
+                result = await h.submit(
+                    manager,
+                    await form(),
+                    prefix="cancel",
+                    host="10.1.0.63",
+                    reconnect_delay=60,
+                )
+                task = _flow(manager, result["flow_id"])._reconnect_task
+                manager.async_abort(result["flow_id"])
+                await asyncio.sleep(0)
+                expect(task.cancelled())
+                expect(len(connections) == 4)
+                connections[-1].close.assert_awaited_once()
+
+                failed = await h.submit(
+                    manager,
+                    await form(),
+                    prefix="retry",
+                    host="10.1.0.64",
+                    reuse_probe_connection=True,
+                    reconnect_delay=60,
+                )
+                expect(failed["errors"]["base"] == "cannot_connect")
+                connections[-1].close.assert_awaited_once()
+                retry = await h.submit(manager, failed, host="10.1.0.65")
+                entry = _assert_entry(retry, unique_id=None)
+                expect(entry.data["prefix"] == "retry")
+                expect(len(connections) == 6)
+                await h.hass.config_entries.async_unload(entry.entry_id)
+                await h.hass.async_block_till_done()
+                connections[-1].close.assert_awaited_once()
+        finally:
+            await h.stop()
+
+    asyncio.run(_run_checks())

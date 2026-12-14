@@ -115,6 +115,8 @@ MAX_ENTITY_STATE_LENGTH: Final = 255
 DEFAULT_SLAVE = 1
 DEFAULT_PORT = 502
 CONF_TLS: Final = "tls"
+CONF_REUSE_PROBE_CONNECTION: Final = "reuse_probe_connection"
+CONF_RECONNECT_DELAY: Final = "reconnect_delay"
 DEFAULT_TLS_PORT: Final = 516
 
 # Dual I/O path: Core ``async_get_unit`` on HA 2026.9+; ``ModbusHub`` until then.

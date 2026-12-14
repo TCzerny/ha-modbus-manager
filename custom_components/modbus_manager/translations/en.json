@@ -284,7 +284,9 @@
                     "baudrate": "Baudrate",
                     "data_bits": "Data Bits",
                     "stop_bits": "Stop Bits",
-                    "parity": "Parity"
+                    "parity": "Parity",
+                    "reuse_probe_connection": "Reuse test connection for polling",
+                    "reconnect_delay": "Wait before reconnecting (seconds)"
                 },
                 "data_description": {
                     "post_write_settle_milliseconds": "Wait after a control write before polling again. 0 = off. Use 1000+ on WiNet-S if needed.",
@@ -304,7 +306,9 @@
                     "baudrate": "Serial port speed in bits per second.",
                     "data_bits": "Number of data bits on the serial port.",
                     "stop_bits": "Number of stop bits on the serial port.",
-                    "parity": "Serial parity: none, even, or odd."
+                    "parity": "Serial parity: none, even, or odd.",
+                    "reuse_probe_connection": "Keep the tested connection open for the first readings. This takes priority over the reconnect delay.",
+                    "reconnect_delay": "Wait 0–600 seconds after closing a successful test connection. Applies only during setup when reuse is off."
                 }
             },
             "dynamic_config": {
@@ -442,7 +446,9 @@
                     "inverter_model_address": "Inverter Model register address (Default: 40069)",
                     "storage_model_address": "Storage Model register address (optional)",
                     "meter_model_address": "Meter Model register address (optional)",
-                    "use_coordinator": "Use Coordinator Mode (experimental)"
+                    "use_coordinator": "Use Coordinator Mode (experimental)",
+                    "reuse_probe_connection": "Reuse test connection for polling",
+                    "reconnect_delay": "Wait before reconnecting (seconds)"
                 },
                 "data_description": {
                     "prefix": "Name prefix for entities from this device.",
@@ -474,7 +480,9 @@
                     "inverter_model_address": "Register where the inverter model id is stored.",
                     "storage_model_address": "Register where the storage model id is stored.",
                     "meter_model_address": "Register where the meter model id is stored.",
-                    "use_coordinator": "Read this row through the shared poll coordinator."
+                    "use_coordinator": "Read this row through the shared poll coordinator.",
+                    "reuse_probe_connection": "Keep the tested connection open for the first readings. This takes priority over the reconnect delay.",
+                    "reconnect_delay": "Wait 0–600 seconds after closing a successful test connection. Applies only during setup when reuse is off."
                 }
             },
             "combined_device": {
@@ -643,7 +651,8 @@
             "no_eligible_sources": "No eligible sources available for a combined device."
         },
         "progress": {
-            "firmware_detect": "Attempting to detect firmware version..."
+            "firmware_detect": "Attempting to detect firmware version...",
+            "reconnect_wait": "Connection verified. Waiting {seconds} seconds before reconnecting."
         }
     },
     "options": {

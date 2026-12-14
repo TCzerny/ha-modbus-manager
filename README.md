@@ -138,6 +138,15 @@ To remove the integration files, open HACS, go to **Integrations**, open Modbus 
 
 **Settings** → **Devices & Services** → **Add Integration** → **Modbus Manager**. The first screen has no fields. It offers **Identify a device**, **Choose a template myself**, **Create a generic device**, or **Combined Device**. Serial RTU is not identified on the detect form; pick a template instead. A hub is stored only after one register read succeeds.
 
+#### Test connection and first readings
+
+When adding a hub manually using a template or generic registers, you can choose how to start polling after a successful register read.
+
+- **Reuse test connection for polling** keeps the connection open during setup on Home Assistant 2026.9 and newer. Enable it for gateways that reject a second connection. It takes priority over the wait setting.
+- **Wait before reconnecting (seconds)** closes the test connection and waits 0–600 seconds before setup continues. You can cancel the wait. This setting only affects initial setup.
+
+Both options default to off or zero. If the read fails, correct the connection details and retry. The form retains your values until you close the setup flow.
+
 #### Identify a device
 
 Host and port come from the device or your router. The other values are offered and stored as offered if you leave them.

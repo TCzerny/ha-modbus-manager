@@ -284,7 +284,9 @@
                     "baudrate": "Velocità di trasmissione",
                     "data_bits": "Bit di dati",
                     "stop_bits": "Bit di stop",
-                    "parity": "Parità"
+                    "parity": "Parità",
+                    "reuse_probe_connection": "Riutilizza la connessione di prova per le letture",
+                    "reconnect_delay": "Attesa prima della riconnessione (secondi)"
                 },
                 "data_description": {
                     "post_write_settle_milliseconds": "Attendi dopo una scrittura di controllo prima di eseguire di nuovo il polling. 0 = disattivato. Se necessario, usa 1000 o più su WiNet-S.",
@@ -304,7 +306,9 @@
                     "baudrate": "Velocità della porta seriale in bit al secondo.",
                     "data_bits": "Numero di bit di dati della porta seriale.",
                     "stop_bits": "Numero di bit di stop della porta seriale.",
-                    "parity": "Parità seriale: nessuna, pari o dispari."
+                    "parity": "Parità seriale: nessuna, pari o dispari.",
+                    "reuse_probe_connection": "Mantiene aperta la connessione verificata per le prime letture e ignora il tempo di attesa.",
+                    "reconnect_delay": "Attende da 0 a 600 secondi dopo la chiusura della connessione di prova riuscita. Solo durante la configurazione senza riutilizzo."
                 }
             },
             "dynamic_config": {
@@ -442,7 +446,9 @@
                     "inverter_model_address": "Indirizzo del registro Inverter Model (predefinito: 40069)",
                     "storage_model_address": "Indirizzo del registro del modello di accumulo (facoltativo)",
                     "meter_model_address": "Indirizzo del registro del modello di contatore (facoltativo)",
-                    "use_coordinator": "Usa la modalità coordinatore (sperimentale)"
+                    "use_coordinator": "Usa la modalità coordinatore (sperimentale)",
+                    "reuse_probe_connection": "Riutilizza la connessione di prova per le letture",
+                    "reconnect_delay": "Attesa prima della riconnessione (secondi)"
                 },
                 "data_description": {
                     "prefix": "Prefisso del nome delle entità di questo dispositivo.",
@@ -474,7 +480,9 @@
                     "inverter_model_address": "Registro in cui è memorizzato l'id modello dell'inverter.",
                     "storage_model_address": "Registro in cui è memorizzato l'id del modello di accumulo.",
                     "meter_model_address": "Registro in cui è memorizzato l'id modello del contatore.",
-                    "use_coordinator": "Leggere questa riga tramite il coordinatore di lettura condiviso."
+                    "use_coordinator": "Leggere questa riga tramite il coordinatore di lettura condiviso.",
+                    "reuse_probe_connection": "Mantiene aperta la connessione verificata per le prime letture e ignora il tempo di attesa.",
+                    "reconnect_delay": "Attende da 0 a 600 secondi dopo la chiusura della connessione di prova riuscita. Solo durante la configurazione senza riutilizzo."
                 }
             },
             "combined_device": {
@@ -643,7 +651,8 @@
             "no_eligible_sources": "Nessuna fonte idonea disponibile per un dispositivo combinato."
         },
         "progress": {
-            "firmware_detect": "Rilevamento della versione del firmware in corso..."
+            "firmware_detect": "Rilevamento della versione del firmware in corso...",
+            "reconnect_wait": "Connessione verificata. Riconnessione tra {seconds} secondi."
         }
     },
     "options": {

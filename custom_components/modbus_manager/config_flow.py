@@ -4,6 +4,7 @@ import asyncio
 import copy
 import json
 import os
+from contextlib import AsyncExitStack
 from signal import default_int_handler
 from typing import Any, List, Mapping
 
@@ -20,6 +21,8 @@ from .combined_specs import resolve_combination_type
 from .const import (
     CONF_ENTRY_TYPE,
     CONF_GENERIC_REGISTERS,
+    CONF_RECONNECT_DELAY,
+    CONF_REUSE_PROBE_CONNECTION,
     CONF_SCAN_GROUP_FAST,
     CONF_SCAN_GROUP_MEDIUM,
     CONF_SCAN_GROUP_SLOW,
@@ -88,7 +91,7 @@ from .generic_device import (
 )
 from .hub_identify import IdentifyHit, async_identify_hub, probe_read_from_template
 from .logger import ModbusManagerLogger
-from .modbus_client import async_one_register_read_succeeds
+from .modbus_client import async_one_register_read_succeeds, core_units_available
 from .scan_groups import (
     CONNECTION_OPTION_KEYS,
     DEVICE_OPTION_KEYS,
@@ -279,9 +282,23 @@ def _tcp_rtu_modbus_type_selector(hass: HomeAssistant) -> vol.In:
 
 def _core_tls_available() -> bool:
     """TLS hubs need Core ``async_get_unit`` (HA 2026.9+)."""
-    from .modbus_client import core_units_available
-
     return core_units_available()
+
+
+def _probe_schema_fields(stored: dict[str, Any]) -> dict[Any, Any]:
+    """Only new hubs perform a connection test before entry setup."""
+    fields: dict[Any, Any] = {}
+    if core_units_available():
+        fields[
+            vol.Optional(
+                CONF_REUSE_PROBE_CONNECTION,
+                default=stored.get(CONF_REUSE_PROBE_CONNECTION, False),
+            )
+        ] = bool
+    fields[
+        vol.Optional(CONF_RECONNECT_DELAY, default=stored.get(CONF_RECONNECT_DELAY, 0))
+    ] = vol.All(int, vol.Range(min=0, max=600))
+    return fields
 
 
 def _tls_schema_field(stored: dict[str, Any] | None) -> dict[Any, Any]:
@@ -1075,6 +1092,18 @@ class ModbusManagerConfigFlow(
         self._connection_params: dict[str, Any] = {}
         self._probe_result: IdentifyHit | None = None
         self._connection_verified_in_flow = False
+        self._probe_lease: AsyncExitStack | None = None
+        self._reconnect_task: asyncio.Task | None = None
+        self._pending_setup: dict[str, Any] = {}
+        self._retry_setup: dict[str, Any] | None = None
+
+    @callback
+    def async_remove(self) -> None:
+        """Release the flow's hold after entry setup or on abort."""
+        if self._probe_lease is not None:
+            self.hass.async_create_task(self._probe_lease.aclose())
+            self._probe_lease = None
+        super().async_remove()
 
     def _combined_source_candidates(self) -> dict[str, str]:
         """Return selectable source entries for combined device flow."""
@@ -1958,7 +1987,9 @@ class ModbusManagerConfigFlow(
             template_data = self._templates.get(self._selected_template) or {}
         return probe_read_from_template(template_data)
 
-    async def _async_connection_read_or_form(self) -> FlowResult | None:
+    async def _async_connection_read_or_form(
+        self, setup_input: dict[str, Any] | None = None
+    ) -> FlowResult | None:
         """Block a new hub until the template register answers.
 
         Does not write model or slave. An identify miss can still open the
@@ -1968,12 +1999,51 @@ class ModbusManagerConfigFlow(
             return None
         params = dict(getattr(self, "_connection_params", {}) or {})
         probe = self._setup_probe_for_selected_template()
-        if probe is not None and await async_one_register_read_succeeds(
-            self.hass, params, probe
-        ):
-            return None
-        self._connection_test_error = "cannot_connect"
-        return await self.async_step_connection()
+        reuse = params.get(CONF_REUSE_PROBE_CONNECTION) and core_units_available()
+        async with AsyncExitStack() as lease:
+            if probe is None or not await async_one_register_read_succeeds(
+                self.hass, params, probe, keep_open=lease if reuse else None
+            ):
+                if getattr(self, "_device_config_input", {}).get("host"):
+                    return self._connection_form("device_config", "cannot_connect")
+                self._retry_setup = dict(setup_input or params)
+                return self._connection_form("connection", "cannot_connect")
+            if reuse:
+                # HA sets up the entry before removing the flow. The persistent
+                # unit acquires the same shared connection before we release it.
+                self._probe_lease = lease.pop_all()
+                return None
+        delay = params.get(CONF_RECONNECT_DELAY, 0)
+        if delay:
+            self._pending_setup = dict(setup_input or params)
+            self._reconnect_task = self.hass.async_create_task(asyncio.sleep(delay))
+            return await self.async_step_reconnect_wait()
+        return None
+
+    async def async_step_reconnect_wait(self, user_input=None) -> FlowResult:
+        """Show a cancellable wait after the test socket has closed."""
+        task = self._reconnect_task
+        if task is None or task.cancelled():
+            return self.async_abort(reason="cannot_connect")
+        if not task.done():
+            return self.async_show_progress(
+                step_id="reconnect_wait",
+                progress_action="reconnect_wait",
+                description_placeholders={
+                    "seconds": str(self._connection_params[CONF_RECONNECT_DELAY])
+                },
+                progress_task=task,
+            )
+        task.result()
+        self._reconnect_task = None
+        return self.async_show_progress_done(next_step_id="finish_reconnect")
+
+    async def async_step_finish_reconnect(self, user_input=None) -> FlowResult:
+        """Resume entry creation without opening another test connection."""
+        self._connection_verified_in_flow = True
+        if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
+            return await self._async_create_generic_hub_entry()
+        return await self.async_step_final_config(self._pending_setup)
 
     # Step 2a: User selected a template with dynamic config
     # show the connection step for the modbus connection setup
@@ -1995,17 +2065,27 @@ class ModbusManagerConfigFlow(
             self._connection_params = stored
             self._connection_verified_in_flow = False
 
+            if self._retry_setup is not None:
+                # Keep model choices and generic registers across retries.
+                previous, self._retry_setup = self._retry_setup, None
+                if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
+                    return await self._async_create_generic_hub_entry()
+                return await self.async_step_final_config({**previous, **user_input})
+
             # Proceed to model selection or dynamic config
             _LOGGER.info(
                 "Connection parameters stored, proceeding to dynamic configuration"
             )
             return await self._route_after_connection_setup()
 
-        # Get template defaults for prefilling
+        return self._connection_form("connection")
+
+    def _connection_form(self, step_id: str, error: str | None = None) -> FlowResult:
+        """Fill the original form from the last attempt, including zero values."""
         template_data = self._templates.get(self._selected_template, {})
         stored = getattr(self, "_connection_params", {}) or {}
         default_prefix = stored.get("prefix") or template_data.get(
-            "default_prefix", "SG"
+            "default_prefix", "device" if step_id == "device_config" else "SG"
         )
         if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
             default_prefix = stored.get("prefix") or "GEN"
@@ -2015,8 +2095,8 @@ class ModbusManagerConfigFlow(
         default_host = str(stored.get("host") or "")
         default_port = int(stored.get("port") or DEFAULT_PORT)
         default_modbus = stored.get("modbus_type") or "tcp"
-        default_timeout = int(stored.get("timeout") or DEFAULT_TIMEOUT)
-        default_delay = int(stored.get("delay") or DEFAULT_DELAY)
+        default_timeout = int(stored.get("timeout", DEFAULT_TIMEOUT))
+        default_delay = int(stored.get("delay", DEFAULT_DELAY))
         default_wait = int(
             stored.get("message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS)
         )
@@ -2031,14 +2111,8 @@ class ModbusManagerConfigFlow(
                 "as 0-based addresses like YAML templates."
             )
 
-        # Show connection parameters form
-        errors: dict[str, str] = {}
-        pending_error = getattr(self, "_connection_test_error", None)
-        if pending_error:
-            errors["base"] = str(pending_error)
-            self._connection_test_error = None
         return self.async_show_form(
-            step_id="connection",
+            step_id=step_id,
             data_schema=vol.Schema(
                 {
                     vol.Required("prefix", default=default_prefix): str,
@@ -2053,6 +2127,7 @@ class ModbusManagerConfigFlow(
                     ),
                     **_tls_schema_field(stored),
                     vol.Optional("timeout", default=default_timeout): int,
+                    **_probe_schema_fields(stored),
                     vol.Optional("delay", default=default_delay): int,
                     vol.Optional(
                         "message_wait_milliseconds", default=default_wait
@@ -2067,8 +2142,10 @@ class ModbusManagerConfigFlow(
                     # ): bool,
                 }
             ),
-            errors=errors,
-            description_placeholders={
+            errors={"base": error} if error else {},
+            description_placeholders={"template": self._selected_template}
+            if step_id == "device_config"
+            else {
                 "template_name": self._selected_template,
                 "config_flow_note": config_flow_note,
             },
@@ -2253,7 +2330,10 @@ class ModbusManagerConfigFlow(
     async def async_step_device_config(self, user_input: dict = None) -> FlowResult:
         """Handle device configuration step."""
         if user_input is not None:
-            # Store user input
+            # Static templates go straight here, bypassing async_step_connection.
+            if "host" in user_input:
+                self._connection_params = dict(user_input)
+                self._connection_verified_in_flow = False
             self._device_config_input = user_input
 
             battery_config = user_input.get("battery_config")
@@ -2284,44 +2364,7 @@ class ModbusManagerConfigFlow(
                     ),
                 },
             )
-        else:
-            # Regular template - requires full Modbus configuration
-            default_prefix = template_data.get("default_prefix", "device")
-            default_slave_id = template_data.get("default_slave_id", DEFAULT_SLAVE)
-
-            # Field descriptions are handled by translation files
-            schema_fields = {
-                vol.Required("prefix", default=default_prefix): str,
-                vol.Required("host"): str,
-                vol.Optional("port", default=DEFAULT_PORT): int,
-                vol.Optional("slave_id", default=default_slave_id): int,
-                vol.Optional("modbus_type", default="tcp"): vol.In(
-                    {
-                        "tcp": "TCP",
-                        "rtuovertcp": "RTU over TCP",
-                    }
-                ),
-                **_tls_schema_field(getattr(self, "_connection_params", {})),
-                vol.Optional("timeout", default=DEFAULT_TIMEOUT): int,
-                vol.Optional("delay", default=DEFAULT_DELAY): int,
-                vol.Optional(
-                    "message_wait_milliseconds", default=DEFAULT_MESSAGE_WAIT_MS
-                ): int,
-                vol.Optional(
-                    "post_write_settle_milliseconds",
-                    default=DEFAULT_POST_WRITE_SETTLE_MS,
-                ): int,
-                **_scan_group_schema_fields(getattr(self, "_connection_params", {})),
-                # vol.Optional(
-                #     CONF_TEST_ALLOW_SAME_ENDPOINT_NEW_HUB, default=False
-                # ): bool,
-            }
-
-            return self.async_show_form(
-                step_id="device_config",
-                data_schema=vol.Schema(schema_fields),
-                description_placeholders={"template": self._selected_template},
-            )
+        return self._connection_form("device_config")
 
     def _supports_dynamic_config(self, template_data: dict) -> bool:
         """Check if template supports dynamic configuration."""
@@ -3511,7 +3554,7 @@ class ModbusManagerConfigFlow(
     async def async_step_final_config(self, user_input: dict) -> FlowResult:
         """Handle final configuration and create entry."""
         try:
-            blocked = await self._async_connection_read_or_form()
+            blocked = await self._async_connection_read_or_form(user_input)
             if blocked is not None:
                 return blocked
             # Get template data
