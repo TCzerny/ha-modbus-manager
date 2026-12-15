@@ -3,11 +3,12 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# Repo root, so Core can `import custom_components` and load this tree.
+# config/ stays on the path as well and still provides other custom integrations.
+export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}${PWD}"
+
 if [[ ! -d "${PWD}/config" ]]; then
   mkdir -p "${PWD}/config"
-  export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}${PWD}/custom_components"
   hass --config "${PWD}/config" --script ensure_config
 fi
-
-export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}${PWD}/custom_components"
 exec hass --config "${PWD}/config" --debug "$@"

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🔄 Changed
 
+- **Development**: Devcontainer Python is 3.14. Home Assistant 2026.9+ (`requirements_dev.txt`) requires Python 3.14.2 or newer, so `scripts/setup` cannot install that pin on Python 3.13.
 - **`increasing_time` calculated sensors ([#154](https://github.com/TCzerny/ha-modbus-manager/issues/154))**: On each coordinator read, a rise of the source value adds the elapsed time since the previous read (same cadence as the source `scan_group`). Removed the per-rise cap at one scan interval. `unique_id` unchanged. SHx template stays v1.2.34. Reload the device or hub to refresh `pv_generation_hours_today`.
 
 ## [1.4.2] - 2026-12-11

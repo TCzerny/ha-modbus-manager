@@ -18,7 +18,7 @@ Home Assistant is **not** started with the devcontainer. `scripts/develop` sets 
 
 ## Pinning Home Assistant
 
-The dev Core version is pinned in `requirements_dev.txt` (`homeassistant==…`). Rebuild the devcontainer or run `pip install -r requirements_dev.txt` after changing that pin. HACS `homeassistant` in `hacs.json` is the **minimum** for users; dev may track a newer release for `modbus-connection` and tests.
+The dev Core version is pinned in `requirements_dev.txt` (`homeassistant==…`). Home Assistant 2026.9 and newer need Python 3.14.2 or newer, so the devcontainer installs the current Python 3.14. Rebuild the devcontainer or run `pip install -r requirements_dev.txt` after changing that pin. HACS `homeassistant` in `hacs.json` is the **minimum** for users; dev may track a newer release for `modbus-connection` and tests.
 
 ## Migrating from the old docker-compose setup
 
