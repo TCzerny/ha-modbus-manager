@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 
 - **Hub options ([#161](https://github.com/TCzerny/ha-modbus-manager/issues/161))**: Device, battery, template reload, generic registers, and remove-device steps keep stored options when the flow finishes. Connection timing saved earlier stays after another options step. `unique_id` unchanged.
+- **Calculated binary sensors ([#160](https://github.com/TCzerny/ha-modbus-manager/issues/160))**: `importing_power` and `exporting_power` render from coordinator data when a source such as `export_power_raw` is disabled, the same way calculated sensors do. `unique_id` unchanged.
 
 ### 🔄 Changed
 

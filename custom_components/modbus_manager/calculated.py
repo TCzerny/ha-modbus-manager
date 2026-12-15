@@ -203,7 +203,70 @@ def restored_increasing_time(
     return hours, last_value, last_at
 
 
-class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
+class _CalculatedCoordinatorTemplates:
+    """Render Jinja from coordinator data when a source entity has no HA state."""
+
+    def _coordinator_store(self) -> dict | None:
+        coordinator = self._get_coordinator()
+        if not coordinator:
+            return None
+        data = getattr(coordinator, "data", None)
+        if data:
+            return data
+        return getattr(coordinator, "register_data", None)
+
+    def _dependency_needs_coordinator(self) -> bool:
+        """True when a Jinja source has no live HA state (disabled / not loaded)."""
+        if not self._dependency_entity_ids:
+            return False
+        registry = er.async_get(self.hass)
+        for entity_id in self._dependency_entity_ids:
+            entry = registry.async_get(entity_id)
+            if entry is None or entry.disabled:
+                return True
+            state = self.hass.states.get(entity_id)
+            if state is None:
+                return True
+            try:
+                float(state.state)
+            except (TypeError, ValueError):
+                return True
+        return False
+
+    def _mm_sync_coordinator_listener(self) -> None:
+        """Refresh on each coordinator read when a source is not a live number."""
+        if not self._mm_hass_add_done:
+            return
+        need = bool(getattr(self, "_increasing_time", False)) or (
+            self._dependency_needs_coordinator()
+        )
+        if need and self._unsubscribe_coordinator_listener is None:
+            coordinator = self._get_coordinator()
+            if coordinator is not None:
+                self._unsubscribe_coordinator_listener = coordinator.async_add_listener(
+                    self._handle_dependency_state_change
+                )
+        elif not need and self._unsubscribe_coordinator_listener is not None:
+            self._unsubscribe_coordinator_listener()
+            self._unsubscribe_coordinator_listener = None
+
+    def _render_template_source(self, compiled: Template | None, raw: str | None):
+        source = raw or ""
+        if self._dependency_needs_coordinator():
+            source = _inject_coordinator_states(
+                source,
+                hass=self.hass,
+                entity_ids=self._dependency_entity_ids,
+                coordinator_data=self._coordinator_store(),
+            )
+            if source != raw:
+                return Template(source, self.hass)
+        return compiled
+
+
+class ModbusCalculatedSensor(
+    _CalculatedCoordinatorTemplates, ModbusEntity, RestoreEntity, SensorEntity
+):
     """Representation of a calculated sensor."""
 
     def __init__(
@@ -508,61 +571,6 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
             )
         self._mm_sync_coordinator_listener()
 
-    def _coordinator_store(self) -> dict | None:
-        coordinator = self._get_coordinator()
-        if not coordinator:
-            return None
-        data = getattr(coordinator, "data", None)
-        if data:
-            return data
-        return getattr(coordinator, "register_data", None)
-
-    def _dependency_needs_coordinator(self) -> bool:
-        """True when a Jinja source has no live HA state (disabled / not loaded)."""
-        if not self._dependency_entity_ids:
-            return False
-        registry = er.async_get(self.hass)
-        for entity_id in self._dependency_entity_ids:
-            entry = registry.async_get(entity_id)
-            if entry is None or entry.disabled:
-                return True
-            state = self.hass.states.get(entity_id)
-            if state is None:
-                return True
-            try:
-                float(state.state)
-            except (TypeError, ValueError):
-                return True
-        return False
-
-    def _mm_sync_coordinator_listener(self) -> None:
-        """Refresh on each coordinator read (increasing_time) or when sources are disabled."""
-        if not self._mm_hass_add_done:
-            return
-        need = self._increasing_time or self._dependency_needs_coordinator()
-        if need and self._unsubscribe_coordinator_listener is None:
-            coordinator = self._get_coordinator()
-            if coordinator is not None:
-                self._unsubscribe_coordinator_listener = coordinator.async_add_listener(
-                    self._handle_dependency_state_change
-                )
-        elif not need and self._unsubscribe_coordinator_listener is not None:
-            self._unsubscribe_coordinator_listener()
-            self._unsubscribe_coordinator_listener = None
-
-    def _render_template_source(self, compiled: Template | None, raw: str | None):
-        source = raw or ""
-        if self._dependency_needs_coordinator():
-            source = _inject_coordinator_states(
-                source,
-                hass=self.hass,
-                entity_ids=self._dependency_entity_ids,
-                coordinator_data=self._coordinator_store(),
-            )
-            if source != raw:
-                return Template(source, self.hass)
-        return compiled
-
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
         """Return entity specific state attributes."""
@@ -861,7 +869,9 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
                 self._attr_native_value = None
 
 
-class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
+class ModbusCalculatedBinarySensor(
+    _CalculatedCoordinatorTemplates, ModbusEntity, BinarySensorEntity
+):
     """Representation of a calculated binary sensor."""
 
     def __init__(
@@ -915,6 +925,8 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
 
         self._raw_state = template_str
         self._raw_availability = config.get("availability")
+        self._mm_state_res = None
+        self._mm_avail_res = None
         self._mm_registry_frozen = False
         self._mm_any_markers = _mm_template_fields_have_markers(
             self._raw_state, self._raw_availability
@@ -923,6 +935,7 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
         self._mm_rebuild_registry_templates_binary()
 
         self._unsubscribe_dependency_listener = None
+        self._unsubscribe_coordinator_listener = None
 
         # Entity attributes
         self._attr_device_class = config.get("device_class")
@@ -1008,6 +1021,7 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
         else:
             avail_s, a_ok = "", True
 
+        self._mm_state_res = state_s
         try:
             self._template = Template(state_s, self.hass)
         except Exception as e:
@@ -1015,6 +1029,7 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
             raise
 
         if self._raw_availability:
+            self._mm_avail_res = avail_s
             try:
                 self._availability_template = Template(avail_s, self.hass)
             except Exception as e:
@@ -1025,6 +1040,7 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
                 )
                 raise
         else:
+            self._mm_avail_res = None
             self._availability_template = None
 
         fully = field_ok(self._raw_state, s_ok) and field_ok(
@@ -1061,6 +1077,7 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
                 list(new_ids),
                 self._handle_dependency_state_change,
             )
+        self._mm_sync_coordinator_listener()
 
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
@@ -1112,6 +1129,9 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
         if self._unsubscribe_dependency_listener is not None:
             self._unsubscribe_dependency_listener()
             self._unsubscribe_dependency_listener = None
+        if self._unsubscribe_coordinator_listener is not None:
+            self._unsubscribe_coordinator_listener()
+            self._unsubscribe_coordinator_listener = None
         await super().async_will_remove_from_hass()
 
     @callback
@@ -1128,12 +1148,22 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
         if not self._mm_registry_frozen:
             self._mm_rebuild_registry_templates_binary()
             self._mm_sync_dependency_listeners_binary()
+        self._mm_sync_coordinator_listener()
+
+        state_template = self._render_template_source(
+            self._template, self._mm_state_res
+        )
+        availability_template = self._availability_template
+        if self._availability_template is not None:
+            availability_template = self._render_template_source(
+                self._availability_template, self._mm_avail_res
+            )
 
         # Update availability first if template exists
-        if self._availability_template is not None:
+        if availability_template is not None:
             try:
                 availability_result = await self.hass.async_add_executor_job(
-                    self._availability_template.render
+                    availability_template.render
                 )
                 self._availability_result = bool(availability_result)
             except Exception as e:
@@ -1151,7 +1181,7 @@ class ModbusCalculatedBinarySensor(ModbusEntity, BinarySensorEntity):
             # Handle template rendering
             try:
                 rendered_value = await self.hass.async_add_executor_job(
-                    self._template.render
+                    state_template.render
                 )
             except Exception as e:
                 if "Cannot be called from within the event loop" in str(e):
