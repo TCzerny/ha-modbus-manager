@@ -284,7 +284,9 @@
                     "baudrate": "Baudrate",
                     "data_bits": "Datenbits",
                     "stop_bits": "Stoppbits",
-                    "parity": "Parität"
+                    "parity": "Parität",
+                    "reuse_probe_connection": "Testverbindung für Abfragen weiterverwenden",
+                    "reconnect_delay": "Wartezeit bis zur erneuten Verbindung (Sekunden)"
                 },
                 "data_description": {
                     "post_write_settle_milliseconds": "Pause nach Schreibbefehl, bevor wieder gelesen wird. 0 = aus. Bei WiNet-S ggf. 1000 oder höher.",
@@ -304,7 +306,9 @@
                     "baudrate": "Serielle Geschwindigkeit in Bit pro Sekunde.",
                     "data_bits": "Anzahl der Datenbits der seriellen Schnittstelle.",
                     "stop_bits": "Anzahl der Stoppbits der seriellen Schnittstelle.",
-                    "parity": "Serielle Parität: keine, gerade oder ungerade."
+                    "parity": "Serielle Parität: keine, gerade oder ungerade.",
+                    "reuse_probe_connection": "Hält die getestete Verbindung für die ersten Abfragen offen. Die Wartezeit entfällt.",
+                    "reconnect_delay": "Nach erfolgreichem Test und Schließen der Verbindung 0 bis 600 Sekunden warten. Gilt nur bei der Einrichtung ohne Wiederverwendung."
                 }
             },
             "dynamic_config": {
@@ -471,7 +475,9 @@
                     "inverter_model_address": "Inverter Model Register-Adresse (Standard: 40069)",
                     "storage_model_address": "Storage Model Register-Adresse (optional)",
                     "meter_model_address": "Meter Model Register-Adresse (optional)",
-                    "use_coordinator": "Coordinator-Modus verwenden (experimentell)"
+                    "use_coordinator": "Coordinator-Modus verwenden (experimentell)",
+                    "reuse_probe_connection": "Testverbindung für Abfragen weiterverwenden",
+                    "reconnect_delay": "Wartezeit bis zur erneuten Verbindung (Sekunden)"
                 },
                 "data_description": {
                     "prefix": "Namenspräfix der Entitäten dieses Geräts.",
@@ -510,7 +516,9 @@
                     "inverter_model_address": "Register mit der Modellkennung des Wechselrichters.",
                     "storage_model_address": "Register mit der Modellkennung des Speichers.",
                     "meter_model_address": "Register mit der Modellkennung des Zählers.",
-                    "use_coordinator": "Diese Zeile über den gemeinsamen Abfrage-Koordinator lesen."
+                    "use_coordinator": "Diese Zeile über den gemeinsamen Abfrage-Koordinator lesen.",
+                    "reuse_probe_connection": "Hält die getestete Verbindung für die ersten Abfragen offen. Die Wartezeit entfällt.",
+                    "reconnect_delay": "Nach erfolgreichem Test und Schließen der Verbindung 0 bis 600 Sekunden warten. Gilt nur bei der Einrichtung ohne Wiederverwendung."
                 }
             },
             "combined_device": {
@@ -681,7 +689,8 @@
             "no_eligible_sources": "Keine geeigneten Quellen für ein kombiniertes Gerät gefunden."
         },
         "progress": {
-            "firmware_detect": "Versuche Firmware-Version zu erkennen..."
+            "firmware_detect": "Versuche Firmware-Version zu erkennen...",
+            "reconnect_wait": "Verbindung geprüft. Die Verbindung wird nach {seconds} Sekunden erneut aufgebaut."
         }
     },
     "options": {

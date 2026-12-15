@@ -7,6 +7,7 @@ The hub fallback is scheduled for removal after
 
 from __future__ import annotations
 
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
@@ -707,7 +708,11 @@ class TemporaryRegisterReader:
 
 
 async def async_one_register_read_succeeds(
-    hass: HomeAssistant, params: dict[str, Any], probe: SetupProbe
+    hass: HomeAssistant,
+    params: dict[str, Any],
+    probe: SetupProbe,
+    *,
+    keep_open: AsyncExitStack | None = None,
 ) -> bool:
     """Return True after the template register answers.
 
@@ -729,12 +734,19 @@ async def async_one_register_read_succeeds(
     try:
         if modbus_type == "serial" and not core_units_available():
             return await _serial_hub_register_answers(hass, prepared, slave_id, probe)
-        async with TemporaryRegisterReader(hass, prepared) as reader:
+        async with AsyncExitStack() as stack:
+            reader = await stack.enter_async_context(
+                TemporaryRegisterReader(hass, prepared)
+            )
             for input_type in probe.input_types:
                 words = await reader.async_read(
                     slave_id, probe.address, probe.count, input_type
                 )
                 if words:
+                    # Transfer the live Core lease only after a successful read.
+                    # Failure and cancellation still unwind the local stack.
+                    if keep_open is not None:
+                        keep_open.push_async_callback(stack.pop_all().aclose)
                     return True
     except Exception as err:
         _LOGGER.debug(
