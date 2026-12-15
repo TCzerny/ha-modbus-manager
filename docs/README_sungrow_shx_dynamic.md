@@ -653,7 +653,7 @@ This section contains all entities that will be created by this template, includ
 | - | Grid Dependency | grid_dependency | % of load depending on grid |
 | - | DC to AC Efficiency | dc_to_ac_efficiency | Inverter efficiency (%) |
 | - | PV Capacity Factor | pv_capacity_factor | Current power as % of rated capacity |
-| - | PV Generation Hours Today | pv_generation_hours_today | `increasing_time` on slow scan: adds up to one interval per rise of daily PV kWh; resets when the day counter drops |
+| - | PV Generation Hours Today | pv_generation_hours_today | `increasing_time` on slow scan: adds poll-to-poll elapsed time when daily PV kWh rises; resets when the day counter drops |
 
 #### Energy Flow Analysis
 | Address | Name | Unique ID | Description |

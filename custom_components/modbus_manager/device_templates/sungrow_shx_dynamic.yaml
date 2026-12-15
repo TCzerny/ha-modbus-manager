@@ -5540,7 +5540,7 @@ calculated:
     state_class: "measurement"
     precision: 2
     mm_group: "PV_performance"
-    # Adds up to one slow-scan interval when daily PV energy rises; resets when the day counter drops.
+    # Credits time between coordinator reads when daily PV energy rises; resets when the day counter drops. Source scan_group: slow.
 
   # Protocol Version (formatted) - extracts directly from raw value using bit operations
   # Format per documentation V1.1.7: 0xMMmmppbb

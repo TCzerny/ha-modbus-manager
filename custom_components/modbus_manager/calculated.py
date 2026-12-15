@@ -23,7 +23,6 @@ from .device_utils import (
     resolve_mm_registry_markers_ex,
 )
 from .entity import ModbusEntity
-from .scan_groups import scan_group_seconds_from_config
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,28 +152,25 @@ _INCREASING_TIME_EPSILON = 1e-6
 def apply_increasing_time(
     accumulated_hours: float,
     last_value: float | None,
-    last_at: datetime | None,
+    last_read_at: datetime | None,
     current_value: float,
-    current_at: datetime,
-    interval_seconds: float,
+    current_read_at: datetime,
 ) -> tuple[float, float, datetime]:
-    """Add the time since the last rise, at most one read interval.
+    """Add time since the previous read when the source value rose on this read.
 
-    The first sample only stores the baseline. A drop starts the count at 0.
+    One coordinator refresh is one read. Reads with no rise advance the read
+    clock only. A drop in the day counter starts the count at 0.
     """
-    if interval_seconds <= 0:
-        raise ValueError("interval_seconds must be positive")
-    if last_value is None or last_at is None:
-        return accumulated_hours, current_value, current_at
+    if last_read_at is None or last_value is None:
+        return accumulated_hours, current_value, current_read_at
     if current_value < last_value - _INCREASING_TIME_EPSILON:
-        return 0.0, current_value, current_at
-    if current_value <= last_value + _INCREASING_TIME_EPSILON:
-        return accumulated_hours, last_value, last_at
-    gap = (current_at - last_at).total_seconds()
-    if gap <= 0:
-        return accumulated_hours, current_value, current_at
-    credit = min(gap, interval_seconds) / 3600.0
-    return accumulated_hours + credit, current_value, current_at
+        return 0.0, current_value, current_read_at
+    hours = accumulated_hours
+    if current_value > last_value + _INCREASING_TIME_EPSILON:
+        gap = (current_read_at - last_read_at).total_seconds()
+        if gap > 0:
+            hours += gap / 3600.0
+    return hours, current_value, current_read_at
 
 
 def restored_increasing_time(
@@ -248,11 +244,12 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
         # Store prefix for entity_id construction if needed (e.g., for protocol_version sensors)
         self._prefix = config.get("device_prefix") or device_prefix or "unknown"
 
-        # increasing_time counts rises of a source value. Other rows keep a Jinja state.
+        # increasing_time credits poll-to-poll time when the source rises. Other rows keep Jinja.
         self._increasing_time = config.get("mode") == INCREASING_TIME_MODE
         self._increasing_hours = 0.0
         self._increasing_last_value: float | None = None
         self._increasing_last_at: datetime | None = None
+        self._increasing_last_source_updated: datetime | None = None
         self._increasing_entity_id: str | None = None
         self._raw_source: str | None = None
         self._increasing_interval: str | None = None
@@ -491,6 +488,12 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
         if not self._mm_hass_add_done:
             return
         new_ids = frozenset(self._dependency_entity_ids)
+        if self._increasing_time and self._increasing_entity_id:
+            new_ids = frozenset(
+                entity_id
+                for entity_id in new_ids
+                if entity_id != self._increasing_entity_id
+            )
         if new_ids == getattr(self, "_mm_listener_ids", None):
             return
         self._mm_listener_ids = new_ids
@@ -533,10 +536,10 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
         return False
 
     def _mm_sync_coordinator_listener(self) -> None:
-        """Recalculate from coordinator data when source entities are HA-disabled."""
+        """Refresh on each coordinator read (increasing_time) or when sources are disabled."""
         if not self._mm_hass_add_done:
             return
-        need = self._dependency_needs_coordinator()
+        need = self._increasing_time or self._dependency_needs_coordinator()
         if need and self._unsubscribe_coordinator_listener is None:
             coordinator = self._get_coordinator()
             if coordinator is not None:
@@ -627,18 +630,8 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
         self._increasing_last_value = last_value
         self._increasing_last_at = last_at
 
-    def _increasing_interval_seconds(self) -> float:
-        """Seconds of the scan group named by this entity. Default comes from the hub."""
-        coordinator = self._get_coordinator()
-        entry = getattr(coordinator, "entry", None) if coordinator else None
-        data = getattr(entry, "data", None) if entry else None
-        options = getattr(entry, "options", None) if entry else None
-        seconds = scan_group_seconds_from_config(data, options)
-        group = self._increasing_interval or "slow"
-        return float(seconds[group])
-
     async def _async_update_increasing_time(self) -> None:
-        """Add at most one scan-group interval when the source value rises."""
+        """Add poll-to-poll time when the source value rises on this coordinator read."""
         availability_template = self._availability_template
         if self._availability_template is not None:
             availability_template = self._render_template_source(
@@ -670,16 +663,24 @@ class ModbusCalculatedSensor(ModbusEntity, RestoreEntity, SensorEntity):
         except (TypeError, ValueError):
             self._attr_native_value = None
             return
-        current_at = source.last_changed or dt_util.utcnow()
-        if current_at.tzinfo is None:
-            current_at = current_at.replace(tzinfo=dt_util.UTC)
+        current_read_at = source.last_updated
+        if current_read_at is None:
+            return
+        if current_read_at.tzinfo is None:
+            current_read_at = current_read_at.replace(tzinfo=dt_util.UTC)
+        if (
+            self._increasing_last_source_updated is not None
+            and current_read_at == self._increasing_last_source_updated
+        ):
+            self._attr_native_value = self._increasing_hours
+            return
+        self._increasing_last_source_updated = current_read_at
         hours, last_value, last_at = apply_increasing_time(
             self._increasing_hours,
             self._increasing_last_value,
             self._increasing_last_at,
             current_value,
-            current_at,
-            self._increasing_interval_seconds(),
+            current_read_at,
         )
         self._increasing_hours = hours
         self._increasing_last_value = last_value

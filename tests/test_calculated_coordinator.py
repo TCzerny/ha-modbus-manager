@@ -58,6 +58,7 @@ def test_coordinator_listener_during_entry_setup():
     entity = ModbusCalculatedSensor.__new__(ModbusCalculatedSensor)
     entity.hass = hass
     entity._config_entry_id = entry.entry_id
+    entity._increasing_time = False
     entity._dependency_entity_ids = {"sensor.sg_export_power_raw"}
     entity._mm_hass_add_done = True
     entity._unsubscribe_coordinator_listener = None
