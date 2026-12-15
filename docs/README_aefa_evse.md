@@ -4,11 +4,14 @@
 
 ## Overview
 
-**Needs testing.** The register map is in the integration, with limited field checks. Please report issues before treating it as fully supported.
+**Needs testing.** The register map is in the integration. Several faceplates work on real hardware. Other names in the family are not validated. Please report issues before treating every badge as supported.
 
 Modbus TCP template for AEFA EVSE hardware sold under EM2GO, Greenlight GNLT, evpartner e-Vision, IGLU Kallik, Voltant AMPHAWK, and ANS/Honors. Other faceplates may use the same map.
 
-Tested with **Greenlight EVB07** and **EVE03**. Other models in the family are not validated.
+Field checks:
+
+- **Greenlight EVB07** and **EVE03**
+- **GS22ECO** (AEFA/Honors hardware, sold in Hungary). Setup worked with the template as shipped. This charger answers slowly: about twice the usual timeout and message wait was needed ([discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)).
 
 - **Register reference:** [EM2GO Home Wallbox Modbus register map](https://wallboxcenter.de/wp-content/uploads/2024/06/EM2GO-Home-Wallbox-11kw-Modbus-Register.pdf)
 - **Default slave ID:** 255
