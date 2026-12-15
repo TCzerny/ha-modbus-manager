@@ -382,6 +382,41 @@ def _coordinator(data: dict | None = None, options: dict | None = None):
     return coord, hub
 
 
+def test_entity_cache_single_flight() -> None:
+    """A second collect waits for the in-flight build instead of starting another."""
+
+    async def _run() -> None:
+        coord, _hub = _coordinator()
+        started = asyncio.Event()
+        release = asyncio.Event()
+        calls = {"n": 0}
+
+        async def _build():
+            calls["n"] += 1
+            started.set()
+            await release.wait()
+            return {
+                "sensors": [{"unique_id": "one"}],
+                "controls": [],
+                "calculated": [],
+                "binary_sensors": [],
+            }
+
+        coord._build_entity_cache_unlocked = _build
+        first = asyncio.create_task(coord._collect_all_registers())
+        await started.wait()
+        second = asyncio.create_task(coord._collect_all_registers())
+        await asyncio.sleep(0)
+        expect(calls["n"] == 1)
+        release.set()
+        one = await first
+        two = await second
+        expect(two is one)
+        expect(calls["n"] == 1)
+
+    asyncio.run(_run())
+
+
 def test_firmware_filter_and_conditions() -> None:
     """Firmware gates and condition syntax follow the template rules."""
     kept = filter_by_firmware_version(

@@ -7,6 +7,7 @@ import json
 import re
 import struct
 from datetime import timedelta
+from functools import partial
 from typing import Any, Callable, Dict, List, Optional
 
 from homeassistant.components.modbus.const import (
@@ -58,6 +59,10 @@ from .modbus_utils import (
 from .performance_monitor import PerformanceMonitor
 from .poll_filter import registers_enabled_for_poll
 from .register_optimizer import RegisterOptimizer
+
+# Maps smaller than this stay on the loop. Larger optimize/decode steps
+# run in the executor so a full inverter poll does not block Home Assistant.
+_EXECUTOR_MIN_REGISTERS = 24
 from .scan_groups import (
     SCAN_GROUPS,
     annotate_entity_buckets,
@@ -157,6 +162,8 @@ class ModbusCoordinator(DataUpdateCoordinator):
         self._unsub_registry = None
         self._cache_initialized = False
         self._cache_signature: str | None = None
+        self._cache_generation = 0
+        self._entity_cache_lock = asyncio.Lock()
         self._logged_dynamic_config_sources: set[str] = set()
         self._scan_group_seconds = scan_group_seconds_from_config(
             entry.data, getattr(entry, "options", None)
@@ -218,6 +225,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
     def invalidate_cache(self):
         """Invalidate the entity cache (e.g., when template is reloaded)."""
         _LOGGER.debug("Invalidating entity cache")
+        self._cache_generation += 1
         self._cached_entities = None
         self.invalidate_poll_cache()
         self._last_update_time = {}
@@ -462,12 +470,12 @@ class ModbusCoordinator(DataUpdateCoordinator):
             )
             return
 
-        optimized_ranges = self.register_optimizer.optimize_registers(registers)
+        optimized_ranges = await self._async_optimize_registers(registers)
         for range_obj in optimized_ranges:
             try:
                 data = await self._read_register_range(range_obj)
                 if data:
-                    self._distribute_data(data, range_obj)
+                    await self._async_distribute_data(data, range_obj)
             except Exception as e:
                 _LOGGER.debug(
                     "Post-write read failed for slave_id=%s address=%s: %s",
@@ -519,19 +527,17 @@ class ModbusCoordinator(DataUpdateCoordinator):
             self._refresh_scan_group_seconds()
             await self._ensure_register_interval_cache()
 
-            # 2–3. Due Fast/Medium/Slow groups; optimize each group separately
+            # 2–3. Due Fast/Medium/Slow groups; optimize each group separately.
+            # The grouping itself is CPU work and runs off the loop for large maps.
             due_groups = self._due_scan_groups()
             cycle_started = asyncio.get_running_loop().time()
-            registers_to_read: List[Dict[str, Any]] = []
-            optimized_ranges: List[Any] = []
-            for group in SCAN_GROUPS:
-                if group not in due_groups:
-                    continue
-                group_registers = self._cached_registers_by_scan_group.get(group) or []
-                registers_to_read.extend(group_registers)
-                optimized_ranges.extend(
-                    self.register_optimizer.optimize_registers(group_registers)
-                )
+            grouped = {
+                group: list(self._cached_registers_by_scan_group.get(group) or [])
+                for group in due_groups
+            }
+            registers_to_read, optimized_ranges = await self._async_optimize_due_groups(
+                grouped
+            )
 
             # Update operation with register count
             total_registers = len(registers_to_read) if registers_to_read else 0
@@ -571,7 +577,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
                     try:
                         data = await self._read_register_range(range_obj)
                         if data:
-                            self._distribute_data(data, range_obj)
+                            await self._async_distribute_data(data, range_obj)
                     except Exception as e:
                         # Fallback log if _read_register_range raised (normally it catches all)
                         register_type = (
@@ -648,8 +654,28 @@ class ModbusCoordinator(DataUpdateCoordinator):
                 )
             raise UpdateFailed(f"Error updating coordinator: {e}")
 
+    def _empty_entity_buckets(self) -> Dict[str, List[Dict[str, Any]]]:
+        """Entity buckets used when collection fails or the config has no devices."""
+        return {
+            "sensors": [],
+            "controls": [],
+            "calculated": [],
+            "binary_sensors": [],
+        }
+
+    def _entity_cache_matches(self) -> bool:
+        """True when the cached entity set still matches the config entry."""
+        if not self._cache_initialized or self._cached_entities is None:
+            return False
+        if self._cache_signature is None:
+            return False
+        return self._cache_signature == self._build_cache_signature()
+
     async def _collect_all_registers(self) -> Dict[str, List[Dict[str, Any]]]:
         """Collect all entities using devices array structure.
+
+        Concurrent callers share one build. The second waits on the lock and
+        then uses the cache the first caller published.
 
         Returns a structured dict with entity categories:
         {
@@ -660,36 +686,78 @@ class ModbusCoordinator(DataUpdateCoordinator):
         }
         """
         try:
-            current_signature = self._build_cache_signature()
-            if (
-                self._cache_initialized
-                and self._cache_signature is not None
-                and self._cache_signature != current_signature
-            ):
-                _LOGGER.debug(
-                    "Config signature changed for %s, invalidating entity cache",
-                    self.entry.entry_id,
-                )
-                self.invalidate_cache()
+            return await self._collect_all_registers_locked()
+        except Exception as err:
+            _LOGGER.error("Error collecting entities: %s", str(err))
+            return self._empty_entity_buckets()
 
-            # Use cached entities if already initialized (massive performance improvement!)
-            if self._cache_initialized and self._cached_entities is not None:
+    async def _collect_all_registers_locked(self) -> Dict[str, List[Dict[str, Any]]]:
+        """Build or reuse the entity cache. Callers use _collect_all_registers."""
+        while True:
+            if self._entity_cache_matches():
+                entities = self._cached_entities or self._empty_entity_buckets()
                 total_entities = (
-                    len(self._cached_entities.get("sensors", []))
-                    + len(self._cached_entities.get("controls", []))
-                    + len(self._cached_entities.get("calculated", []))
-                    + len(self._cached_entities.get("binary_sensors", []))
+                    len(entities.get("sensors", []))
+                    + len(entities.get("controls", []))
+                    + len(entities.get("calculated", []))
+                    + len(entities.get("binary_sensors", []))
                 )
                 _LOGGER.debug(
                     "Using cached entities (%d total entities)", total_entities
                 )
-                return self._cached_entities
+                return entities
 
-            # First time or cache invalidated - load and process templates
+            async with self._entity_cache_lock:
+                if self._entity_cache_matches():
+                    return self._cached_entities or self._empty_entity_buckets()
+
+                current_signature = self._build_cache_signature()
+                signature_changed = (
+                    self._cache_signature is not None
+                    and self._cache_signature != current_signature
+                )
+                if signature_changed:
+                    _LOGGER.debug(
+                        "Config signature changed for %s, rebuilding entity cache",
+                        self.entry.entry_id,
+                    )
+                generation = self._cache_generation
+                entities = await self._build_entity_cache_unlocked()
+                if generation != self._cache_generation:
+                    continue
+                if entities is None:
+                    return self._empty_entity_buckets()
+
+                self._cached_entities = entities
+                self._cache_initialized = True
+                self._cache_signature = current_signature
+                if signature_changed:
+                    self.invalidate_poll_cache()
+                    self._last_update_time = {}
+                total_entities = (
+                    len(entities.get("sensors", []))
+                    + len(entities.get("controls", []))
+                    + len(entities.get("calculated", []))
+                    + len(entities.get("binary_sensors", []))
+                )
+                _LOGGER.debug(
+                    "Entity cache initialized with %d total entities (sensors: %d, controls: %d, calculated: %d, binary_sensors: %d)",
+                    total_entities,
+                    len(entities.get("sensors", [])),
+                    len(entities.get("controls", [])),
+                    len(entities.get("calculated", [])),
+                    len(entities.get("binary_sensors", [])),
+                )
+                return entities
+
+    async def _build_entity_cache_unlocked(
+        self,
+    ) -> Dict[str, List[Dict[str, Any]]] | None:
+        """Load templates into entity buckets. None means do not cache the result."""
+        try:
             devices = self.entry.data.get("devices")
 
             if not devices or not isinstance(devices, list):
-                # Convert legacy structure to devices array format
                 if not self._cache_initialized:
                     _LOGGER.debug(
                         "Converting legacy configuration to devices array format"
@@ -697,47 +765,17 @@ class ModbusCoordinator(DataUpdateCoordinator):
                 devices = self._convert_legacy_to_devices_array()
                 if not devices:
                     _LOGGER.error("Failed to convert legacy configuration")
-                    return {
-                        "sensors": [],
-                        "controls": [],
-                        "calculated": [],
-                        "binary_sensors": [],
-                    }
+                    return None
 
             if not self._cache_initialized:
                 _LOGGER.debug("Initializing entity cache for %d devices", len(devices))
             entities = await self._collect_registers_from_devices(devices)
             annotate_entity_buckets(entities, self._scan_group_seconds)
-
-            # Cache the results
-            self._cached_entities = entities
-            self._cache_initialized = True
-            self._cache_signature = current_signature
-            total_entities = (
-                len(entities.get("sensors", []))
-                + len(entities.get("controls", []))
-                + len(entities.get("calculated", []))
-                + len(entities.get("binary_sensors", []))
-            )
-            _LOGGER.debug(
-                "Entity cache initialized with %d total entities (sensors: %d, controls: %d, calculated: %d, binary_sensors: %d)",
-                total_entities,
-                len(entities.get("sensors", [])),
-                len(entities.get("controls", [])),
-                len(entities.get("calculated", [])),
-                len(entities.get("binary_sensors", [])),
-            )
-
             return entities
 
-        except Exception as e:
-            _LOGGER.error("Error collecting entities: %s", str(e))
-            return {
-                "sensors": [],
-                "controls": [],
-                "calculated": [],
-                "binary_sensors": [],
-            }
+        except Exception as err:
+            _LOGGER.error("Error collecting entities: %s", str(err))
+            return None
 
     async def _collect_registers_from_devices(
         self, devices: List[Dict[str, Any]]
@@ -2282,26 +2320,64 @@ class ModbusCoordinator(DataUpdateCoordinator):
             )
             return None
 
-    def _distribute_data(self, raw_data: List[int], range_obj) -> None:
-        """Distribute raw register data to individual registers."""
+    def _optimize_due_groups(
+        self, grouped: Dict[str, List[Dict[str, Any]]]
+    ) -> tuple[List[Dict[str, Any]], List[Any]]:
+        """Group one scan group's registers at a time. Safe to run in an executor."""
+        registers_to_read: List[Dict[str, Any]] = []
+        optimized_ranges: List[Any] = []
+        for group in SCAN_GROUPS:
+            group_registers = grouped.get(group) or []
+            if not group_registers:
+                continue
+            registers_to_read.extend(group_registers)
+            optimized_ranges.extend(
+                self.register_optimizer.optimize_registers(group_registers)
+            )
+        return registers_to_read, optimized_ranges
+
+    async def _run_register_work(self, func: Callable[..., Any], *args: Any) -> Any:
+        """Run pure register CPU work off the event loop.
+
+        The callable must not touch Home Assistant state. The caller stores
+        the returned value on the loop.
+        """
+        return await self.hass.async_add_executor_job(partial(func, *args))
+
+    async def _async_optimize_due_groups(
+        self, grouped: Dict[str, List[Dict[str, Any]]]
+    ) -> tuple[List[Dict[str, Any]], List[Any]]:
+        """Optimize due groups. Large maps leave the event loop."""
+        total = sum(len(registers) for registers in grouped.values())
+        if total < _EXECUTOR_MIN_REGISTERS:
+            return self._optimize_due_groups(grouped)
+        return await self._run_register_work(self._optimize_due_groups, grouped)
+
+    async def _async_optimize_registers(
+        self, registers: List[Dict[str, Any]]
+    ) -> List[Any]:
+        """Optimize one register list. Large lists leave the event loop."""
+        if len(registers) < _EXECUTOR_MIN_REGISTERS:
+            return self.register_optimizer.optimize_registers(registers)
+        return await self._run_register_work(
+            self.register_optimizer.optimize_registers, registers
+        )
+
+    def _register_updates_from_range(
+        self, raw_data: List[int], range_obj: Any, timestamp: float
+    ) -> Dict[str, Dict[str, Any]]:
+        """Decode one Modbus frame into register_data rows. No coordinator writes."""
+        updates: Dict[str, Dict[str, Any]] = {}
         try:
             for register in range_obj.registers:
                 try:
-                    # Extract value for this register
                     processed_value = self.register_optimizer.get_register_value(
                         register, raw_data, range_obj.start_address
                     )
-
-                    # Create unique key for this register
                     register_key = self._create_register_key(register)
-
-                    # Process value with mapping (for display)
                     mapped_value = self._process_register_value(
                         processed_value, register
                     )
-
-                    # For registers with flags/mapping, also keep numeric value
-                    # This allows templates to use bitwise operations on the numeric value
                     has_mapping = bool(
                         register.get("map")
                         or register.get("options")
@@ -2323,26 +2399,49 @@ class ModbusCoordinator(DataUpdateCoordinator):
                         if not isinstance(numeric_value, (int, float)):
                             numeric_value = coerce_numeric_register_value(numeric_value)
 
-                    # Store processed data
                     register_data = {
                         "raw_value": processed_value,
                         "processed_value": mapped_value,
                         "register_config": register,
-                        "timestamp": asyncio.get_running_loop().time(),
+                        "timestamp": timestamp,
                     }
                     if numeric_value is not None:
                         register_data["numeric_value"] = numeric_value
-                    self.register_data[register_key] = register_data
+                    updates[register_key] = register_data
 
-                except Exception as e:
+                except Exception as err:
                     _LOGGER.error(
                         "Error processing register %s: %s",
                         register.get("name", "unknown"),
-                        str(e),
+                        str(err),
                     )
 
-        except Exception as e:
-            _LOGGER.error("Error distributing data: %s", str(e))
+        except Exception as err:
+            _LOGGER.error("Error distributing data: %s", str(err))
+        return updates
+
+    def _distribute_data(self, raw_data: List[int], range_obj: Any) -> None:
+        """Decode a frame and store it. Prefer _async_distribute_data on the poll path."""
+        try:
+            timestamp = asyncio.get_running_loop().time()
+        except RuntimeError:
+            timestamp = 0.0
+        self.register_data.update(
+            self._register_updates_from_range(raw_data, range_obj, timestamp)
+        )
+
+    async def _async_distribute_data(self, raw_data: List[int], range_obj: Any) -> None:
+        """Decode a frame off the loop when it is large, then store it on the loop."""
+        timestamp = asyncio.get_running_loop().time()
+        count = len(getattr(range_obj, "registers", None) or [])
+        if count < _EXECUTOR_MIN_REGISTERS:
+            updates = self._register_updates_from_range(raw_data, range_obj, timestamp)
+        else:
+            updates = await self._run_register_work(
+                self._register_updates_from_range, raw_data, range_obj, timestamp
+            )
+        if updates:
+            self.register_data.update(updates)
 
     def _attach_keepalive_group(
         self,
