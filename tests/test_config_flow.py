@@ -97,6 +97,22 @@ def _rtype(result: dict[str, Any]) -> str:
     return str(getattr(value, "value", value))
 
 
+def _expect_options_kept(
+    entry: ConfigEntry, result: dict[str, Any], values: dict[str, Any]
+) -> None:
+    """Options-flow create_entry data replaces entry.options."""
+    expect(_rtype(result) == "create_entry", result)
+    for key, value in values.items():
+        expect(
+            entry.options.get(key) == value,
+            f"hub options lost {key}: {entry.options.get(key)!r}",
+        )
+        expect(
+            result["data"].get(key) == value,
+            f"create_entry data missing {key}: {result['data'].get(key)!r}",
+        )
+
+
 def _selector_choice(validator: Any) -> Any:
     config = getattr(validator, "config", None)
     options = getattr(config, "options", None)
@@ -761,15 +777,7 @@ async def _options_connection_and_device(h: Harness, meter: ConfigEntry) -> None
     updated = h.hass.config_entries.async_get_entry(meter.entry_id)
     expect(updated.data["host"] == "10.3.0.8")
     _assert_scans(updated)
-    for key, value in connection_options.items():
-        expect(
-            updated.options.get(key) == value,
-            f"hub options lost {key}: {updated.options.get(key)!r}",
-        )
-        expect(
-            shown["data"].get(key) == value,
-            f"create_entry data missing {key}: {shown['data'].get(key)!r}",
-        )
+    _expect_options_kept(updated, shown, connection_options)
 
     result = await h.options().async_init(meter.entry_id)
     result = await h.menu(h.options(), result, "device")
@@ -777,15 +785,20 @@ async def _options_connection_and_device(h: Harness, meter: ConfigEntry) -> None
     result = await h.submit(h.options(), result, prefix="taken_prefix")
     expect(result["errors"]["prefix"] == "already_configured")
     result = await h.submit(h.options(), result, prefix="meter_one")
-    expect(_rtype(result) == "create_entry")
+    kept = h.hass.config_entries.async_get_entry(meter.entry_id)
+    _expect_options_kept(kept, result, connection_options)
 
 
 async def _options_template_and_battery(h: Harness, meter: ConfigEntry) -> None:
+    stored = dict(h.hass.config_entries.async_get_entry(meter.entry_id).options)
     result = await h.options().async_init(meter.entry_id)
     result = await h.menu(h.options(), result, "reload_template")
     if _rtype(result) == "form":
         result = await h.submit(h.options(), result)
     expect(_rtype(result) in {"create_entry", "abort"})
+    if _rtype(result) == "create_entry":
+        kept = h.hass.config_entries.async_get_entry(meter.entry_id)
+        _expect_options_kept(kept, result, stored)
 
     result = await h.options().async_init(meter.entry_id)
     flow = _flow(h.options(), result["flow_id"])
@@ -799,6 +812,9 @@ async def _options_template_and_battery(h: Harness, meter: ConfigEntry) -> None:
     if _rtype(result) == "form":
         result = await h.submit(h.options(), result)
     expect(_rtype(result) in {"create_entry", "abort"})
+    if _rtype(result) == "create_entry":
+        kept = h.hass.config_entries.async_get_entry(meter.entry_id)
+        _expect_options_kept(kept, result, stored)
 
 
 async def _remove_device(h: Harness, meter: ConfigEntry) -> None:
@@ -841,11 +857,12 @@ async def _remove_device(h: Harness, meter: ConfigEntry) -> None:
     expect(result["step_id"] == "remove_device_confirm")
     result = await h.submit(h.options(), result, confirm=False)
     expect(result["errors"]["confirm"] == "not_confirmed")
+    stored = dict(h.hass.config_entries.async_get_entry(meter.entry_id).options)
     result = await h.submit(h.options(), result, confirm=True)
-    expect(_rtype(result) == "create_entry")
     kept = h.hass.config_entries.async_get_entry(meter.entry_id)
     prefixes = [device["prefix"] for device in kept.data["devices"]]
     expect(prefixes == ["meter_one"])
+    _expect_options_kept(kept, result, stored)
 
 
 async def _open_generic_export(h: Harness, generic: ConfigEntry) -> dict[str, Any]:
@@ -903,8 +920,16 @@ async def _generic_options(h: Harness, generic: ConfigEntry) -> None:
             break
         result = await h.submit(h.options(), result)
     if _rtype(result) == "form" and result.get("step_id") == "generic_registers":
+        h.hass.config_entries.async_update_entry(
+            generic,
+            options={
+                **dict(generic.options),
+                "message_wait_milliseconds": 150,
+            },
+        )
         result = await h.submit(h.options(), result, action="save")
-    expect(_rtype(result) == "create_entry")
+    kept = h.hass.config_entries.async_get_entry(generic.entry_id)
+    _expect_options_kept(kept, result, {"message_wait_milliseconds": 150})
 
     result = await _open_generic_export(h, generic)
     expect(_rtype(result) == "menu")

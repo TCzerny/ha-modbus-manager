@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Fixed
+
+- **Hub options ([#161](https://github.com/TCzerny/ha-modbus-manager/issues/161))**: Device, battery, template reload, generic registers, and remove-device steps keep stored options when the flow finishes. Connection timing saved earlier stays after another options step. `unique_id` unchanged.
+
 ### 🔄 Changed
 
 - **Development**: Devcontainer Python is 3.14. Home Assistant 2026.9+ (`requirements_dev.txt`) requires Python 3.14.2 or newer, so `scripts/setup` cannot install that pin on Python 3.13.

@@ -789,10 +789,16 @@ def _park_option_tunables(
     new_data: dict[str, Any],
     options: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """Keep a new tunable in options. Leave an existing data key at its old value."""
+    """Keep a new tunable in options. Leave an existing data key at its old value.
+
+    A full copy of entry data must not overwrite options the connection step
+    already saved. Only a value that differs from the stored data moves.
+    """
     parked = dict(options or {})
     for key in list(new_data):
         if not is_option_tunable(key):
+            continue
+        if key in original_data and new_data[key] == original_data[key]:
             continue
         parked[key] = new_data[key]
         if key in original_data:
@@ -4996,6 +5002,15 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             for option_id in option_ids
         }
 
+    def _options_finish(self, options: Mapping[str, Any] | None = None) -> FlowResult:
+        """Finish an options step and keep the stored options.
+
+        Home Assistant replaces ``entry.options`` with the create-entry data.
+        An empty dict drops connection timing, scan groups, and device tunables.
+        """
+        stored = self.config_entry.options if options is None else options
+        return self.async_create_entry(title="", data=dict(stored))
+
     async def async_step_init(self, user_input: dict = None) -> FlowResult:
         """Show an options menu, or the connection form when it is the only item."""
         if (
@@ -5065,7 +5080,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     self.config_entry, data=new_data, options=options
                 )
                 await self.hass.config_entries.async_reload(self.config_entry.entry_id)
-                return self.async_create_entry(title="", data={})
+                return self._options_finish(options)
 
         return self.async_show_form(
             step_id=step_id,
@@ -5248,7 +5263,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                 )
                 await self._remove_hub_devices_from_registry([selected])
                 await self.hass.config_entries.async_reload(self.config_entry.entry_id)
-                return self.async_create_entry(title="", data={})
+                return self._options_finish()
 
         return self.async_show_form(
             step_id="remove_device_confirm",
@@ -5313,7 +5328,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             new_data[CONF_GENERIC_REGISTERS] = rows
         self.hass.config_entries.async_update_entry(self.config_entry, data=new_data)
         await self.hass.config_entries.async_reload(self.config_entry.entry_id)
-        return self.async_create_entry(title="", data={})
+        return self._options_finish()
 
     async def async_step_generic_registers(
         self, user_input: dict | None = None
@@ -5761,7 +5776,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     await reload_dependent_combined_entries(
                         self.hass, self.config_entry.entry_id
                     )
-                return self.async_create_entry(title="", data=options)
+                return self._options_finish(options)
 
         schema_fields: dict[Any, Any] = {}
         if current_modbus in _TCP_RTU_MODBUS_TYPES:
@@ -5980,7 +5995,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     ),
                 )
                 await self.hass.config_entries.async_reload(self.config_entry.entry_id)
-                return self.async_create_entry(title="", data={})
+                return self._options_finish()
 
             language = str(getattr(self.hass.config, "language", "en") or "en")
             names = ", ".join(str(row.get("template_name") or "") for row in plan)
@@ -6525,7 +6540,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     _LOGGER.info("Dynamic configuration changed, reloading integration")
                 await self.hass.config_entries.async_reload(self.config_entry.entry_id)
 
-            return self.async_create_entry(title="", data={})
+            return self._options_finish(options)
 
         except Exception as e:
             _LOGGER.error("Error applying configuration changes: %s", str(e))
