@@ -14,7 +14,7 @@ This repository follows the [integration_blueprint](https://github.com/ludeeus/i
 
 ## How the integration is loaded
 
-Home Assistant is **not** started with the devcontainer. `scripts/develop` sets `PYTHONPATH` to `custom_components/`, so Core loads `modbus_manager` from the repo without bind mounts or symlinks under `/config/custom_components`.
+Home Assistant is **not** started with the devcontainer. `scripts/develop` puts the repository root on `PYTHONPATH`, so Core imports `custom_components` from this tree. `config/` can still hold other custom integrations. An empty `config/custom_components/modbus_manager` directory (no `manifest.json`) is the first folder of that name and can hide the brand icon. Remove it with `rmdir` when it is empty.
 
 ## Pinning Home Assistant
 

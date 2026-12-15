@@ -140,6 +140,7 @@ Use **Connection: WINET** when Modbus TCP goes through the **WiNet-S** dongle (n
 - Sporadic Modbus **“extra data”** or similar transport warnings can appear on WiNet-S paths.
 - These are a **known limitation of the WiNet TCP bridge**, not something the integration can fully suppress.
 - If reads/writes still work, the messages can usually be ignored.
+- Read-write parameter registers (Max SoC **13057**, Min SoC **13058**, Reserved SoC for backup **13099**) can answer with Modbus exception **0x04** in a few milliseconds when another master, such as an iHomeManager, holds the inverter bus. On one SH15T the share of failed reads stayed about one in five at medium intervals of 30 s, 120 s, and 500 s. A successful read of the same range takes on the order of 100 ms. Timeout, message wait, and the scan interval do not send the read again. The number keeps its last value. See [#157](https://github.com/TCzerny/ha-modbus-manager/issues/157).
 
 ### RS485 via Ethernet gateway (SH*RS)
 
