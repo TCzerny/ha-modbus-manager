@@ -95,12 +95,12 @@ To remove the integration files, open HACS, go to **Integrations**, open Modbus 
 - **[Sungrow AC011E Wallbox](docs/README_sungrow_ac011e_wallbox.md)** – EV wallbox (AC007-00, AC011E-01, AC22E-01); [connection with/without iHM](docs/README_sungrow_wallbox_connection.md)
 - **[Sungrow iHomeManager EMS](docs/README_iHomeManager.md)** – Standalone EMS (unit **247**, TCP **502/503**); Combined Device with inverter; EV charger via **`charger_enabled`**
 - **[Generic Modbus Device](docs/README_generic_device.md)** – UI register map for unsupported hardware (PoC); hub **Configure** options and YAML export
+- **[AEFA EVSE](docs/README_aefa_evse.md)** – EV charger (Modbus TCP). Field checks: Greenlight EVB07, EVE03, and GS22ECO (Honors, Hungary; use a longer timeout and message wait, [discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)). Other faceplates on the same map are not validated
 
 ### ⚠️ Needs Testing
 *Template and register map present; limited or no field validation on real hardware — please report issues.*
 
 - **[Heidelberg Energy Control](docs/README_heidelberg_energy_control.md)** – EV charger (Modbus RTU via proxy)
-- **[AEFA EVSE](docs/README_aefa_evse.md)** – EV charger (Modbus TCP). Field checks: Greenlight EVB07, EVE03, and GS22ECO (Honors, Hungary; use a longer timeout and message wait, [discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158))
 - **[KEBA KeContact P30 / P40](docs/README_keba_kecontact.md)** – Read-only Modbus TCP monitoring; P30 c-/x-series and P40/P40 Pro, firmware-dependent energy scaling
 - **[BYD Battery Box](docs/README_byd_battery_box.md)** – HVS/HVM/HVL/LVS series
 - **[Fronius GEN24](docs/README_fronius_dynamic.md)** – SunSpec-capable
@@ -386,7 +386,7 @@ The repo file [`CONTRIBUTING.md`](CONTRIBUTING.md) is a short entry point with t
 - **[Sungrow AC011E Wallbox](docs/README_sungrow_ac011e_wallbox.md)** - EV wallbox template (AC007, AC011E, AC22E)
 - **[Sungrow AC wallbox connection](docs/README_sungrow_wallbox_connection.md)** - inverter LAN proxy `33540` only; full `21xxx` via WiNet forwarding or charger LAN TLS `:516` / unit 248 (HA 2026.9+); iHM (`charger_enabled`; no second TLS client while iHM holds `:516`)
 - **[Heidelberg Energy Control](docs/README_heidelberg_energy_control.md)** - EV charger (Modbus RTU via proxy)
-- **[AEFA EVSE](docs/README_aefa_evse.md)** - EV charger (Modbus TCP; needs testing). Field checks: Greenlight EVB07, EVE03, and GS22ECO (Honors, Hungary; longer timeout and message wait, [discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158))
+- **[AEFA EVSE](docs/README_aefa_evse.md)** - EV charger (Modbus TCP). Field checks: Greenlight EVB07, EVE03, and GS22ECO (Honors, Hungary; longer timeout and message wait, [discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158))
 - **[BYD Battery Box](docs/README_byd_battery_box.md)** - BYD Battery-Box template (BETA)
 - **[Fronius GEN24 Dynamic](docs/README_fronius_dynamic.md)** - Fronius GEN24 template (BETA)
 - **[Growatt MIN/MOD/MAX Dynamic](docs/README_growatt_min_mod_max_dynamic.md)** - Growatt template (BETA)

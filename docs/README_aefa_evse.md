@@ -4,7 +4,7 @@
 
 ## Overview
 
-**Needs testing.** The register map is in the integration. Several faceplates work on real hardware. Other names in the family are not validated. Please report issues before treating every badge as supported.
+Field-tested on Greenlight EVB07, EVE03, and GS22ECO. Other faceplates that use this map are not validated.
 
 Modbus TCP template for AEFA EVSE hardware sold under EM2GO, Greenlight GNLT, evpartner e-Vision, IGLU Kallik, Voltant AMPHAWK, and ANS/Honors. Other faceplates may use the same map.
 

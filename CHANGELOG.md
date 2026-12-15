@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📚 Documentation
 
-- **AEFA EVSE**: Field check for the GS22ECO (Honors hardware, Hungary). The charger answers slowly, so timeout and message wait need to be about twice the usual values ([discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)). Other faceplates in the family stay unvalidated.
+- **AEFA EVSE**: Listed as supported after field checks on Greenlight EVB07, EVE03, and GS22ECO (Honors hardware, Hungary). The GS22ECO answers slowly, so timeout and message wait need to be about twice the usual values ([discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)). Other faceplates on the same map are not validated.
 
 ## [1.4.3] - 2026-12-15
 
