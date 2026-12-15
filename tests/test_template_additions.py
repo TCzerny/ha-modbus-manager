@@ -114,17 +114,17 @@ class IncreasingTimeTest(unittest.TestCase):
     def _at(self, minutes: float) -> datetime:
         return self.start + timedelta(minutes=minutes)
 
-    def test_long_gap_adds_one_interval(self) -> None:
+    def test_long_gap_credits_elapsed_time(self) -> None:
         hours, value, at = self.fn["apply_increasing_time"](
-            2.0, 3.0, self._at(0), 3.1, self._at(180), 600
+            2.0, 3.0, self._at(0), 3.1, self._at(180)
         )
-        self.assertAlmostEqual(hours, 2.0 + 10 / 60)
+        self.assertAlmostEqual(hours, 2.0 + 3.0)
         self.assertEqual(value, 3.1)
         self.assertEqual(at, self._at(180))
 
     def test_drop_starts_at_zero(self) -> None:
         hours, value, _at = self.fn["apply_increasing_time"](
-            6.5, 8.4, self._at(0), 0.0, self._at(600), 600
+            6.5, 8.4, self._at(0), 0.0, self._at(600)
         )
         self.assertEqual(hours, 0.0)
         self.assertEqual(value, 0.0)
