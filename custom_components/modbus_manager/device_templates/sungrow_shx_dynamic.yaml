@@ -5540,7 +5540,7 @@ calculated:
     state_class: "measurement"
     precision: 2
     mm_group: "PV_performance"
-    # Credits time between coordinator reads when daily PV energy rises; resets when the day counter drops. Source scan_group: slow.
+    # Credits the time between two decodes of daily_pv_generation when that value rises. A repeated value only moves the clock. A drop resets the day. The source scan group does not set the clock.
 
   # Protocol Version (formatted) - extracts directly from raw value using bit operations
   # Format per documentation V1.1.7: 0xMMmmppbb

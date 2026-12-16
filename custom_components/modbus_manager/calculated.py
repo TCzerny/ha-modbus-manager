@@ -149,6 +149,47 @@ INCREASING_TIME_AT = "increasing_time_at"
 _INCREASING_TIME_EPSILON = 1e-6
 
 
+def register_row_for_unique_id(
+    register_data: dict | None, unique_id: str | None
+) -> dict | None:
+    """Return the coordinator row for one source entity.
+
+    The row is written when that register's frame is decoded. A later cycle
+    that does not include the register leaves the row and its timestamp.
+    """
+    if not unique_id or not isinstance(register_data, dict):
+        return None
+    for row in register_data.values():
+        if not isinstance(row, dict):
+            continue
+        config = row.get("register_config")
+        if isinstance(config, dict) and config.get("unique_id") == unique_id:
+            return row
+    prefix = f"{unique_id}_"
+    for key, row in register_data.items():
+        if isinstance(row, dict) and str(key).startswith(prefix):
+            return row
+    return None
+
+
+def register_read_kind(
+    last_stamp: float | None, stamp: float | None, seen_in_process: bool
+) -> str:
+    """Classify a register decode stamp.
+
+    ``unchanged`` means this cycle did not decode the register.
+    ``baseline`` is the first decode in this process: set the clock, add no time.
+    ``sample`` is a later decode and may credit a rise.
+    """
+    if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):
+        return "unchanged"
+    if stamp == last_stamp:
+        return "unchanged"
+    if not seen_in_process:
+        return "baseline"
+    return "sample"
+
+
 def apply_increasing_time(
     accumulated_hours: float,
     last_value: float | None,
@@ -312,7 +353,8 @@ class ModbusCalculatedSensor(
         self._increasing_hours = 0.0
         self._increasing_last_value: float | None = None
         self._increasing_last_at: datetime | None = None
-        self._increasing_last_source_updated: datetime | None = None
+        self._increasing_last_register_stamp: float | None = None
+        self._increasing_seen_register_read = False
         self._increasing_entity_id: str | None = None
         self._raw_source: str | None = None
         self._increasing_interval: str | None = None
@@ -638,8 +680,21 @@ class ModbusCalculatedSensor(
         self._increasing_last_value = last_value
         self._increasing_last_at = last_at
 
+    def _source_register_row(self) -> dict | None:
+        """Coordinator row for the increasing_time source, any scan group."""
+        if not self._increasing_entity_id:
+            return None
+        registry = er.async_get(self.hass)
+        entry = registry.async_get(self._increasing_entity_id)
+        unique_id = entry.unique_id if entry is not None else None
+        coordinator = self._get_coordinator()
+        register_data = (
+            getattr(coordinator, "register_data", None) if coordinator else None
+        )
+        return register_row_for_unique_id(register_data, unique_id)
+
     async def _async_update_increasing_time(self) -> None:
-        """Add poll-to-poll time when the source value rises on this coordinator read."""
+        """Add time since the previous decode when this register's value rose."""
         availability_template = self._availability_template
         if self._availability_template is not None:
             availability_template = self._render_template_source(
@@ -671,18 +726,31 @@ class ModbusCalculatedSensor(
         except (TypeError, ValueError):
             self._attr_native_value = None
             return
-        current_read_at = source.last_updated
-        if current_read_at is None:
-            return
-        if current_read_at.tzinfo is None:
-            current_read_at = current_read_at.replace(tzinfo=dt_util.UTC)
-        if (
-            self._increasing_last_source_updated is not None
-            and current_read_at == self._increasing_last_source_updated
-        ):
+        row = self._source_register_row()
+        if row is None:
             self._attr_native_value = self._increasing_hours
             return
-        self._increasing_last_source_updated = current_read_at
+        try:
+            current_value = float(row.get("processed_value"))
+        except (TypeError, ValueError):
+            self._attr_native_value = self._increasing_hours
+            return
+        kind = register_read_kind(
+            self._increasing_last_register_stamp,
+            row.get("timestamp"),
+            self._increasing_seen_register_read,
+        )
+        if kind == "unchanged":
+            self._attr_native_value = self._increasing_hours
+            return
+        current_read_at = dt_util.utcnow()
+        self._increasing_last_register_stamp = row.get("timestamp")
+        self._increasing_seen_register_read = True
+        if kind == "baseline":
+            self._increasing_last_value = current_value
+            self._increasing_last_at = current_read_at
+            self._attr_native_value = self._increasing_hours
+            return
         hours, last_value, last_at = apply_increasing_time(
             self._increasing_hours,
             self._increasing_last_value,

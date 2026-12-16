@@ -6,6 +6,8 @@ from datetime import datetime, timedelta, timezone
 
 from custom_components.modbus_manager.calculated import (
     apply_increasing_time,
+    register_read_kind,
+    register_row_for_unique_id,
     restored_increasing_time,
 )
 
@@ -52,6 +54,33 @@ def test_rise_after_many_flat_reads_credits_one_interval() -> None:
 def test_counter_drop_resets() -> None:
     hours, value, _at = apply_increasing_time(4.0, 8.0, _t(0), 0.0, _t(600))
     expect(hours == 0.0 and value == 0.0)
+
+
+def test_register_row_matches_unique_id() -> None:
+    row = {
+        "processed_value": 1.2,
+        "timestamp": 10.0,
+        "register_config": {"unique_id": "SG_daily_pv_generation"},
+    }
+    found = register_row_for_unique_id(
+        {"SG_daily_pv_generation_13001": row, "other": {"timestamp": 1}},
+        "SG_daily_pv_generation",
+    )
+    expect(found is row)
+    expect(register_row_for_unique_id({}, "SG_daily_pv_generation") is None)
+
+
+def test_same_register_stamp_is_not_a_new_read() -> None:
+    expect(register_read_kind(10.0, 10.0, True) == "unchanged")
+    expect(register_read_kind(None, None, False) == "unchanged")
+
+
+def test_first_stamp_in_process_is_baseline() -> None:
+    expect(register_read_kind(None, 10.0, False) == "baseline")
+
+
+def test_later_stamp_is_a_sample() -> None:
+    expect(register_read_kind(10.0, 610.0, True) == "sample")
 
 
 def test_old_ratio_not_restored() -> None:
