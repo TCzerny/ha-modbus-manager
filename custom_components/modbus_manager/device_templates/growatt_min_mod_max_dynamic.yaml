@@ -92,6 +92,7 @@ sensors:
   # Device Information
   - name: Inverter machine status
     unique_id: machine_status
+    translation_key: "machine_status"
     mm_group: "PV_device_info"
     address: 3000
     input_type: input
@@ -106,6 +107,7 @@ sensors:
 
   - name: Inverter run status
     unique_id: run_status
+    translation_key: "run_status"
     mm_group: "PV_device_info"
     address: 3000
     input_type: input
@@ -143,6 +145,7 @@ sensors:
 
   - name: PV1 voltage
     unique_id: pv1_voltage
+    translation_key: "mppt1_voltage"
     mm_group: "PV_mppt_voltage"
     address: 3003
     input_type: input
@@ -156,6 +159,7 @@ sensors:
 
   - name: PV1 current
     unique_id: pv1_current
+    translation_key: "mppt1_current"
     mm_group: "PV_mppt_current"
     address: 3004
     input_type: input
@@ -169,6 +173,7 @@ sensors:
 
   - name: PV1 power
     unique_id: pv1_power
+    translation_key: "mppt1_power"
     mm_group: "PV_mppt_power"
     address: 3005
     input_type: input
@@ -184,6 +189,7 @@ sensors:
 
   - name: PV2 voltage
     unique_id: pv2_voltage
+    translation_key: "mppt2_voltage"
     mm_group: "PV_mppt_voltage"
     address: 3007
     input_type: input
@@ -197,6 +203,7 @@ sensors:
 
   - name: PV2 current
     unique_id: pv2_current
+    translation_key: "mppt2_current"
     mm_group: "PV_mppt_current"
     address: 3008
     input_type: input
@@ -210,6 +217,7 @@ sensors:
 
   - name: PV2 power
     unique_id: pv2_power
+    translation_key: "mppt2_power"
     mm_group: "PV_mppt_power"
     address: 3009
     input_type: input
@@ -270,6 +278,7 @@ sensors:
 
   - name: Grid output current
     unique_id: grid_output_current
+    translation_key: "grid_output_current"
     mm_group: "PV_grid_current"
     address: 3027
     input_type: input
@@ -283,6 +292,7 @@ sensors:
 
   - name: Grid output apparent power
     unique_id: grid_output_apparent_power
+    translation_key: "total_ac_apparent_power"
     mm_group: "PV_grid_power"
     address: 3028
     input_type: input
@@ -299,6 +309,7 @@ sensors:
   # Three Phase Grid Data (will be filtered based on phases)
   - name: Three phase grid voltage (2)
     unique_id: grid_voltage_phase_2
+    translation_key: "grid_voltage_l2"
     mm_group: "PV_grid_voltage"
     address: 3030
     input_type: input
@@ -313,6 +324,7 @@ sensors:
 
   - name: Three phase grid output current (2)
     unique_id: grid_current_phase_2
+    translation_key: "grid_output_current_l2"
     mm_group: "PV_grid_current"
     address: 3031
     input_type: input
@@ -327,6 +339,7 @@ sensors:
 
   - name: Three phase grid output power (2)
     unique_id: grid_power_phase_2
+    translation_key: "phase_b_apparent_power"
     mm_group: "PV_grid_power"
     address: 3032
     input_type: input
@@ -343,6 +356,7 @@ sensors:
 
   - name: Three phase grid voltage (3)
     unique_id: grid_voltage_phase_3
+    translation_key: "grid_voltage_l3"
     mm_group: "PV_grid_voltage"
     address: 3034
     input_type: input
@@ -357,6 +371,7 @@ sensors:
 
   - name: Three phase grid output current (3)
     unique_id: grid_current_phase_3
+    translation_key: "grid_output_current_l3"
     mm_group: "PV_grid_current"
     address: 3035
     input_type: input
@@ -371,6 +386,7 @@ sensors:
 
   - name: Three phase grid output power (3)
     unique_id: grid_power_phase_3
+    translation_key: "phase_c_apparent_power"
     mm_group: "PV_grid_power"
     address: 3036
     input_type: input
@@ -388,6 +404,7 @@ sensors:
   # Three Phase Line-to-Line Voltages
   - name: Three phase grid voltage RS
     unique_id: grid_voltage_rs
+    translation_key: "voltage_l1_l2"
     mm_group: "PV_grid_voltage"
     address: 3038
     input_type: input
@@ -402,6 +419,7 @@ sensors:
 
   - name: Three phase grid voltage ST
     unique_id: grid_voltage_st
+    translation_key: "voltage_l2_l3"
     mm_group: "PV_grid_voltage"
     address: 3039
     input_type: input
@@ -416,6 +434,7 @@ sensors:
 
   - name: Three phase grid voltage TR
     unique_id: grid_voltage_tr
+    translation_key: "voltage_l3_l1"
     mm_group: "PV_grid_voltage"
     address: 3040
     input_type: input
@@ -431,6 +450,7 @@ sensors:
   # Energy Data
   - name: Total forward power
     unique_id: total_forward_power
+    translation_key: "total_forward_power"
     mm_group: "PV_energy"
     address: 3041
     input_type: input
@@ -446,6 +466,7 @@ sensors:
 
   - name: Total reverse power
     unique_id: total_reverse_power
+    translation_key: "total_reverse_power"
     mm_group: "PV_energy"
     address: 3043
     input_type: input
@@ -477,6 +498,7 @@ sensors:
 
   - name: Work time total
     unique_id: work_time_total
+    translation_key: "work_time_total"
     mm_group: "PV_status"
     address: 3047
     input_type: input
@@ -493,6 +515,7 @@ sensors:
 
   - name: Today generate energy
     unique_id: daily_generation_energy
+    translation_key: "daily_generation_energy"
     mm_group: "PV_daily_energy"
     address: 3049
     input_type: input
@@ -542,6 +565,7 @@ sensors:
 
   - name: PV1 Energy today
     unique_id: pv1_energy_today
+    translation_key: "pv1_energy_today"
     mm_group: "PV_daily_energy"
     address: 3055
     input_type: input
@@ -574,6 +598,7 @@ sensors:
 
   - name: PV2 Energy today
     unique_id: pv2_energy_today
+    translation_key: "pv2_energy_today"
     mm_group: "PV_daily_energy"
     address: 3059
     input_type: input
@@ -606,6 +631,7 @@ sensors:
 
   - name: Today energy to user
     unique_id: daily_energy_to_user
+    translation_key: "daily_imported_energy"
     mm_group: "PV_energy_import"
     address: 3067
     input_type: input
@@ -622,6 +648,7 @@ sensors:
 
   - name: Total energy to user
     unique_id: total_energy_to_user
+    translation_key: "total_imported_energy"
     mm_group: "PV_energy_import"
     address: 3069
     input_type: input
@@ -639,6 +666,7 @@ sensors:
 
   - name: Today energy to grid
     unique_id: daily_energy_to_grid
+    translation_key: "daily_exported_energy"
     mm_group: "PV_energy_export"
     address: 3071
     input_type: input
@@ -673,6 +701,7 @@ sensors:
 
   - name: Today energy of user load
     unique_id: daily_energy_load
+    translation_key: "daily_consumed_energy"
     mm_group: "PV_energy_consumption"
     address: 3075
     input_type: input
@@ -689,6 +718,7 @@ sensors:
 
   - name: Total energy of user load
     unique_id: total_energy_load
+    translation_key: "total_consumed_energy"
     mm_group: "PV_energy_consumption"
     address: 3077
     input_type: input
@@ -707,6 +737,7 @@ sensors:
   # System Status
   - name: Derating mode
     unique_id: derating_mode
+    translation_key: "derating_mode"
     mm_group: "PV_status"
     address: 3086
     input_type: input
@@ -762,6 +793,7 @@ sensors:
 
   - name: Boost temperature
     unique_id: boost_temperature
+    translation_key: "boost_temperature"
     mm_group: "PV_temperature"
     address: 3095
     input_type: input
@@ -775,6 +807,7 @@ sensors:
 
   - name: Communications board temperature
     unique_id: comm_board_temperature
+    translation_key: "comm_board_temperature"
     mm_group: "PV_temperature"
     address: 3097
     input_type: input
@@ -789,6 +822,7 @@ sensors:
   # Bus Voltages
   - name: P Bus inside voltage
     unique_id: p_bus_voltage
+    translation_key: "p_bus_voltage"
     mm_group: "PV_bus_voltage"
     address: 3098
     input_type: input
@@ -802,6 +836,7 @@ sensors:
 
   - name: N Bus inside voltage
     unique_id: n_bus_voltage
+    translation_key: "n_bus_voltage"
     mm_group: "PV_bus_voltage"
     address: 3099
     input_type: input
@@ -829,6 +864,7 @@ sensors:
 
   - name: Real output power percent
     unique_id: real_output_power_percent
+    translation_key: "real_output_power_percent"
     mm_group: "PV_power_measurement"
     address: 3101
     input_type: input
@@ -841,6 +877,7 @@ sensors:
 
   - name: Output Maxpower Limited
     unique_id: output_maxpower_limited
+    translation_key: "output_maxpower_limited"
     mm_group: "PV_power_measurement"
     address: 3102
     input_type: input
@@ -856,6 +893,7 @@ sensors:
 
   - name: Inverter standby flag
     unique_id: standby_flag
+    translation_key: "standby_flag"
     mm_group: "PV_status"
     address: 3104
     input_type: input
@@ -864,6 +902,7 @@ sensors:
 
   - name: Fault code
     unique_id: fault_code
+    translation_key: "fault_code"
     mm_group: "PV_status"
     address: 3105
     input_type: input
@@ -872,6 +911,7 @@ sensors:
 
   - name: Warning code
     unique_id: warning_code
+    translation_key: "warning_code"
     mm_group: "PV_status"
     address: 3106
     input_type: input
@@ -881,6 +921,7 @@ sensors:
   # Battery Data (will be filtered based on battery_config)
   - name: Today discharge energy
     unique_id: daily_discharge_energy
+    translation_key: "daily_discharge_energy"
     mm_group: "PV_battery_energy"
     address: 3125
     input_type: input
@@ -917,6 +958,7 @@ sensors:
 
   - name: Today charge energy
     unique_id: daily_charge_energy
+    translation_key: "daily_charge_energy"
     mm_group: "PV_battery_energy"
     address: 3129
     input_type: input
@@ -953,6 +995,7 @@ sensors:
 
   - name: Work mode
     unique_id: work_mode
+    translation_key: "work_mode"
     mm_group: "PV_battery_status"
     address: 3144
     input_type: input
@@ -966,6 +1009,7 @@ sensors:
 
   - name: Storage Fault code
     unique_id: storage_fault_code
+    translation_key: "storage_fault_code"
     mm_group: "PV_battery_status"
     address: 3167
     input_type: input
@@ -975,6 +1019,7 @@ sensors:
 
   - name: Storage Warning code
     unique_id: storage_warning_code
+    translation_key: "storage_warning_code"
     mm_group: "PV_battery_status"
     address: 3168
     input_type: input
@@ -1029,6 +1074,7 @@ sensors:
 
   - name: Discharge power
     unique_id: discharge_power
+    translation_key: "discharge_power"
     mm_group: "PV_battery_power"
     address: 3178
     input_type: input
@@ -1065,6 +1111,7 @@ controls:
   - type: "switch"
     name: "Remote On/Off"
     unique_id: "remote_on_off"
+    translation_key: "remote_on_off"
     address: 0
     input_type: "holding"
     data_type: "uint16"
@@ -1111,6 +1158,7 @@ controls:
   - type: "number"
     name: "Max output active power"
     unique_id: "max_output_active_power"
+    translation_key: "max_output_active_power"
     address: 3
     input_type: "holding"
     data_type: "uint16"
@@ -1125,6 +1173,7 @@ controls:
   - type: "number"
     name: "Discharge Power Rate (Grid First)"
     unique_id: "grid_first_discharge_power_rate"
+    translation_key: "grid_first_discharge_power_rate"
     address: 3036
     input_type: "holding"
     data_type: "uint16"
@@ -1138,6 +1187,7 @@ controls:
   - type: "number"
     name: "Stop Discharge SOC (Grid First)"
     unique_id: "grid_first_stop_soc"
+    translation_key: "grid_first_stop_soc"
     address: 3037
     input_type: "holding"
     data_type: "uint16"
@@ -1152,6 +1202,7 @@ controls:
   - type: "number"
     name: "Discharge Power Rate (Bat First)"
     unique_id: "bat_first_discharge_power_rate"
+    translation_key: "bat_first_discharge_power_rate"
     address: 3047
     input_type: "holding"
     data_type: "uint16"
@@ -1165,6 +1216,7 @@ controls:
   - type: "number"
     name: "Stop Charge SOC (Bat First)"
     unique_id: "bat_first_stop_soc"
+    translation_key: "bat_first_stop_soc"
     address: 3048
     input_type: "holding"
     data_type: "uint16"
@@ -1179,6 +1231,7 @@ controls:
   - type: "switch"
     name: "AC Charge Enable"
     unique_id: "ac_charge_enable"
+    translation_key: "ac_charge_enable"
     address: 3049
     input_type: "holding"
     data_type: "uint16"
@@ -1192,6 +1245,7 @@ controls:
   - type: "select"
     name: "LCD language"
     unique_id: "lcd_language"
+    translation_key: "lcd_language"
     address: 15
     input_type: "holding"
     data_type: "uint16"
@@ -1211,6 +1265,7 @@ controls:
   - type: "number"
     name: "Communicate address"
     unique_id: "com_address"
+    translation_key: "com_address"
     address: 3085
     input_type: "holding"
     data_type: "uint16"
@@ -1224,6 +1279,7 @@ controls:
 calculated:
   - name: "PV1 Power"
     unique_id: "pv1_power_calculated"
+    translation_key: "mppt1_power"
     type: "sensor"
     availability: >-
       {{
@@ -1238,6 +1294,7 @@ calculated:
 
   - name: "PV2 Power"
     unique_id: "pv2_power_calculated"
+    translation_key: "mppt2_power"
     type: "sensor"
     availability: >-
       {{
