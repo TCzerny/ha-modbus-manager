@@ -64,6 +64,7 @@ sensors:
 
   - name: "Power Phases"
     unique_id: "power_phases"
+    translation_key: "power_phases"
     address: 21224
     input_type: input
     data_type: uint16
@@ -74,6 +75,7 @@ sensors:
 
   - name: "Rated Voltage"
     unique_id: "rated_voltage"
+    translation_key: "rated_voltage"
     address: 21261
     input_type: input
     data_type: uint16
@@ -85,6 +87,7 @@ sensors:
 
   - name: "Phase Switching Status"
     unique_id: "phase_switching_status_raw"
+    translation_key: "phase_switching_status_raw"
     address: 21269
     input_type: input
     data_type: uint16
@@ -273,6 +276,7 @@ sensors:
 
   - name: "Charging Start Time"
     unique_id: "charging_start_time_raw"
+    translation_key: "charging_start_time_raw"
     address: 21317
     input_type: input
     data_type: uint32
@@ -284,6 +288,7 @@ sensors:
 
   - name: "Charging End Time"
     unique_id: "charging_end_time_raw"
+    translation_key: "charging_end_time_raw"
     address: 21319
     input_type: input
     data_type: uint32
@@ -295,6 +300,7 @@ sensors:
 
   - name: "Start Mode"
     unique_id: "start_mode_raw"
+    translation_key: "start_mode_raw"
     address: 21313
     input_type: input
     data_type: uint16
@@ -310,6 +316,7 @@ sensors:
 # Holding Registers (read - 21202, 21203, 21210, 21231, 21262 read via controls)
   - name: "Remote Control"
     unique_id: "remote_control"
+    translation_key: "remote_control"
     address: 21211
     input_type: holding
     data_type: uint16
@@ -322,6 +329,7 @@ sensors:
   # LAN and RS485 talk to the wallbox itself. Off by default.
   - name: "Plug and Play"
     unique_id: "plug_and_play"
+    translation_key: "plug_and_play"
     address: 21297 # reg 21298
     input_type: holding
     data_type: uint16
@@ -337,6 +345,7 @@ sensors:
 
   - name: "Offline Charging Current"
     unique_id: "offline_charging_current"
+    translation_key: "offline_charging_current"
     address: 21298 # reg 21299
     input_type: holding
     data_type: uint16
@@ -352,6 +361,7 @@ sensors:
 
   - name: "Power Limit"
     unique_id: "power_limit"
+    translation_key: "power_limit"
     address: 21312 # reg 21313 holding; input 21314 is Start Mode
     input_type: holding
     data_type: uint16
@@ -388,6 +398,7 @@ controls:
   - type: "select"
     name: "Phase Mode"
     unique_id: "phase_mode"
+    translation_key: "phase_mode"
     address: 21203
     input_type: holding
     data_type: uint16
@@ -414,6 +425,7 @@ controls:
   - type: "number"
     name: "Mileage per kWh"
     unique_id: "mileage_per_kwh_set"
+    translation_key: "mileage_per_kwh_set"
     address: 21231
     input_type: holding
     data_type: uint16
@@ -430,6 +442,7 @@ controls:
   - type: "select"
     name: "Working Mode"
     unique_id: "working_mode"
+    translation_key: "working_mode"
     address: 21262
     input_type: holding
     data_type: uint16
@@ -443,6 +456,7 @@ controls:
   - type: "button"
     name: "Start Charging"
     unique_id: "start_charging"
+    translation_key: "start_charge"
     address: 21211
     input_type: holding
     data_type: uint16
@@ -454,6 +468,7 @@ controls:
   - type: "button"
     name: "Stop Charging"
     unique_id: "stop_charging"
+    translation_key: "stop_charge"
     address: 21211
     input_type: holding
     data_type: uint16
@@ -467,6 +482,7 @@ calculated:
   # Raw values are Unix timestamps - format for display
   - name: "Charging Start Time"
     unique_id: "charging_start_time"
+    translation_key: "charging_start_time"
     type: "sensor"
     availability: >-
       {{ states('[[mm:sensor:{PREFIX}_charging_start_time_raw]]') | is_number and
@@ -478,6 +494,7 @@ calculated:
 
   - name: "Charging End Time"
     unique_id: "charging_end_time"
+    translation_key: "charging_end_time"
     type: "sensor"
     availability: >-
       {{ states('[[mm:sensor:{PREFIX}_charging_end_time_raw]]') | is_number and
@@ -504,6 +521,7 @@ calculated:
 
   - name: "Charged Range"
     unique_id: "charged_range"
+    translation_key: "charged_range"
     type: "sensor"
     availability: >-
       {{ states('[[mm:sensor:{PREFIX}_charging_energy]]') | is_number and

@@ -138,6 +138,7 @@ sensors:
 
   - name: "Max Cell Temperature"
     unique_id: battery_max_cell_temp
+    translation_key: "battery_max_cell_temp"
     address: 1286  # 0x0506 - Max cell temperature in °C
     input_type: holding
     data_type: uint16
@@ -152,6 +153,7 @@ sensors:
 
   - name: "Min Cell Temperature"
     unique_id: battery_min_cell_temp
+    translation_key: "battery_min_cell_temp"
     address: 1287  # 0x0507 - Min cell temperature in °C
     input_type: holding
     data_type: uint16
@@ -166,6 +168,7 @@ sensors:
 
   - name: "BMU Temperature"
     unique_id: battery_bmu_temp
+    translation_key: "battery_bmu_temp"
     address: 1288  # 0x0508 - BMU temperature in °C
     input_type: holding
     data_type: uint16
@@ -180,6 +183,7 @@ sensors:
 
   - name: "Output Voltage"
     unique_id: battery_output_voltage
+    translation_key: "battery_output_voltage"
     address: 1296  # 0x0510 - Output voltage in 0.01V
     input_type: holding
     data_type: uint16
@@ -194,6 +198,7 @@ sensors:
 
   - name: "Charge Cycles"
     unique_id: battery_charge_cycles
+    translation_key: "battery_charge_cycles"
     address: 1297  # 0x0511 - Charge cycles count
     input_type: holding
     data_type: uint16
@@ -207,6 +212,7 @@ sensors:
 
   - name: "Discharge Cycles"
     unique_id: battery_discharge_cycles
+    translation_key: "battery_discharge_cycles"
     address: 1299  # 0x0513 - Discharge cycles count
     input_type: holding
     data_type: uint16
@@ -222,6 +228,7 @@ sensors:
   # Use value_processor bit operations (bitmask, bit_range)
   - name: "Module Count"
     unique_id: battery_module_count
+    translation_key: "battery_module_count"
     address: 16  # 0x0010 - Lower 4 bits contain module count (0x0F mask)
     input_type: holding
     data_type: uint16
@@ -234,6 +241,7 @@ sensors:
 
   - name: "BMS Count"
     unique_id: battery_bms_count
+    translation_key: "battery_bms_count"
     address: 16  # 0x0010 - Bits 4-7 contain BMS count
     input_type: holding
     data_type: uint16
@@ -272,6 +280,7 @@ binary_sensors:
   # Register-based: 0 = off, non-zero = on (value_processor not needed; coordinator treats != 0 as True)
   - name: "Battery Error"
     unique_id: battery_error
+    translation_key: "battery_error"
     address: 1293  # 0x050D - Error bitmask (non-zero = error)
     input_type: holding
     data_type: uint16

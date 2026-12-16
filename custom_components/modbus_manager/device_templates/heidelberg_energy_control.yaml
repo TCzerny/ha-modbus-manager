@@ -36,6 +36,7 @@ sensors:
   # Device information (Input Registers)
   - name: "Modbus Register Version"
     unique_id: "modbus_register_version"
+    translation_key: "modbus_register_version"
     address: 4
     input_type: input
     data_type: uint16
@@ -114,6 +115,7 @@ sensors:
   # PCB Temperature (int16, 0.1 °C)
   - name: "PCB Temperature"
     unique_id: "pcb_temperature"
+    translation_key: "pcb_temperature"
     address: 9
     input_type: input
     data_type: int16
@@ -170,6 +172,7 @@ sensors:
   # External lock state (0=locked, 1=unlocked)
   - name: "External Lock State"
     unique_id: "external_lock_state"
+    translation_key: "external_lock_state"
     address: 13
     input_type: input
     data_type: uint16
@@ -198,6 +201,7 @@ sensors:
   # Energy since PowerOn (reg 15-16, uint32, VAh)
   - name: "Energy since PowerOn"
     unique_id: "energy_since_poweron"
+    translation_key: "energy_since_poweron"
     address: 15
     input_type: input
     data_type: uint32
@@ -212,6 +216,7 @@ sensors:
   # Energy since Installation (reg 17-18, V1.0.7+)
   - name: "Energy since Installation"
     unique_id: "energy_since_installation"
+    translation_key: "total_energy"
     address: 17
     input_type: input
     data_type: uint32
@@ -228,6 +233,7 @@ sensors:
   # Hardware config (read-only)
   - name: "HW Max Current"
     unique_id: "hw_max_current"
+    translation_key: "evse_max_current"
     address: 100
     input_type: input
     data_type: uint16
@@ -240,6 +246,7 @@ sensors:
 
   - name: "HW Min Current"
     unique_id: "hw_min_current"
+    translation_key: "evse_min_current"
     address: 101
     input_type: input
     data_type: uint16
@@ -253,6 +260,7 @@ sensors:
   # Hardware variant, Application Software (V1.0.3, V1.0.5)
   - name: "Hardware Variant"
     unique_id: "hardware_variant"
+    translation_key: "hardware_variant"
     address: 200
     input_type: input
     data_type: uint16
@@ -275,6 +283,7 @@ sensors:
   # Holding registers - read current values (for display)
   - name: "Actual Max Current"
     unique_id: "actual_max_current"
+    translation_key: "maximum_charging_current"
     address: 261
     input_type: holding
     data_type: uint16
@@ -307,6 +316,7 @@ controls:
   - type: "number"
     name: "Max Current"
     unique_id: "max_current"
+    translation_key: "max_current"
     address: 261
     input_type: holding
     data_type: uint16
@@ -326,6 +336,7 @@ controls:
   - type: "number"
     name: "FailSafe Current"
     unique_id: "failsafe_current"
+    translation_key: "failsafe_current"
     address: 262
     input_type: holding
     data_type: uint16
@@ -345,6 +356,7 @@ controls:
   - type: "switch"
     name: "Remote Lock"
     unique_id: "remote_lock"
+    translation_key: "remote_lock"
     address: 259
     input_type: holding
     data_type: uint16
@@ -358,6 +370,7 @@ controls:
   - type: "select"
     name: "Standby Function"
     unique_id: "standby_function"
+    translation_key: "standby_function"
     address: 258
     input_type: holding
     data_type: uint16
@@ -447,6 +460,7 @@ binary_sensors:
 
   - name: "Remote Unlocked"
     unique_id: "remote_unlocked"
+    translation_key: "remote_unlocked"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_external_lock_state]]', 'unavailable') }}
@@ -459,6 +473,7 @@ binary_sensors:
   # Charging enabled when max current > 0 (evcc Enable API)
   - name: "Charging Enabled"
     unique_id: "charging_enabled"
+    translation_key: "charging_enabled"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_actual_max_current]]', 'unavailable') }}

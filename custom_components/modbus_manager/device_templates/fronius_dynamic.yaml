@@ -165,6 +165,7 @@ sensors:
 
   - name: "Grid Power L1"
     unique_id: "grid_power_l1"
+    translation_key: "grid_power_l1"
     address: 270
     input_type: "holding"
     data_type: "int32"
@@ -176,6 +177,7 @@ sensors:
 
   - name: "Grid Power L2"
     unique_id: "grid_power_l2"
+    translation_key: "grid_power_l2"
     address: 272
     input_type: "holding"
     data_type: "int32"
@@ -188,6 +190,7 @@ sensors:
 
   - name: "Grid Power L3"
     unique_id: "grid_power_l3"
+    translation_key: "grid_power_l3"
     address: 274
     input_type: "holding"
     data_type: "int32"
@@ -404,6 +407,7 @@ sensors:
   # Register addresses calculated dynamically based on SunSpec model start address
   - name: "PV DC Voltage"
     unique_id: "pv_dc_voltage"
+    translation_key: "pv_dc_voltage"
     address: 40097  # Fallback address
     sunspec_model: 103
     sunspec_offset: 25  # DC Voltage offset in Model 103
@@ -418,6 +422,7 @@ sensors:
 
   - name: "PV DC Current"
     unique_id: "pv_dc_current"
+    translation_key: "pv_dc_current"
     address: 40098  # Fallback address
     sunspec_model: 103
     sunspec_offset: 26  # DC Current offset in Model 103
@@ -433,6 +438,7 @@ sensors:
 
   - name: "PV DC Power"
     unique_id: "pv_dc_power"
+    translation_key: "pv_dc_power"
     address: 40099  # Fallback address
     sunspec_model: 103
     sunspec_offset: 27  # DC Power offset in Model 103
@@ -632,12 +638,14 @@ binary_sensors:
 
   - name: "Grid Importing"
     unique_id: "grid_importing"
+    translation_key: "grid_importing"
     template: "{PREFIX}_grid_power_total"
     device_class: "power"
     condition: "{PREFIX}_grid_power_total < 0"
 
   - name: "Grid Exporting"
     unique_id: "grid_exporting"
+    translation_key: "grid_exporting"
     template: "{PREFIX}_grid_power_total"
     device_class: "power"
     condition: "{PREFIX}_grid_power_total > 0"

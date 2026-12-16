@@ -79,6 +79,7 @@ sensors:
 
   - name: "Device Name"
     unique_id: "device_name"
+    translation_key: "device_name"
     address: 5027
     input_type: "holding"
     data_type: "string"
@@ -92,6 +93,7 @@ sensors:
   # Device status
   - name: "Power Supply Temperature"
     unique_id: "temperature_power_supply"
+    translation_key: "temperature_power_supply"
     address: 5127
     input_type: "holding"
     data_type: "uint16"
@@ -123,6 +125,7 @@ sensors:
 
   - name: "Uptime"
     unique_id: "uptime"
+    translation_key: "uptime"
     address: 5111
     input_type: "holding"
     data_type: "uint32"
@@ -154,6 +157,7 @@ sensors:
 
   - name: "Reboot Count"
     unique_id: "reboot_count"
+    translation_key: "reboot_count"
     address: 5113
     input_type: "holding"
     data_type: "uint16"
@@ -166,6 +170,7 @@ sensors:
 
   - name: "Last Reboot Reason"
     unique_id: "last_reboot_reason"
+    translation_key: "last_reboot_reason"
     address: 5114
     input_type: "holding"
     data_type: "uint16"
@@ -278,6 +283,7 @@ sensors:
 
   - name: "Power"
     unique_id: "power"
+    translation_key: "charging_power"
     address: 5014
     input_type: "holding"
     data_type: "uint16"
@@ -305,6 +311,7 @@ sensors:
 
   - name: "Session Charging Time"
     unique_id: "session_time"
+    translation_key: "charging_duration"
     address: 5019
     input_type: "holding"
     data_type: "uint32"
@@ -335,6 +342,7 @@ sensors:
 controls:
   - name: "Charging Current Setpoint"
     unique_id: "charging_current_setpoint"
+    translation_key: "charging_current_setpoint"
     address: 5016
     input_type: "holding"
     data_type: "uint16"
@@ -352,6 +360,7 @@ controls:
 
   - name: "Charging Enabled"
     unique_id: "charging_enable"
+    translation_key: "charging_enable"
     address: 5010
     input_type: "holding"
     data_type: "uint16"
@@ -365,6 +374,7 @@ controls:
 
   - name: "Charging Auto-start"
     unique_id: "charging_autostart"
+    translation_key: "charging_autostart"
     address: 5049
     input_type: "holding"
     data_type: "uint16"
@@ -378,6 +388,7 @@ controls:
 
   - name: "Control via display"
     unique_id: "display_controlled"
+    translation_key: "display_controlled"
     address: 5050
     input_type: "holding"
     data_type: "uint16"
@@ -393,6 +404,7 @@ controls:
 
   - name: "Display Backlight (Active)"
     unique_id: "backlight_active"
+    translation_key: "backlight_active"
     address: 5051
     input_type: "holding"
     data_type: "uint16"
@@ -410,6 +422,7 @@ controls:
 
   - name: "Display Backlight (Idle)"
     unique_id: "backlight_idle"
+    translation_key: "backlight_idle"
     address: 5052
     input_type: "holding"
     data_type: "uint16"
@@ -427,6 +440,7 @@ controls:
 
   - name: "Display Timeout"
     unique_id: "backlight_timeout"
+    translation_key: "backlight_timeout"
     address: 5053
     input_type: "holding"
     data_type: "uint16"
@@ -460,6 +474,7 @@ controls:
 
   - name: "Light Ring Brightness Limit"
     unique_id: "light_ring_brightness"
+    translation_key: "light_ring_brightness"
     address: 5132
     input_type: "holding"
     data_type: "uint16"
@@ -476,6 +491,7 @@ controls:
 
   - name: "Charging Current (Minimum)"
     unique_id: "charging_current_minimum"
+    translation_key: "charging_current_minimum"
     address: 5062
     input_type: "holding"
     data_type: "uint16"
@@ -494,6 +510,7 @@ controls:
 
   - name: "Power Calibration"
     unique_id: "power_calibration"
+    translation_key: "power_calibration"
     address: 5063
     input_type: "holding"
     data_type: "uint16"
@@ -510,6 +527,7 @@ controls:
 
   - name: "Restart"
     unique_id: "restart"
+    translation_key: "restart"
     address: 5064
     input_type: "holding"
     data_type: "uint16"
@@ -540,6 +558,7 @@ calculated:
 binary_sensors:
   - name: "EV Connected"
     unique_id: "connected"
+    translation_key: "vehicle_connected"
     type: "binary_sensor"
     mm_group: "EV_charging_status"
     device_class: "plug"

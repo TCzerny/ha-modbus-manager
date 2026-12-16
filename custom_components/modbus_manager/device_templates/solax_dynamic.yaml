@@ -98,6 +98,7 @@ sensors:
   # PV Data (Input Registers 0-20)
   - name: "PV Voltage 1"
     unique_id: "pv_voltage_1"
+    translation_key: "mppt1_voltage"
     address: 0
     input_type: "input"
     data_type: "uint16"
@@ -110,6 +111,7 @@ sensors:
 
   - name: "PV Current 1"
     unique_id: "pv_current_1"
+    translation_key: "mppt1_current"
     address: 1
     input_type: "input"
     data_type: "uint16"
@@ -122,6 +124,7 @@ sensors:
 
   - name: "PV Power 1"
     unique_id: "pv_power_1"
+    translation_key: "mppt1_power"
     address: 2
     input_type: "input"
     data_type: "uint16"
@@ -133,6 +136,7 @@ sensors:
 
   - name: "PV Voltage 2"
     unique_id: "pv_voltage_2"
+    translation_key: "mppt2_voltage"
     address: 3
     input_type: "input"
     data_type: "uint16"
@@ -146,6 +150,7 @@ sensors:
 
   - name: "PV Current 2"
     unique_id: "pv_current_2"
+    translation_key: "mppt2_current"
     address: 4
     input_type: "input"
     data_type: "uint16"
@@ -159,6 +164,7 @@ sensors:
 
   - name: "PV Power 2"
     unique_id: "pv_power_2"
+    translation_key: "mppt2_power"
     address: 5
     input_type: "input"
     data_type: "uint16"
@@ -185,6 +191,7 @@ sensors:
 
   - name: "Grid Current"
     unique_id: "grid_current"
+    translation_key: "grid_current"
     address: 22
     input_type: "input"
     data_type: "int16"
@@ -223,6 +230,7 @@ sensors:
   # Inverter Data (Input Registers 41-60)
   - name: "Inverter Power"
     unique_id: "inverter_power"
+    translation_key: "inverter_ac_power"
     address: 41
     input_type: "input"
     data_type: "uint16"
@@ -304,6 +312,7 @@ sensors:
   # Energy Data (Input Registers 81-100)
   - name: "PV Energy Today"
     unique_id: "pv_energy_today"
+    translation_key: "daily_pv_generation"
     address: 81
     input_type: "input"
     data_type: "uint32"
@@ -404,6 +413,7 @@ calculated:
 
   - name: "Battery Power"
     unique_id: "battery_power_calc"
+    translation_key: "battery_power"
     template: "{PREFIX}_battery_power"
     unit_of_measurement: "W"
     device_class: "power"
@@ -412,6 +422,7 @@ calculated:
 
   - name: "Inverter Power"
     unique_id: "inverter_power_calc"
+    translation_key: "inverter_ac_power"
     template: "{PREFIX}_inverter_power"
     unit_of_measurement: "W"
     device_class: "power"

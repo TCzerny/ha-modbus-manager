@@ -17,7 +17,7 @@ display_name: "SMA Sunny Tripower/Boy Series Inverter"
 description: "Dynamic template for SMA Sunny Tripower and Sunny Boy series inverters. Supports PV, grid monitoring."
 manufacturer: "SMA"
 model: "Sunny Tripower/Boy Series Dynamic"
-version: 1.0.1
+version: 1.0.2
 default_prefix: "SMA"
 default_slave_id: 1
 type: "PV_Inverter"
@@ -58,6 +58,7 @@ sensors:
   # Production Data (register 30529)
   - name: "Solar Production Total"
     unique_id: "solar_production_total"
+    translation_key: "energy_produced_total"
     address: 30529
     input_type: "input"
     data_type: "uint32"
@@ -69,9 +70,25 @@ sensors:
     byte_order: "big"
     swap: "word"
 
-  # DC Data (registers 30769-30773)
+  # Daily yield (register 30535). Same counter as 30529, for the current day.
+  - name: "Daily Yield"
+    unique_id: "daily_yield"
+    translation_key: "daily_yield"
+    address: 30535
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "Wh"
+    device_class: "energy"
+    state_class: "total_increasing"
+    byte_order: "big"
+    swap: "word"
+
+  # DC input 1 (registers 30769-30773). SMA FIX3 current, FIX2 voltage, FIX0 power.
   - name: "DC Current"
     unique_id: "dc_current"
+    translation_key: "mppt1_current"
     address: 30769
     input_type: "input"
     data_type: "uint32"
@@ -86,21 +103,22 @@ sensors:
 
   - name: "DC Voltage"
     unique_id: "dc_voltage"
+    translation_key: "mppt1_voltage"
     address: 30771
     input_type: "input"
     data_type: "uint32"
     count: 2
-    scale: 0.001
+    scale: 0.01
     unit_of_measurement: "V"
     device_class: "voltage"
     state_class: "measurement"
-    precision: 3
+    precision: 2
     byte_order: "big"
     swap: "word"
 
   - name: "DC Power"
     unique_id: "dc_power"
-    translation_key: "dc_power"
+    translation_key: "mppt1_power"
     address: 30773
     input_type: "input"
     data_type: "uint32"
@@ -112,10 +130,58 @@ sensors:
     byte_order: "big"
     swap: "word"
 
+  # DC input 2 (registers 30957-30961). Tripower has two inputs; Sunny Boy does not.
+  - name: "DC Current Input 2"
+    unique_id: "dc_current_input_2"
+    translation_key: "mppt2_current"
+    address: 30957
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.001
+    unit_of_measurement: "A"
+    device_class: "current"
+    state_class: "measurement"
+    precision: 3
+    byte_order: "big"
+    swap: "word"
+    condition: "mppt_count >= 2"
+
+  - name: "DC Voltage Input 2"
+    unique_id: "dc_voltage_input_2"
+    translation_key: "mppt2_voltage"
+    address: 30959
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "mppt_count >= 2"
+
+  - name: "DC Power Input 2"
+    unique_id: "dc_power_input_2"
+    translation_key: "mppt2_power"
+    address: 30961
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "W"
+    device_class: "power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "mppt_count >= 2"
+
   # AC Data (registers 30775-30781)
   - name: "AC Power Total"
     unique_id: "ac_power_total"
-    translation_key: "ac_power_total"
+    translation_key: "total_ac_active_power"
     address: 30775
     input_type: "input"
     data_type: "uint32"
@@ -129,6 +195,7 @@ sensors:
 
   - name: "AC Power L1"
     unique_id: "ac_power_l1"
+    translation_key: "phase_a_power"
     address: 30777
     input_type: "input"
     data_type: "uint32"
@@ -143,6 +210,7 @@ sensors:
 
   - name: "AC Power L2"
     unique_id: "ac_power_l2"
+    translation_key: "phase_b_power"
     address: 30779
     input_type: "input"
     data_type: "uint32"
@@ -157,6 +225,7 @@ sensors:
 
   - name: "AC Power L3"
     unique_id: "ac_power_l3"
+    translation_key: "phase_c_power"
     address: 30781
     input_type: "input"
     data_type: "uint32"
@@ -164,6 +233,301 @@ sensors:
     scale: 1
     unit_of_measurement: "W"
     device_class: "power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  # Inverter AC measurements (SMA Modbus TI, registers 30783-30819).
+  # Line-to-neutral voltage and line current reuse the inverter phase keys.
+  # Line-to-line voltage and per-phase reactive/apparent power have no existing key.
+  - name: "Line Voltage L1 to N"
+    unique_id: "voltage_l1_n"
+    translation_key: "phase_a_voltage"
+    address: 30783
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 1"
+
+  - name: "Line Voltage L2 to N"
+    unique_id: "voltage_l2_n"
+    translation_key: "phase_b_voltage"
+    address: 30785
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 2"
+
+  - name: "Line Voltage L3 to N"
+    unique_id: "voltage_l3_n"
+    translation_key: "phase_c_voltage"
+    address: 30787
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  - name: "Line Voltage L1 to L2"
+    unique_id: "voltage_l1_l2"
+    translation_key: "voltage_l1_l2"
+    address: 30789
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  - name: "Line Voltage L2 to L3"
+    unique_id: "voltage_l2_l3"
+    translation_key: "voltage_l2_l3"
+    address: 30791
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  - name: "Line Voltage L3 to L1"
+    unique_id: "voltage_l3_l1"
+    translation_key: "voltage_l3_l1"
+    address: 30793
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "V"
+    device_class: "voltage"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  - name: "Line Current Total"
+    unique_id: "line_current_total"
+    translation_key: "line_current_total"
+    address: 30795
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.001
+    unit_of_measurement: "A"
+    device_class: "current"
+    state_class: "measurement"
+    precision: 3
+    byte_order: "big"
+    swap: "word"
+
+  - name: "Line Current L1"
+    unique_id: "line_current_l1"
+    translation_key: "phase_a_current"
+    address: 30797
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.001
+    unit_of_measurement: "A"
+    device_class: "current"
+    state_class: "measurement"
+    precision: 3
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 1"
+
+  - name: "Line Current L2"
+    unique_id: "line_current_l2"
+    translation_key: "phase_b_current"
+    address: 30799
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.001
+    unit_of_measurement: "A"
+    device_class: "current"
+    state_class: "measurement"
+    precision: 3
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 2"
+
+  - name: "Line Current L3"
+    unique_id: "line_current_l3"
+    translation_key: "phase_c_current"
+    address: 30801
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.001
+    unit_of_measurement: "A"
+    device_class: "current"
+    state_class: "measurement"
+    precision: 3
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  - name: "Power Frequency"
+    unique_id: "power_frequency"
+    translation_key: "grid_frequency"
+    address: 30803
+    input_type: "input"
+    data_type: "uint32"
+    count: 2
+    scale: 0.01
+    unit_of_measurement: "Hz"
+    device_class: "frequency"
+    state_class: "measurement"
+    precision: 2
+    byte_order: "big"
+    swap: "word"
+
+  - name: "Reactive Power Total"
+    unique_id: "reactive_power_total"
+    translation_key: "total_ac_reactive_power"
+    address: 30805
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "var"
+    device_class: "reactive_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+
+  - name: "Reactive Power L1"
+    unique_id: "reactive_power_l1"
+    translation_key: "phase_a_reactive_power"
+    address: 30807
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "var"
+    device_class: "reactive_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 1"
+
+  - name: "Reactive Power L2"
+    unique_id: "reactive_power_l2"
+    translation_key: "phase_b_reactive_power"
+    address: 30809
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "var"
+    device_class: "reactive_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 2"
+
+  - name: "Reactive Power L3"
+    unique_id: "reactive_power_l3"
+    translation_key: "phase_c_reactive_power"
+    address: 30811
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "var"
+    device_class: "reactive_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 3"
+
+  - name: "Apparent Power Total"
+    unique_id: "apparent_power_total"
+    translation_key: "total_ac_apparent_power"
+    address: 30813
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "VA"
+    device_class: "apparent_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+
+  - name: "Apparent Power L1"
+    unique_id: "apparent_power_l1"
+    translation_key: "phase_a_apparent_power"
+    address: 30815
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "VA"
+    device_class: "apparent_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 1"
+
+  - name: "Apparent Power L2"
+    unique_id: "apparent_power_l2"
+    translation_key: "phase_b_apparent_power"
+    address: 30817
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "VA"
+    device_class: "apparent_power"
+    state_class: "measurement"
+    byte_order: "big"
+    swap: "word"
+    condition: "phases >= 2"
+
+  - name: "Apparent Power L3"
+    unique_id: "apparent_power_l3"
+    translation_key: "phase_c_apparent_power"
+    address: 30819
+    input_type: "input"
+    data_type: "int32"
+    count: 2
+    scale: 1
+    unit_of_measurement: "VA"
+    device_class: "apparent_power"
     state_class: "measurement"
     byte_order: "big"
     swap: "word"
@@ -181,6 +545,7 @@ calculated:
 
   - name: "AC Power Phase Total"
     unique_id: "ac_power_phase_total"
+    translation_key: "total_ac_active_power"
     template: "{PREFIX}_ac_power_l1 + {PREFIX}_ac_power_l2 + {PREFIX}_ac_power_l3"
     unit_of_measurement: "W"
     device_class: "power"
@@ -198,6 +563,7 @@ binary_sensors:
 
   - name: "AC Power Active"
     unique_id: "ac_power_active"
+    translation_key: "ac_power_active"
     template: "{PREFIX}_ac_power_total"
     device_class: "power"
     condition: "{PREFIX}_ac_power_total > 0"

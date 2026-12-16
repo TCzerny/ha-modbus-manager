@@ -51,6 +51,7 @@ dynamic_config:
 sensors:
   - name: "EVSE State"
     unique_id: "evse_state"
+    translation_key: "evse_state"
     address: 0
     input_type: holding
     data_type: uint16
@@ -235,6 +236,7 @@ sensors:
 
   - name: "EVSE Max Current"
     unique_id: "evse_max_current"
+    translation_key: "evse_max_current"
     address: 32
     input_type: holding
     data_type: uint16
@@ -250,6 +252,7 @@ sensors:
 
   - name: "EVSE Min Current"
     unique_id: "evse_min_current"
+    translation_key: "evse_min_current"
     address: 34
     input_type: holding
     data_type: uint16
@@ -265,6 +268,7 @@ sensors:
 
   - name: "Cable Max Current"
     unique_id: "cable_max_current"
+    translation_key: "cable_max_current"
     address: 36
     input_type: holding
     data_type: uint16
@@ -372,6 +376,7 @@ controls:
   - type: number
     name: "Modbus Current Limit"
     unique_id: "modbus_current_limit"
+    translation_key: "modbus_current_limit"
     address: 91
     input_type: holding
     write_function_code: 16
@@ -391,6 +396,7 @@ controls:
   - type: number
     name: "Fallback Current"
     unique_id: "fallback_current"
+    translation_key: "fallback_current"
     address: 87
     input_type: holding
     write_function_code: 16
@@ -410,6 +416,7 @@ controls:
   - type: number
     name: "Comm Timeout"
     unique_id: "comm_timeout"
+    translation_key: "comm_timeout"
     address: 89
     input_type: holding
     write_function_code: 16
@@ -428,6 +435,7 @@ controls:
   - type: "switch"
     name: "Plug & charge"
     unique_id: "plug_n_charge"
+    translation_key: "plug_n_charge"
     address: 93
     input_type: "holding"
     write_function_code: 16
@@ -441,6 +449,7 @@ controls:
   - type: "button"
     name: "Start charging"
     unique_id: "start_charge"
+    translation_key: "start_charge"
     address: 95
     input_type: "holding"
     write_function_code: 16
@@ -452,6 +461,7 @@ controls:
   - type: "button"
     name: "Stop charging"
     unique_id: "stop_charge"
+    translation_key: "stop_charge"
     address: 95
     input_type: "holding"
     write_function_code: 16
@@ -463,6 +473,7 @@ controls:
   - type: number
     name: "Number of Phases"
     unique_id: "number_of_phases"
+    translation_key: "number_of_phases"
     address: 200
     input_type: holding
     write_function_code: 16

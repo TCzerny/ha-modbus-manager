@@ -89,6 +89,7 @@ sensors:
   # Protocol No. (8001-8002): UTF8 string, example "AW0"
   - name: Protocol Number
     unique_id: protocol_number
+    translation_key: "protocol_number"
     address: 8000 # reg 8001-8002
     input_type: input
     data_type: string
@@ -112,6 +113,7 @@ sensors:
   # Communication devices connected only via RS485/WIFI/ETH, excluding devices connected through DO;
   - name: Total Devices Connected
     unique_id: total_devices_connected
+    translation_key: "total_devices_connected"
     address: 8004 # reg 8005
     input_type: input
     data_type: uint16
@@ -122,6 +124,7 @@ sensors:
 
   - name: Devices in Fault
     unique_id: devices_in_fault
+    translation_key: "devices_in_fault"
     address: 8005 # reg 8006
     input_type: input
     data_type: uint16
@@ -148,6 +151,7 @@ sensors:
 
   - name: Total Battery Rated Capacity
     unique_id: total_battery_rated_capacity
+    translation_key: "total_battery_rated_capacity"
     address: 8146 # reg 8147
     input_type: input
     data_type: uint32
@@ -164,6 +168,7 @@ sensors:
   # Battery Limits
   - name: Battery Charge/Discharge Limit
     unique_id: battery_charge_discharge_limit
+    translation_key: "battery_charge_discharge_limit"
     address: 8148 # reg 8149
     input_type: input
     data_type: uint32
@@ -194,6 +199,7 @@ sensors:
 
   - name: Battery Min Charge Power
     unique_id: battery_min_charge_power
+    translation_key: "battery_min_charge_power"
     address: 8151 # reg 8152
     input_type: input
     data_type: uint16
@@ -223,6 +229,7 @@ sensors:
 
   - name: Battery Min Discharge Power
     unique_id: battery_min_discharge_power
+    translation_key: "battery_min_discharge_power"
     address: 8153 # reg 8154
     input_type: input
     data_type: uint16
@@ -367,6 +374,7 @@ sensors:
   # Charger Status
   - name: Charger Status Raw
     unique_id: charger_status_raw
+    translation_key: "charger_status_raw"
     address: 8551 # reg 8552
     input_type: input
     data_type: uint16
@@ -399,6 +407,7 @@ sensors:
 
   - name: Charger Phase A Active Power
     unique_id: charger_phase_a_active_power
+    translation_key: "charging_power_l1"
     address: 8595 # reg 8596-8597
     input_type: input
     data_type: int32
@@ -413,6 +422,7 @@ sensors:
 
   - name: Charger Phase B Active Power
     unique_id: charger_phase_b_active_power
+    translation_key: "charging_power_l2"
     address: 8597 # reg 8598-8599
     input_type: input
     data_type: int32
@@ -427,6 +437,7 @@ sensors:
 
   - name: Charger Phase C Active Power
     unique_id: charger_phase_c_active_power
+    translation_key: "charging_power_l3"
     address: 8599 # reg 8600-8601
     input_type: input
     data_type: int32
@@ -566,6 +577,7 @@ sensors:
   # Note 2：This data is obtained through the PROD.CT sampling port of iHM;
   - name: Phase A Voltage Ch2
     unique_id: phase_a_voltage_ch2
+    translation_key: "phase_a_voltage_ch2"
     address: 8564 # reg 8565
     input_type: input
     data_type: uint16
@@ -581,6 +593,7 @@ sensors:
 
   - name: Phase B Voltage Ch2
     unique_id: phase_b_voltage_ch2
+    translation_key: "phase_b_voltage_ch2"
     address: 8565 # reg 8566
     input_type: input
     data_type: uint16
@@ -596,6 +609,7 @@ sensors:
 
   - name: Phase C Voltage Ch2
     unique_id: phase_c_voltage_ch2
+    translation_key: "phase_c_voltage_ch2"
     address: 8566 # reg 8567
     input_type: input
     data_type: uint16
@@ -611,6 +625,7 @@ sensors:
 
   - name: Grid Frequency Ch2
     unique_id: grid_frequency_ch2
+    translation_key: "grid_frequency_ch2"
     address: 8567 # reg 8568
     input_type: input
     data_type: uint16
@@ -628,6 +643,7 @@ sensors:
   # Note 2：This data is obtained through the PROD.CT sampling port of iHM;
   - name: Phase A Active Power Ch2
     unique_id: phase_a_active_power_ch2
+    translation_key: "phase_a_active_power_ch2"
     address: 8568 # reg 8569
     input_type: input
     data_type: int32
@@ -643,6 +659,7 @@ sensors:
 
   - name: Phase B Active Power Ch2
     unique_id: phase_b_active_power_ch2
+    translation_key: "phase_b_active_power_ch2"
     address: 8570 # reg 8571
     input_type: input
     data_type: int32
@@ -658,6 +675,7 @@ sensors:
 
   - name: Phase C Active Power Ch2
     unique_id: phase_c_active_power_ch2
+    translation_key: "phase_c_active_power_ch2"
     address: 8572 # reg 8573
     input_type: input
     data_type: int32
@@ -692,6 +710,7 @@ controls:
   - type: "select"
     name: "Charging/Discharging Command"
     unique_id: "charging_discharging_command"
+    translation_key: "battery_forced_charge_discharge_cmd"
     address: 8024 # reg 8025
     input_type: "holding"
     data_type: "uint16"
@@ -706,6 +725,7 @@ controls:
   - type: "number"
     name: "Charging/Discharging Power"
     unique_id: "charging_discharging_power"
+    translation_key: "battery_forced_charge_discharge_power"
     address: 8025 # reg 8026
     input_type: "holding"
     data_type: "uint32"
@@ -726,6 +746,7 @@ controls:
   - type: "select"
     name: "Feed-in Power Limitation"
     unique_id: "feed_in_power_limitation"
+    translation_key: "export_power_limit_mode"
     address: 8027 # reg 8028
     input_type: "holding"
     data_type: "uint16"
@@ -739,6 +760,7 @@ controls:
   - type: "number"
     name: "Feed-in Power Limit Value"
     unique_id: "feed_in_power_limit_value"
+    translation_key: "export_power_limit"
     address: 8028 # reg 8029
     input_type: "holding"
     data_type: "uint32"
@@ -765,6 +787,7 @@ controls:
   - type: "number"
     name: "Feed-in Power Limit Ratio"
     unique_id: "feed_in_power_limit_ratio"
+    translation_key: "export_power_limit_ratio"
     address: 8030 # reg 8031
     input_type: "holding"
     data_type: "int16"
@@ -799,6 +822,7 @@ controls:
   - type: "select"
     name: "Power-on/off"
     unique_id: "power_on_off"
+    translation_key: "power_on_off"
     address: 8046 # reg 8047
     input_type: "holding"
     data_type: "uint16"
@@ -811,6 +835,7 @@ controls:
   - type: "select"
     name: "Charger Charging Modes"
     unique_id: "charger_charging_modes"
+    translation_key: "charger_charging_modes"
     address: 8047 # reg 8048
     input_type: "holding"
     data_type: "uint16"
@@ -826,6 +851,7 @@ controls:
   - type: "select"
     name: "Charger Charging Modes"
     unique_id: "charger_charging_modes_au"
+    translation_key: "charger_charging_modes"
     address: 8047 # reg 8048
     input_type: "holding"
     data_type: "uint16"
@@ -858,6 +884,7 @@ controls:
   - type: "select"
     name: "Charger Grid Power Draw"
     unique_id: "charger_grid_power_draw"
+    translation_key: "charger_grid_power_draw"
     address: 8049 # reg 8050
     input_type: "holding"
     data_type: "uint16"
@@ -875,6 +902,7 @@ controls:
   - type: "switch"
     name: "Active Power Limitation"
     unique_id: "active_power_limitation"
+    translation_key: "active_power_limitation"
     address: 8050 # reg 8051
     input_type: "holding"
     data_type: "uint16"
@@ -1052,6 +1080,7 @@ calculated:
   # Phase Power Calculations (Channel 2)
   - name: "Total Phase Power Ch2"
     unique_id: "total_phase_power_ch2"
+    translation_key: "total_phase_power_ch2"
     type: "sensor"
     condition: "channel_2_enabled == true"
     protocol_min_version: "1.0.1"
@@ -1076,6 +1105,7 @@ calculated:
   # EV charger phase power sum (3-phase; compare with charger_active_power, #86)
   - name: "Charger Total Phase Power"
     unique_id: "charger_total_phase_power"
+    translation_key: "charger_total_phase_power"
     type: "sensor"
     condition: "charger_enabled == true and charger_phases == 3"
     availability: >-

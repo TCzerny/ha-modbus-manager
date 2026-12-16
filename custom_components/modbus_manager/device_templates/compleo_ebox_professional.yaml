@@ -41,6 +41,7 @@ sensors:
   # Device identification
   - name: "ID"
     unique_id: "id"
+    translation_key: "station_identifier"
     address: 0
     input_type: "input"
     data_type: "string"
@@ -62,6 +63,7 @@ sensors:
 
   - name: "Active Protocol"
     unique_id: "active_protocol"
+    translation_key: "active_protocol"
     address: 50
     input_type: "input"
     data_type: "string"
@@ -83,6 +85,7 @@ sensors:
 
   - name: "Platform Type"
     unique_id: "platform_type"
+    translation_key: "platform_type"
     address: 125
     input_type: "input"
     data_type: "string"
@@ -104,6 +107,7 @@ sensors:
 
   - name: "Modbus Table Version"
     unique_id: "modbus_table_version"
+    translation_key: "modbus_table_version"
     address: 175
     input_type: "input"
     data_type: "uint16"
@@ -124,6 +128,7 @@ sensors:
 
   - name: "Number Of Sockets"
     unique_id: "number_of_sockets"
+    translation_key: "number_of_sockets"
     address: 225
     input_type: "input"
     data_type: "uint16"
@@ -134,6 +139,7 @@ sensors:
 
   - name: "Ocpp State"
     unique_id: "ocpp_state"
+    translation_key: "ocpp_state"
     address: 250
     input_type: "input"
     data_type: "uint16"
@@ -227,6 +233,7 @@ sensors:
   # Energy meter reading (firmware >= 2.0.35)
   - name: "Energy Meter Reading"
     unique_id: "energy_meter_reading"
+    translation_key: "energy_meter_reading"
     address: 307
     input_type: "input"
     data_type: "float32"
@@ -243,6 +250,7 @@ sensors:
   # The maximum allowed electrical current of the node respectively the electrical fuse protection of the node for phase 1,2,3
   - name: "Actual Max Current Phase 1"
     unique_id: "actual_max_current_phase_1"
+    translation_key: "actual_max_current_phase_1"
     address: 1000
     input_type: "input"
     data_type: "float32"
@@ -255,6 +263,7 @@ sensors:
 
   - name: "Actual Max Current Phase 2"
     unique_id: "actual_max_current_phase_2"
+    translation_key: "actual_max_current_phase_2"
     address: 1002
     input_type: "input"
     data_type: "float32"
@@ -267,6 +276,7 @@ sensors:
 
   - name: "Actual Max Current Phase 3"
     unique_id: "actual_max_current_phase_3"
+    translation_key: "actual_max_current_phase_3"
     address: 1004
     input_type: "input"
     data_type: "float32"
@@ -321,6 +331,7 @@ sensors:
   # Max current settings (holding registers)
   - name: "Max Current Phase 1"
     unique_id: "max_current_phase_1"
+    translation_key: "max_current_phase_1"
     address: 1012
     input_type: "holding"
     data_type: "float32"
@@ -333,6 +344,7 @@ sensors:
 
   - name: "Max Current Phase 2"
     unique_id: "max_current_phase_2"
+    translation_key: "max_current_phase_2"
     address: 1014
     input_type: "holding"
     data_type: "float32"
@@ -345,6 +357,7 @@ sensors:
 
   - name: "Max Current Phase 3"
     unique_id: "max_current_phase_3"
+    translation_key: "max_current_phase_3"
     address: 1016
     input_type: "holding"
     data_type: "float32"
@@ -359,6 +372,7 @@ sensors:
   # Fallback value for electrical current in case of loss of the TCP connection for phase 1,2,3
   - name: "Fallback Max Current Phase 1"
     unique_id: "fallback_max_current_phase_1"
+    translation_key: "fallback_max_current_phase_1"
     address: 1018
     input_type: "holding"
     data_type: "float32"
@@ -371,6 +385,7 @@ sensors:
 
   - name: "Fallback Max Current Phase 2"
     unique_id: "fallback_max_current_phase_2"
+    translation_key: "fallback_max_current_phase_2"
     address: 1020
     input_type: "holding"
     data_type: "float32"
@@ -383,6 +398,7 @@ sensors:
 
   - name: "Fallback Max Current Phase 3"
     unique_id: "fallback_max_current_phase_3"
+    translation_key: "fallback_max_current_phase_3"
     address: 1022
     input_type: "holding"
     data_type: "float32"
@@ -396,6 +412,7 @@ sensors:
   # # Fallback timer
   - name: "Remaining Time Before Fallback"
     unique_id: "remaining_time_before_fallback"
+    translation_key: "remaining_time_before_fallback"
     address: 1024
     input_type: "holding"
     data_type: "uint16"
@@ -410,6 +427,7 @@ sensors:
 
   - name: "Station Phase Setup L1"
     unique_id: "station_phase_setup_l1"
+    translation_key: "station_phase_setup_l1"
     address: 1025
     input_type: "holding"
     data_type: "uint16"
@@ -420,6 +438,7 @@ sensors:
 
   - name: "Station Phase Setup L2"
     unique_id: "station_phase_setup_l2"
+    translation_key: "station_phase_setup_l2"
     address: 1026
     input_type: "holding"
     data_type: "uint16"
@@ -430,6 +449,7 @@ sensors:
 
   - name: "Station Phase Setup L3"
     unique_id: "station_phase_setup_l3"
+    translation_key: "station_phase_setup_l3"
     address: 1027
     input_type: "holding"
     data_type: "uint16"
@@ -440,6 +460,7 @@ sensors:
 
   - name: "Availability"
     unique_id: "availability"
+    translation_key: "availability"
     address: 1028
     input_type: "holding"
     data_type: "uint16"
@@ -457,6 +478,7 @@ controls:
   # The maximum allowed electrical current of the node calculated and distributed by load management system for phase 1,2,3
   - name: "Max Current Phase 1"
     unique_id: "max_current_phase_1"
+    translation_key: "max_current_phase_1"
     address: 1012
     input_type: "holding"
     data_type: "float32"
@@ -477,6 +499,7 @@ controls:
   # with the other phases
   - name: "Max Current Phase 2"
     unique_id: "max_current_phase_2"
+    translation_key: "max_current_phase_2"
     address: 1014
     input_type: "holding"
     data_type: "float32"
@@ -495,6 +518,7 @@ controls:
 
   - name: "Max Current Phase 3"
     unique_id: "max_current_phase_3"
+    translation_key: "max_current_phase_3"
     address: 1016
     input_type: "holding"
     data_type: "float32"
@@ -646,6 +670,7 @@ calculated:
 
   - name: "Charging Efficiency"
     unique_id: "charging_efficiency"
+    translation_key: "charging_efficiency"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_charging_power]]', 'unavailable') and
@@ -684,6 +709,7 @@ calculated:
 
   - name: "Voltage Imbalance"
     unique_id: "voltage_imbalance"
+    translation_key: "voltage_imbalance"
     type: "sensor"
     firmware_min_version: "2.0.35"
     availability: >-
@@ -734,6 +760,7 @@ binary_sensors:
 
   - name: "Cable Connected"
     unique_id: "cable_connected"
+    translation_key: "cable_connected"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_cable_status]]', 'unavailable') }}

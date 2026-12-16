@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🔄 Changed
 
-- **Translation keys**: Reworked translation keys. Please test and report any name that is now wrong.
+- **Translations**: Worked on entity translations.
 
 ### 📚 Documentation
 
