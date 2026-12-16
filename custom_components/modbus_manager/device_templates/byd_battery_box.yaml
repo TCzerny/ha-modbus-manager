@@ -48,6 +48,7 @@ sensors:
   # Battery Status Registers (0x0500-0x0513) - Main battery data
   - name: "State of Charge"
     unique_id: battery_soc
+    translation_key: "battery_level"
     address: 1280  # 0x0500 - SOC in %
     input_type: holding
     data_type: uint16
@@ -62,6 +63,7 @@ sensors:
 
   - name: "Max Cell Voltage"
     unique_id: battery_max_cell_voltage
+    translation_key: "battery_cell_voltage_max"
     address: 1281  # 0x0501 - Max cell voltage in 0.01V
     input_type: holding
     data_type: uint16
@@ -76,6 +78,7 @@ sensors:
 
   - name: "Min Cell Voltage"
     unique_id: battery_min_cell_voltage
+    translation_key: "battery_cell_voltage_min"
     address: 1282  # 0x0502 - Min cell voltage in 0.01V
     input_type: holding
     data_type: uint16
@@ -90,6 +93,7 @@ sensors:
 
   - name: "State of Health"
     unique_id: battery_soh
+    translation_key: "battery_state_of_health"
     address: 1283  # 0x0503 - SOH in %
     input_type: holding
     data_type: uint16
@@ -104,6 +108,7 @@ sensors:
 
   - name: "Battery Current"
     unique_id: battery_current
+    translation_key: "battery_current"
     address: 1284  # 0x0504 - Current in 0.1A (signed)
     input_type: holding
     data_type: int16
@@ -118,6 +123,7 @@ sensors:
 
   - name: "Battery Voltage"
     unique_id: battery_voltage
+    translation_key: "battery_voltage"
     address: 1285  # 0x0505 - Battery voltage in 0.01V
     input_type: holding
     data_type: uint16
@@ -242,6 +248,7 @@ sensors:
 calculated:
   - name: "Battery Power"
     unique_id: battery_power
+    translation_key: "battery_power"
     unit_of_measurement: "W"
     device_class: "power"
     state_class: measurement
@@ -252,6 +259,7 @@ calculated:
 
   - name: "Battery Energy Capacity"
     unique_id: battery_energy_capacity
+    translation_key: "battery_energy_capacity"
     unit_of_measurement: "kWh"
     device_class: "energy"
     state_class: measurement

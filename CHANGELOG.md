@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`increasing_time` calculated sensors ([#154](https://github.com/TCzerny/ha-modbus-manager/issues/154))**: The clock is the source register's own decode time, in whatever scan group that register uses. A repeated kWh value moves the clock and adds nothing, so a night of `0.0` is not added on the first morning rise. `unique_id` unchanged. Reload the device or hub to refresh `pv_generation_hours_today`.
 
+### 🔄 Changed
+
+- **Translation keys**: Reworked translation keys. Please test and report any name that is now wrong.
+
 ### 📚 Documentation
 
 - **AEFA EVSE**: Listed as supported after field checks on Greenlight EVB07, EVE03, and GS22ECO (Honors hardware, Hungary). The GS22ECO answers slowly, so timeout and message wait need to be about twice the usual values ([discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)). Other faceplates on the same map are not validated.

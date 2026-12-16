@@ -72,6 +72,7 @@ sensors:
 
   - name: "Cable State"
     unique_id: "cable_state"
+    translation_key: "cable_state"
     address: 2
     input_type: holding
     data_type: uint16
@@ -84,6 +85,7 @@ sensors:
 
   - name: "Error Code"
     unique_id: "error_code"
+    translation_key: "error_code"
     address: 4
     input_type: holding
     data_type: uint16
@@ -111,6 +113,7 @@ sensors:
 
   - name: "Charge Current L1"
     unique_id: "charge_current_l1"
+    translation_key: "charging_current_l1"
     address: 6
     input_type: holding
     data_type: uint16
@@ -125,6 +128,7 @@ sensors:
 
   - name: "Charge Current L2"
     unique_id: "charge_current_l2"
+    translation_key: "charging_current_l2"
     address: 8
     input_type: holding
     data_type: uint16
@@ -140,6 +144,7 @@ sensors:
 
   - name: "Charge Current L3"
     unique_id: "charge_current_l3"
+    translation_key: "charging_current_l3"
     address: 10
     input_type: holding
     data_type: uint16
@@ -155,6 +160,7 @@ sensors:
 
   - name: "Active Power"
     unique_id: "active_power"
+    translation_key: "active_power"
     address: 12
     input_type: holding
     data_type: uint32
@@ -167,6 +173,7 @@ sensors:
 
   - name: "Active Power L1"
     unique_id: "active_power_l1"
+    translation_key: "charging_power_l1"
     address: 16
     input_type: holding
     data_type: uint32
@@ -181,6 +188,7 @@ sensors:
 
   - name: "Active Power L2"
     unique_id: "active_power_l2"
+    translation_key: "charging_power_l2"
     address: 20
     input_type: holding
     data_type: uint32
@@ -196,6 +204,7 @@ sensors:
 
   - name: "Active Power L3"
     unique_id: "active_power_l3"
+    translation_key: "charging_power_l3"
     address: 24
     input_type: holding
     data_type: uint32
@@ -211,6 +220,7 @@ sensors:
 
   - name: "Total Energy"
     unique_id: "total_energy"
+    translation_key: "total_energy"
     address: 28
     input_type: holding
     data_type: uint32
@@ -270,6 +280,7 @@ sensors:
 
   - name: "Serial number"
     unique_id: "serial_number"
+    translation_key: "serial_number"
     address: 38
     input_type: holding
     data_type: string
@@ -283,6 +294,7 @@ sensors:
 
   - name: "Charging Energy"
     unique_id: "charging_energy"
+    translation_key: "charging_energy"
     address: 72
     input_type: holding
     data_type: uint16
@@ -297,6 +309,7 @@ sensors:
 
   - name: "Charging Duration"
     unique_id: "charging_duration"
+    translation_key: "charging_duration"
     address: 78
     input_type: holding
     data_type: uint32
@@ -310,7 +323,7 @@ sensors:
 
   - name: "Voltage L1"
     unique_id: "voltage_l1"
-    translation_key: "voltage_l1"
+    translation_key: "charging_voltage_l1"
     address: 109
     input_type: holding
     data_type: uint16
@@ -325,7 +338,7 @@ sensors:
 
   - name: "Voltage L2"
     unique_id: "voltage_l2"
-    translation_key: "voltage_l2"
+    translation_key: "charging_voltage_l2"
     address: 111
     input_type: holding
     data_type: uint16
@@ -341,7 +354,7 @@ sensors:
 
   - name: "Voltage L3"
     unique_id: "voltage_l3"
-    translation_key: "voltage_l3"
+    translation_key: "charging_voltage_l3"
     address: 113
     input_type: holding
     data_type: uint16
@@ -466,6 +479,7 @@ controls:
 binary_sensors:
   - name: "Vehicle Connected"
     unique_id: "vehicle_connected"
+    translation_key: "vehicle_connected"
     type: binary_sensor
     mm_group: "EV_charging_status"
     device_class: plug
@@ -479,6 +493,7 @@ binary_sensors:
 
   - name: "Charging Active"
     unique_id: "charging_active"
+    translation_key: "charging_active"
     type: binary_sensor
     mm_group: "EV_charging_status"
     device_class: power
@@ -491,6 +506,7 @@ binary_sensors:
 
   - name: "Fault"
     unique_id: "fault_active"
+    translation_key: "fault_active"
     type: binary_sensor
     mm_group: "EV_charging_status"
     device_class: problem

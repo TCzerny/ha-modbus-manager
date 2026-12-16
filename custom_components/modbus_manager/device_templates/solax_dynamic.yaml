@@ -172,6 +172,7 @@ sensors:
   # Grid Data (Input Registers 21-40)
   - name: "Grid Voltage"
     unique_id: "grid_voltage"
+    translation_key: "grid_voltage"
     address: 21
     input_type: "input"
     data_type: "uint16"
@@ -196,6 +197,7 @@ sensors:
 
   - name: "Grid Power"
     unique_id: "grid_power"
+    translation_key: "grid_power"
     address: 23
     input_type: "input"
     data_type: "int16"
@@ -246,6 +248,7 @@ sensors:
   # Battery Data (Input Registers 61-80) - for HYBRID models
   - name: "Battery Voltage"
     unique_id: "battery_voltage"
+    translation_key: "battery_voltage"
     address: 61
     input_type: "input"
     data_type: "uint16"
@@ -259,6 +262,7 @@ sensors:
 
   - name: "Battery Current"
     unique_id: "battery_current"
+    translation_key: "battery_current"
     address: 62
     input_type: "input"
     data_type: "int16"
@@ -272,6 +276,7 @@ sensors:
 
   - name: "Battery Power"
     unique_id: "battery_power"
+    translation_key: "battery_power"
     address: 63
     input_type: "input"
     data_type: "int16"
@@ -284,6 +289,7 @@ sensors:
 
   - name: "Battery SOC"
     unique_id: "battery_soc"
+    translation_key: "battery_level"
     address: 64
     input_type: "input"
     data_type: "uint16"
@@ -310,6 +316,7 @@ sensors:
 
   - name: "PV Energy Total"
     unique_id: "pv_energy_total"
+    translation_key: "pv_energy_total"
     address: 83
     input_type: "input"
     data_type: "uint32"
@@ -325,6 +332,7 @@ controls:
   - type: "number"
     name: "Export Power Limit"
     unique_id: "export_power_limit"
+    translation_key: "export_power_limit"
     address: 0
     input_type: "holding"
     data_type: "uint16"
@@ -339,6 +347,7 @@ controls:
   - type: "number"
     name: "Battery Charge Power Limit"
     unique_id: "battery_charge_power_limit"
+    translation_key: "battery_charge_limit_control"
     address: 1
     input_type: "holding"
     data_type: "uint16"
@@ -354,6 +363,7 @@ controls:
   - type: "number"
     name: "Battery Discharge Power Limit"
     unique_id: "battery_discharge_power_limit"
+    translation_key: "battery_discharge_limit_control"
     address: 2
     input_type: "holding"
     data_type: "uint16"
@@ -369,6 +379,7 @@ controls:
   - type: "number"
     name: "Battery SOC Min"
     unique_id: "battery_soc_min"
+    translation_key: "min_soc"
     address: 3
     input_type: "holding"
     data_type: "uint16"
@@ -385,6 +396,7 @@ controls:
 calculated:
   - name: "PV Power Total"
     unique_id: "pv_power_total"
+    translation_key: "pv_power_total"
     template: "{PREFIX}_pv_power_1 + {PREFIX}_pv_power_2"
     unit_of_measurement: "W"
     device_class: "power"
@@ -416,6 +428,7 @@ binary_sensors:
 
   - name: "Battery Charging"
     unique_id: "battery_charging"
+    translation_key: "battery_charging"
     template: "{PREFIX}_battery_power"
     device_class: "battery_charging"
     condition: "{PREFIX}_battery_power > 0"
@@ -423,6 +436,7 @@ binary_sensors:
 
   - name: "Battery Discharging"
     unique_id: "battery_discharging"
+    translation_key: "battery_discharging"
     template: "{PREFIX}_battery_power"
     device_class: "battery_charging"
     condition: "{PREFIX}_battery_power < 0"

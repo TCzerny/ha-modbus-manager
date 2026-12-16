@@ -1314,69 +1314,25 @@
     },
     "entity": {
         "sensor": {
-            "keba_charging_state_raw": {
-                "name": "Charging state (raw)"
-            },
-            "keba_cable_state_raw": {
-                "name": "Cable state (raw)"
-            },
-            "keba_error_code": {
+            "error_code": {
                 "name": "Error code"
             },
-            "keba_serial_number": {
+            "serial_number": {
                 "name": "Serial number"
             },
-            "keba_product_type_and_features": {
-                "name": "Product type and features"
-            },
-            "keba_firmware_version_raw": {
+            "firmware_version_raw": {
                 "name": "Firmware version (raw)"
             },
-            "keba_active_power": {
+            "active_power": {
                 "name": "Active power"
             },
-            "keba_total_energy": {
+            "total_energy": {
                 "name": "Total energy"
             },
-            "keba_session_energy": {
+            "session_energy": {
                 "name": "Session energy"
             },
-            "keba_maximum_charging_current": {
-                "name": "Maximum charging current"
-            },
-            "keba_supported_charging_current": {
-                "name": "Supported charging current"
-            },
-            "keba_rfid_card_raw": {
-                "name": "RFID card (raw)"
-            },
-            "keba_rfid_uid_prefix": {
-                "name": "RFID UID prefix"
-            },
-            "keba_failsafe_current_setting": {
-                "name": "Failsafe current setting"
-            },
-            "keba_failsafe_timeout_setting": {
-                "name": "Failsafe timeout setting"
-            },
-            "keba_hardware_revision_device": {
-                "name": "Device hardware revision"
-            },
-            "keba_hardware_revision_ms10": {
-                "name": "KC-MS10 hardware revision"
-            },
-            "keba_charging_state": {
-                "name": "Charging state",
-                "state": {
-                    "starting": "Starting up",
-                    "not_ready": "Not ready",
-                    "ready": "Ready",
-                    "charging": "Charging",
-                    "error": "Error",
-                    "suspended": "Suspended"
-                }
-            },
-            "keba_cable_state": {
+            "cable_state": {
                 "name": "Cable state",
                 "state": {
                     "disconnected": "Disconnected",
@@ -1385,29 +1341,6 @@
                     "vehicle_connected_unlocked": "Connected to vehicle, unlocked",
                     "vehicle_connected_locked": "Connected to vehicle and locked",
                     "vehicle_connected": "Connected to vehicle"
-                }
-            },
-            "keba_fast_charging_status": {
-                "name": "Fast charging status",
-                "state": {
-                    "inactive": "Inactive",
-                    "active_no_modbus_current": "Active (Modbus current control unavailable)"
-                }
-            },
-            "keba_phase_switching_source": {
-                "name": "Phase switching source",
-                "state": {
-                    "unavailable": "No phase switching source",
-                    "ocpp": "OCPP",
-                    "rest_api": "REST API",
-                    "modbus_tcp": "Modbus TCP"
-                }
-            },
-            "keba_phase_switching_state": {
-                "name": "Phase switching state",
-                "state": {
-                    "single_phase": "Single-phase charging",
-                    "three_phase": "Three-phase charging available"
                 }
             },
             "combined_pair_type": {
@@ -1585,707 +1518,29 @@
             "pichler_lg_es2020_current_ventilation_level": {
                 "name": "Current Ventilation Level"
             },
-            "inepro_pro380_l1_active_power": {
-                "name": "L1 Active Power"
-            },
-            "inepro_pro380_l2_active_power": {
-                "name": "L2 Active Power"
-            },
-            "inepro_pro380_l3_active_power": {
-                "name": "L3 Active Power"
-            },
-            "inepro_pro380_total_power_factor": {
-                "name": "Total Power Factor"
-            },
-            "inepro_pro380_l1_power_factor": {
-                "name": "L1 Power Factor"
-            },
-            "inepro_pro380_l2_power_factor": {
-                "name": "L2 Power Factor"
-            },
-            "inepro_pro380_l3_power_factor": {
-                "name": "L3 Power Factor"
-            },
-            "inepro_pro380_imported_energy": {
-                "name": "Imported Energy"
-            },
-            "inepro_pro380_exported_energy": {
-                "name": "Exported Energy"
-            },
-            "shx_master_slave_mode": {
-                "name": "Master Slave Mode"
-            },
-            "shx_master_slave_role": {
-                "name": "Master Slave Role"
-            },
-            "shx_slave_count": {
-                "name": "Slave Count"
-            },
-            "shx_nominal_output_power": {
-                "name": "Nominal output power"
-            },
-            "shx_inverter_firmware_info": {
-                "name": "Inverter Firmware Info"
-            },
-            "shx_communication_module_firmware_info": {
-                "name": "Communication Module Firmware Info"
-            },
-            "shx_battery_firmware_info": {
-                "name": "Battery Firmware Info"
-            },
-            "shx_daily_pv_gen_battery_discharge": {
-                "name": "Daily PV generation & battery discharge"
-            },
-            "shx_total_pv_gen_battery_discharge": {
-                "name": "Total PV generation & battery discharge"
-            },
-            "shx_meter_phase_a_active_power_raw": {
+            "meter_phase_a_active_power_raw": {
                 "name": "Meter phase A active power raw"
             },
-            "shx_meter_phase_b_active_power_raw": {
+            "meter_phase_b_active_power_raw": {
                 "name": "Meter phase B active power raw"
             },
-            "shx_meter_phase_c_active_power_raw": {
+            "meter_phase_c_active_power_raw": {
                 "name": "Meter phase C active power raw"
             },
-            "shx_meter_channel_2_total_active_power_raw": {
-                "name": "Meter Channel 2 Total Active Power raw"
-            },
-            "shx_meter_channel_2_phase_a_active_power_raw": {
-                "name": "Meter Channel 2 Phase A Active Power raw"
-            },
-            "shx_meter_channel_2_phase_b_active_power_raw": {
-                "name": "Meter Channel 2 Phase B Active Power raw"
-            },
-            "shx_meter_channel_2_phase_c_active_power_raw": {
-                "name": "Meter Channel 2 Phase C Active Power raw"
-            },
-            "shx_bdc_rated_power": {
-                "name": "BDC rated power"
-            },
-            "shx_bms_max_charging_current": {
-                "name": "BMS max. charging current"
-            },
-            "shx_bms_max_discharging_current": {
-                "name": "BMS max. discharging current"
-            },
-            "shx_battery_capacity": {
-                "name": "Battery capacity"
-            },
-            "shx_min_export_power_limit_value": {
-                "name": "Min Export Power Limit Value"
-            },
-            "shx_max_export_power_limit_value": {
-                "name": "Max Export Power Limit Value"
-            },
-            "shx_backup_phase_a_power": {
-                "name": "Backup phase A power"
-            },
-            "shx_backup_phase_b_power": {
-                "name": "Backup phase B power"
-            },
-            "shx_backup_phase_c_power": {
-                "name": "Backup phase C power"
-            },
-            "shx_total_backup_power": {
-                "name": "Total backup power"
-            },
-            "shx_backup_phase_a_current": {
-                "name": "Backup phase A current"
-            },
-            "shx_backup_phase_b_current": {
-                "name": "Backup phase B current"
-            },
-            "shx_backup_phase_c_current": {
-                "name": "Backup phase C current"
-            },
-            "shx_backup_phase_a_voltage": {
-                "name": "Backup phase A voltage"
-            },
-            "shx_backup_phase_b_voltage": {
-                "name": "Backup phase B voltage"
-            },
-            "shx_backup_phase_c_voltage": {
-                "name": "Backup phase C voltage"
-            },
-            "shx_backup_frequency": {
-                "name": "Backup frequency"
-            },
-            "shx_meter_phase_a_voltage": {
-                "name": "Meter phase A voltage"
-            },
-            "shx_meter_phase_b_voltage": {
-                "name": "Meter phase B voltage"
-            },
-            "shx_meter_phase_c_voltage": {
-                "name": "Meter phase C voltage"
-            },
-            "shx_meter_phase_a_current": {
-                "name": "Meter phase A current"
-            },
-            "shx_meter_phase_b_current": {
-                "name": "Meter phase B current"
-            },
-            "shx_meter_phase_c_current": {
-                "name": "Meter phase C current"
-            },
-            "shx_monthly_pv_generation_01_january": {
-                "name": "Monthly PV generation (01 January)"
-            },
-            "shx_monthly_pv_generation_02_february": {
-                "name": "Monthly PV generation (02 February)"
-            },
-            "shx_monthly_pv_generation_03_march": {
-                "name": "Monthly PV generation (03 March)"
-            },
-            "shx_monthly_pv_generation_04_april": {
-                "name": "Monthly PV generation (04 April)"
-            },
-            "shx_monthly_pv_generation_05_may": {
-                "name": "Monthly PV generation (05 May)"
-            },
-            "shx_monthly_pv_generation_06_june": {
-                "name": "Monthly PV generation (06 June)"
-            },
-            "shx_monthly_pv_generation_07_july": {
-                "name": "Monthly PV generation (07 July)"
-            },
-            "shx_monthly_pv_generation_08_august": {
-                "name": "Monthly PV generation (08 August)"
-            },
-            "shx_monthly_pv_generation_09_september": {
-                "name": "Monthly PV generation (09 September)"
-            },
-            "shx_monthly_pv_generation_10_october": {
-                "name": "Monthly PV generation (10 October)"
-            },
-            "shx_monthly_pv_generation_11_november": {
-                "name": "Monthly PV generation (11 November)"
-            },
-            "shx_monthly_pv_generation_12_december": {
-                "name": "Monthly PV generation (12 December)"
-            },
-            "shx_yearly_pv_generation_2019": {
-                "name": "Yearly PV generation (2019)"
-            },
-            "shx_yearly_pv_generation_2020": {
-                "name": "Yearly PV generation (2020)"
-            },
-            "shx_yearly_pv_generation_2021": {
-                "name": "Yearly PV generation (2021)"
-            },
-            "shx_yearly_pv_generation_2022": {
-                "name": "Yearly PV generation (2022)"
-            },
-            "shx_yearly_pv_generation_2023": {
-                "name": "Yearly PV generation (2023)"
-            },
-            "shx_yearly_pv_generation_2024": {
-                "name": "Yearly PV generation (2024)"
-            },
-            "shx_yearly_pv_generation_2025": {
-                "name": "Yearly PV generation (2025)"
-            },
-            "shx_yearly_pv_generation_2026": {
-                "name": "Yearly PV generation (2026)"
-            },
-            "shx_yearly_pv_generation_2027": {
-                "name": "Yearly PV generation (2027)"
-            },
-            "shx_yearly_pv_generation_2028": {
-                "name": "Yearly PV generation (2028)"
-            },
-            "shx_yearly_pv_generation_2029e": {
-                "name": "Yearly PV generation (2029)"
-            },
-            "shx_monthly_export_01_january": {
-                "name": "Monthly export (01 January)"
-            },
-            "shx_monthly_export_02_february": {
-                "name": "Monthly export (02 February)"
-            },
-            "shx_monthly_export_03_march": {
-                "name": "Monthly export (03 March)"
-            },
-            "shx_monthly_export_04_april": {
-                "name": "Monthly export (04 April)"
-            },
-            "shx_monthly_export_05_may": {
-                "name": "Monthly export (05 May)"
-            },
-            "shx_monthly_export_06_june": {
-                "name": "Monthly export (06 June)"
-            },
-            "shx_monthly_export_07_july": {
-                "name": "Monthly export (07 July)"
-            },
-            "shx_monthly_export_08_august": {
-                "name": "Monthly export (08 August)"
-            },
-            "shx_monthly_export_09_september": {
-                "name": "Monthly export (09 September)"
-            },
-            "shx_monthly_export_10_october": {
-                "name": "Monthly export (10 October)"
-            },
-            "shx_monthly_export_11_november": {
-                "name": "Monthly export (11 November)"
-            },
-            "shx_monthly_export_12_december": {
-                "name": "Monthly export (12 December)"
-            },
-            "shx_yearly_export_2019": {
-                "name": "Yearly Export (2019)"
-            },
-            "shx_yearly_export_2020": {
-                "name": "Yearly Export (2020)"
-            },
-            "shx_yearly_export_2021": {
-                "name": "Yearly Export (2021)"
-            },
-            "shx_yearly_export_2022": {
-                "name": "Yearly Export (2022)"
-            },
-            "shx_yearly_export_2023": {
-                "name": "Yearly Export (2023)"
-            },
-            "shx_yearly_export_2024": {
-                "name": "Yearly Export (2024)"
-            },
-            "shx_yearly_export_2025": {
-                "name": "Yearly Export (2025)"
-            },
-            "shx_yearly_export_2026": {
-                "name": "Yearly Export (2026)"
-            },
-            "shx_yearly_export_2027": {
-                "name": "Yearly Export (2027)"
-            },
-            "shx_yearly_export_2028": {
-                "name": "Yearly Export (2028)"
-            },
-            "shx_system_state": {
-                "name": "System state"
-            },
-            "shx_load_adjustment_mode_selection_raw": {
-                "name": "Load Adjustment Mode Raw"
-            },
-            "shx_daily_exported_energy_from_pv": {
-                "name": "Daily exported energy from PV"
-            },
-            "shx_total_exported_energy_from_pv": {
-                "name": "Total exported energy from PV"
-            },
-            "shx_load_adjustment_mode_on_off_selection_raw": {
-                "name": "Load Adjustment Mode ON/OFF Selection raw"
-            },
-            "shx_daily_battery_charge_from_pv": {
-                "name": "Daily battery charge from PV"
-            },
-            "shx_total_battery_charge_from_pv": {
-                "name": "Total battery charge from PV"
-            },
-            "shx_battery_voltage": {
+            "battery_voltage": {
                 "name": "Battery voltage"
             },
-            "shx_battery_current": {
+            "battery_current": {
                 "name": "Battery current"
             },
-            "shx_battery_power": {
+            "battery_power": {
                 "name": "Battery power"
             },
-            "shx_battery_power_unsigned_raw": {
-                "name": "Battery power (unsigned)"
-            },
-            "shx_battery_level": {
+            "battery_level": {
                 "name": "Battery level"
             },
-            "shx_battery_state_of_health": {
-                "name": "Battery state of health"
-            },
-            "shx_battery_temperature": {
-                "name": "Battery temperature"
-            },
-            "shx_daily_battery_discharge": {
-                "name": "Daily battery discharge"
-            },
-            "shx_total_battery_discharge": {
-                "name": "Total battery discharge"
-            },
-            "shx_self_consumption_of_today": {
-                "name": "Self-consumption of today"
-            },
-            "shx_daily_battery_charge": {
-                "name": "Daily battery charge"
-            },
-            "shx_total_battery_charge": {
-                "name": "Total battery charge"
-            },
-            "shx_inverter_alarm_raw": {
-                "name": "Inverter alarm"
-            },
-            "shx_grid_side_fault_raw": {
-                "name": "Grid-side fault"
-            },
-            "shx_system_fault_1_raw": {
-                "name": "System fault 1"
-            },
-            "shx_system_fault_2_raw": {
-                "name": "System fault 2"
-            },
-            "shx_dc_side_fault_raw": {
-                "name": "DC-side fault"
-            },
-            "shx_permanent_fault_raw": {
-                "name": "Permanent fault"
-            },
-            "shx_bdc_side_fault_raw": {
-                "name": "BDC-side fault"
-            },
-            "shx_bdc_side_permanent_fault_raw": {
-                "name": "BDC-side permanent fault"
-            },
-            "shx_battery_fault_raw": {
-                "name": "Battery fault"
-            },
-            "shx_battery_alarm_raw": {
-                "name": "Battery alarm"
-            },
-            "shx_bms_alarm_raw": {
-                "name": "BMS alarm"
-            },
-            "shx_bms_protection_raw": {
-                "name": "BMS protection"
-            },
-            "shx_bms_fault_1_raw": {
-                "name": "BMS fault 1"
-            },
-            "shx_ems_mode_selection_raw": {
-                "name": "EMS Mode"
-            },
-            "shx_battery_forced_charge_discharge_cmd_raw": {
-                "name": "Battery forced charge discharge cmd raw"
-            },
-            "shx_battery_forced_charge_discharge_power_raw": {
-                "name": "Battery forced charge discharge power raw"
-            },
-            "shx_global_mpp_scan_manual_raw": {
-                "name": "Global mpp scan manual raw"
-            },
-            "shx_forced_startup_under_low_soc_standby_raw": {
-                "name": "Forced Startup Under Low SoC Standby raw"
-            },
-            "shx_wb_charging_mode_raw": {
-                "name": "WB Charging Mode Raw"
-            },
-            "shx_wb_charging_quantity_raw": {
-                "name": "WB Charging Quantity Raw"
-            },
-            "shx_wb_charging_duration_raw": {
-                "name": "WB Charging Duration Raw"
-            },
-            "shx_wb_user_defined_charging_current_raw": {
-                "name": "WB User Defined Charging Current Raw"
-            },
-            "shx_wb_user_defined_charge_start_time_raw": {
-                "name": "WB User Defined Charge Start Time Raw"
-            },
-            "shx_wb_user_defined_charge_end_time_raw": {
-                "name": "WB User Defined Charge End Time Raw"
-            },
-            "shx_wb_surplus_power_from_grid_raw": {
-                "name": "WB Surplus Power From Grid Raw"
-            },
-            "shx_net_grid_power": {
+            "net_grid_power": {
                 "name": "Net Grid Power"
-            },
-            "shx_real_load_power": {
-                "name": "Real Load Power"
-            },
-            "shx_total_meter_phase_power": {
-                "name": "Total Meter Phase Power"
-            },
-            "shx_meter_phase_a_active_power": {
-                "name": "Meter Phase A Active Power"
-            },
-            "shx_meter_phase_b_active_power": {
-                "name": "Meter Phase B Active Power"
-            },
-            "shx_meter_phase_c_active_power": {
-                "name": "Meter Phase C Active Power"
-            },
-            "shx_meter_channel_2_total_active_power": {
-                "name": "Meter Channel 2 Total Active Power"
-            },
-            "shx_meter_channel_2_phase_a_active_power": {
-                "name": "Meter Channel 2 Phase A Active Power"
-            },
-            "shx_meter_channel_2_phase_b_active_power": {
-                "name": "Meter Channel 2 Phase B Active Power"
-            },
-            "shx_meter_channel_2_phase_c_active_power": {
-                "name": "Meter Channel 2 Phase C Active Power"
-            },
-            "shx_monthly_pv_generation_current": {
-                "name": "Monthly PV generation (current)"
-            },
-            "shx_yearly_pv_generation_current": {
-                "name": "Yearly PV generation (current)"
-            },
-            "shx_monthly_export_current": {
-                "name": "Monthly export (current)"
-            },
-            "shx_yearly_export_current": {
-                "name": "Yearly export (current)"
-            },
-            "shx_battery_level_nom": {
-                "name": "Battery level (nominal)"
-            },
-            "shx_battery_charge_nom": {
-                "name": "Battery charge (nominal)"
-            },
-            "shx_battery_charge": {
-                "name": "Battery charge"
-            },
-            "shx_battery_charge_health_rated": {
-                "name": "Battery charge (health-rated)"
-            },
-            "shx_signed_battery_power": {
-                "name": "Signed battery power"
-            },
-            "shx_battery_charging_power": {
-                "name": "Battery charging power"
-            },
-            "shx_battery_discharging_power": {
-                "name": "Battery discharging power"
-            },
-            "shx_battery_charging_power_signed": {
-                "name": "Battery charging power signed"
-            },
-            "shx_battery_discharging_power_signed": {
-                "name": "Battery discharging power signed"
-            },
-            "shx_grid_export_power_signed": {
-                "name": "Grid export power signed"
-            },
-            "shx_grid_import_power_signed": {
-                "name": "Grid import power signed"
-            },
-            "shx_self_consumption_rate": {
-                "name": "Self-Consumption Rate"
-            },
-            "shx_autarky_rate": {
-                "name": "Autarky Rate"
-            },
-            "shx_self_consumption_rate_today": {
-                "name": "Self-Consumption Rate (Today)"
-            },
-            "shx_autarky_rate_today": {
-                "name": "Autarky Rate (Today)"
-            },
-            "shx_dc_to_ac_efficiency": {
-                "name": "DC to AC Efficiency"
-            },
-            "shx_pv_to_load_direct": {
-                "name": "PV to Load Direct"
-            },
-            "shx_pv_to_battery": {
-                "name": "PV to Battery"
-            },
-            "shx_grid_to_battery": {
-                "name": "Grid to Battery"
-            },
-            "shx_battery_to_load": {
-                "name": "Battery to Load"
-            },
-            "shx_pv_to_grid": {
-                "name": "PV to Grid"
-            },
-            "shx_battery_to_grid": {
-                "name": "Battery to Grid"
-            },
-            "shx_grid_to_load": {
-                "name": "Grid to Load"
-            },
-            "shx_net_consumption": {
-                "name": "Net Consumption"
-            },
-            "shx_grid_dependency": {
-                "name": "Grid Dependency"
-            },
-            "shx_mppt_power_deviation": {
-                "name": "MPPT Deviation from Average"
-            },
-            "shx_mppt_balance": {
-                "name": "MPPT Balance"
-            },
-            "shx_active_mppt_count": {
-                "name": "Active MPPT Count"
-            },
-            "shx_pv_capacity_factor": {
-                "name": "PV Capacity Factor"
-            },
-            "shx_pv_generation_hours_today": {
-                "name": "PV Generation Hours Today"
-            },
-            "shx_battery_status_indicator": {
-                "name": "Battery Status Indicator"
-            },
-            "shx_battery_health_status": {
-                "name": "Battery Health Status"
-            },
-            "sg_protocol_num": {
-                "name": "Protocol num"
-            },
-            "sg_total_running_time": {
-                "name": "Total running time"
-            },
-            "sg_total_apparent_power": {
-                "name": "Total apparent power"
-            },
-            "sg_power_factor_raw": {
-                "name": "Power Factor raw"
-            },
-            "sg_work_state": {
-                "name": "Work state"
-            },
-            "sg_meter_phase_a_power": {
-                "name": "Meter Phase A power"
-            },
-            "sg_meter_phase_b_power": {
-                "name": "Meter Phase B power"
-            },
-            "sg_meter_phase_c_power": {
-                "name": "Meter Phase C power"
-            },
-            "sg_daily_running_time": {
-                "name": "Daily running time"
-            },
-            "sg_mppt5_voltage": {
-                "name": "MPPT5 voltage"
-            },
-            "sg_mppt5_current": {
-                "name": "MPPT5 current"
-            },
-            "sg_mppt6_voltage": {
-                "name": "MPPT6 voltage"
-            },
-            "sg_mppt6_current": {
-                "name": "MPPT6 current"
-            },
-            "sg_monthly_pv_generation": {
-                "name": "Monthly PV generation"
-            },
-            "sg_mppt7_voltage": {
-                "name": "MPPT7 voltage"
-            },
-            "sg_mppt7_current": {
-                "name": "MPPT7 current"
-            },
-            "sg_mppt8_voltage": {
-                "name": "MPPT8 voltage"
-            },
-            "sg_mppt8_current": {
-                "name": "MPPT8 current"
-            },
-            "sg_mppt9_voltage": {
-                "name": "MPPT9 voltage"
-            },
-            "sg_mppt9_current": {
-                "name": "MPPT9 current"
-            },
-            "sg_mppt10_voltage": {
-                "name": "MPPT10 voltage"
-            },
-            "sg_mppt10_current": {
-                "name": "MPPT10 current"
-            },
-            "sg_mppt11_voltage": {
-                "name": "MPPT11 voltage"
-            },
-            "sg_mppt11_current": {
-                "name": "MPPT11 current"
-            },
-            "sg_mppt12_voltage": {
-                "name": "MPPT12 voltage"
-            },
-            "sg_mppt12_current": {
-                "name": "MPPT12 current"
-            },
-            "sg_work_status_1": {
-                "name": "Work status 1"
-            },
-            "sg_work_status_2": {
-                "name": "Work status 2"
-            },
-            "sg_total_pv_generation_high_precision": {
-                "name": "Total PV Generation (high precision)"
-            },
-            "sg_negative_voltage_ground": {
-                "name": "Negative voltage to ground"
-            },
-            "sg_bus_voltage": {
-                "name": "Bus voltage"
-            },
-            "sg_grid_frequency_hp": {
-                "name": "Grid frequency (high precision)"
-            },
-            "sg_pid_work_state": {
-                "name": "PID work state"
-            },
-            "sg_pid_alarm_code": {
-                "name": "PID alarm code"
-            },
-            "sg_meter_power_raw": {
-                "name": "Meter Power raw"
-            },
-            "sg_string_1_current": {
-                "name": "String 1 current"
-            },
-            "sg_string_2_current": {
-                "name": "String 2 current"
-            },
-            "sg_string_3_current": {
-                "name": "String 3 current"
-            },
-            "sg_string_4_current": {
-                "name": "String 4 current"
-            },
-            "sg_string_5_current": {
-                "name": "String 5 current"
-            },
-            "sg_string_6_current": {
-                "name": "String 6 current"
-            },
-            "sg_string_7_current": {
-                "name": "String 7 current"
-            },
-            "sg_string_8_current": {
-                "name": "String 8 current"
-            },
-            "sg_mppt5_power": {
-                "name": "MPPT5 Power"
-            },
-            "sg_mppt6_power": {
-                "name": "MPPT6 Power"
-            },
-            "sg_mppt7_power": {
-                "name": "MPPT7 Power"
-            },
-            "sg_mppt8_power": {
-                "name": "MPPT8 Power"
-            },
-            "sg_mppt9_power": {
-                "name": "MPPT9 Power"
-            },
-            "sg_mppt10_power": {
-                "name": "MPPT10 Power"
-            },
-            "sg_mppt11_power": {
-                "name": "MPPT11 Power"
-            },
-            "sg_mppt12_power": {
-                "name": "MPPT12 Power"
             },
             "battery_to_load_efficiency": {
                 "name": "Battery to Load Efficiency"
@@ -2295,15 +1550,6 @@
             },
             "certification_version_dsp_software": {
                 "name": "Certification version of DSP Software"
-            },
-            "current_l1": {
-                "name": "L1 Current"
-            },
-            "current_l2": {
-                "name": "L2 Current"
-            },
-            "current_l3": {
-                "name": "L3 Current"
             },
             "daily_consumed_energy": {
                 "name": "Daily consumed energy"
@@ -2473,43 +1719,1473 @@
             "total_pv_generation": {
                 "name": "Total PV generation"
             },
-            "voltage_l1": {
-                "name": "L1 Voltage"
+            "application_software_version": {
+                "name": "Application Software Version"
             },
-            "voltage_l2": {
-                "name": "L2 Voltage"
+            "average_voltage": {
+                "name": "Average Voltage"
             },
-            "voltage_l3": {
-                "name": "L3 Voltage"
+            "charging_duration": {
+                "name": "Charging Duration"
+            },
+            "charging_energy": {
+                "name": "Charging Energy"
+            },
+            "charging_power": {
+                "name": "Charging Power"
+            },
+            "total_current": {
+                "name": "Total Current"
+            },
+            "grid_voltage": {
+                "name": "Grid Voltage"
+            },
+            "pv_energy_total": {
+                "name": "PV Energy Total"
+            },
+            "pv_power_total": {
+                "name": "PV Power Total"
+            },
+            "status": {
+                "name": "Status"
+            },
+            "charging_state_raw": {
+                "name": "Charging state (raw)"
+            },
+            "cable_state_raw": {
+                "name": "Cable state (raw)"
+            },
+            "product_type_and_features": {
+                "name": "Product type and features"
+            },
+            "maximum_charging_current": {
+                "name": "Maximum charging current"
+            },
+            "supported_charging_current": {
+                "name": "Supported charging current"
+            },
+            "rfid_card_raw": {
+                "name": "RFID card (raw)"
+            },
+            "rfid_uid_prefix": {
+                "name": "RFID UID prefix"
+            },
+            "failsafe_current_setting": {
+                "name": "Failsafe current setting"
+            },
+            "failsafe_timeout_setting": {
+                "name": "Failsafe timeout setting"
+            },
+            "hardware_revision_device": {
+                "name": "Device hardware revision"
+            },
+            "hardware_revision_ms10": {
+                "name": "KC-MS10 hardware revision"
+            },
+            "charging_state": {
+                "name": "Charging state",
+                "state": {
+                    "starting": "Starting up",
+                    "not_ready": "Not ready",
+                    "ready": "Ready",
+                    "charging": "Charging",
+                    "error": "Error",
+                    "suspended": "Suspended"
+                }
+            },
+            "fast_charging_status": {
+                "name": "Fast charging status",
+                "state": {
+                    "inactive": "Inactive",
+                    "active_no_modbus_current": "Active (Modbus current control unavailable)"
+                }
+            },
+            "phase_switching_source": {
+                "name": "Phase switching source",
+                "state": {
+                    "unavailable": "No phase switching source",
+                    "ocpp": "OCPP",
+                    "rest_api": "REST API",
+                    "modbus_tcp": "Modbus TCP"
+                }
+            },
+            "phase_switching_state": {
+                "name": "Phase switching state",
+                "state": {
+                    "single_phase": "Single-phase charging",
+                    "three_phase": "Three-phase charging available"
+                }
+            },
+            "l1_active_power": {
+                "name": "L1 Active Power"
+            },
+            "l2_active_power": {
+                "name": "L2 Active Power"
+            },
+            "l3_active_power": {
+                "name": "L3 Active Power"
+            },
+            "total_power_factor": {
+                "name": "Total Power Factor"
+            },
+            "l1_power_factor": {
+                "name": "L1 Power Factor"
+            },
+            "l2_power_factor": {
+                "name": "L2 Power Factor"
+            },
+            "l3_power_factor": {
+                "name": "L3 Power Factor"
+            },
+            "imported_energy": {
+                "name": "Imported Energy"
+            },
+            "exported_energy": {
+                "name": "Exported Energy"
+            },
+            "master_slave_mode": {
+                "name": "Master Slave Mode"
+            },
+            "master_slave_role": {
+                "name": "Master Slave Role"
+            },
+            "slave_count": {
+                "name": "Slave Count"
+            },
+            "nominal_output_power": {
+                "name": "Nominal output power"
+            },
+            "inverter_firmware_info": {
+                "name": "Inverter Firmware Info"
+            },
+            "communication_module_firmware_info": {
+                "name": "Communication Module Firmware Info"
+            },
+            "battery_firmware_info": {
+                "name": "Battery Firmware Info"
+            },
+            "daily_pv_gen_battery_discharge": {
+                "name": "Daily PV generation & battery discharge"
+            },
+            "total_pv_gen_battery_discharge": {
+                "name": "Total PV generation & battery discharge"
+            },
+            "meter_channel_2_total_active_power_raw": {
+                "name": "Meter Channel 2 Total Active Power raw"
+            },
+            "meter_channel_2_phase_a_active_power_raw": {
+                "name": "Meter Channel 2 Phase A Active Power raw"
+            },
+            "meter_channel_2_phase_b_active_power_raw": {
+                "name": "Meter Channel 2 Phase B Active Power raw"
+            },
+            "meter_channel_2_phase_c_active_power_raw": {
+                "name": "Meter Channel 2 Phase C Active Power raw"
+            },
+            "bdc_rated_power": {
+                "name": "BDC rated power"
+            },
+            "bms_max_charging_current": {
+                "name": "BMS max. charging current"
+            },
+            "bms_max_discharging_current": {
+                "name": "BMS max. discharging current"
+            },
+            "battery_capacity": {
+                "name": "Battery capacity"
+            },
+            "min_export_power_limit_value": {
+                "name": "Min Export Power Limit Value"
+            },
+            "max_export_power_limit_value": {
+                "name": "Max Export Power Limit Value"
+            },
+            "backup_phase_a_power": {
+                "name": "Backup phase A power"
+            },
+            "backup_phase_b_power": {
+                "name": "Backup phase B power"
+            },
+            "backup_phase_c_power": {
+                "name": "Backup phase C power"
+            },
+            "total_backup_power": {
+                "name": "Total backup power"
+            },
+            "backup_phase_a_current": {
+                "name": "Backup phase A current"
+            },
+            "backup_phase_b_current": {
+                "name": "Backup phase B current"
+            },
+            "backup_phase_c_current": {
+                "name": "Backup phase C current"
+            },
+            "backup_phase_a_voltage": {
+                "name": "Backup phase A voltage"
+            },
+            "backup_phase_b_voltage": {
+                "name": "Backup phase B voltage"
+            },
+            "backup_phase_c_voltage": {
+                "name": "Backup phase C voltage"
+            },
+            "backup_frequency": {
+                "name": "Backup frequency"
+            },
+            "meter_phase_a_voltage": {
+                "name": "Meter phase A voltage"
+            },
+            "meter_phase_b_voltage": {
+                "name": "Meter phase B voltage"
+            },
+            "meter_phase_c_voltage": {
+                "name": "Meter phase C voltage"
+            },
+            "meter_phase_a_current": {
+                "name": "Meter phase A current"
+            },
+            "meter_phase_b_current": {
+                "name": "Meter phase B current"
+            },
+            "meter_phase_c_current": {
+                "name": "Meter phase C current"
+            },
+            "monthly_pv_generation_01_january": {
+                "name": "Monthly PV generation (01 January)"
+            },
+            "monthly_pv_generation_02_february": {
+                "name": "Monthly PV generation (02 February)"
+            },
+            "monthly_pv_generation_03_march": {
+                "name": "Monthly PV generation (03 March)"
+            },
+            "monthly_pv_generation_04_april": {
+                "name": "Monthly PV generation (04 April)"
+            },
+            "monthly_pv_generation_05_may": {
+                "name": "Monthly PV generation (05 May)"
+            },
+            "monthly_pv_generation_06_june": {
+                "name": "Monthly PV generation (06 June)"
+            },
+            "monthly_pv_generation_07_july": {
+                "name": "Monthly PV generation (07 July)"
+            },
+            "monthly_pv_generation_08_august": {
+                "name": "Monthly PV generation (08 August)"
+            },
+            "monthly_pv_generation_09_september": {
+                "name": "Monthly PV generation (09 September)"
+            },
+            "monthly_pv_generation_10_october": {
+                "name": "Monthly PV generation (10 October)"
+            },
+            "monthly_pv_generation_11_november": {
+                "name": "Monthly PV generation (11 November)"
+            },
+            "monthly_pv_generation_12_december": {
+                "name": "Monthly PV generation (12 December)"
+            },
+            "yearly_pv_generation_2019": {
+                "name": "Yearly PV generation (2019)"
+            },
+            "yearly_pv_generation_2020": {
+                "name": "Yearly PV generation (2020)"
+            },
+            "yearly_pv_generation_2021": {
+                "name": "Yearly PV generation (2021)"
+            },
+            "yearly_pv_generation_2022": {
+                "name": "Yearly PV generation (2022)"
+            },
+            "yearly_pv_generation_2023": {
+                "name": "Yearly PV generation (2023)"
+            },
+            "yearly_pv_generation_2024": {
+                "name": "Yearly PV generation (2024)"
+            },
+            "yearly_pv_generation_2025": {
+                "name": "Yearly PV generation (2025)"
+            },
+            "yearly_pv_generation_2026": {
+                "name": "Yearly PV generation (2026)"
+            },
+            "yearly_pv_generation_2027": {
+                "name": "Yearly PV generation (2027)"
+            },
+            "yearly_pv_generation_2028": {
+                "name": "Yearly PV generation (2028)"
+            },
+            "yearly_pv_generation_2029e": {
+                "name": "Yearly PV generation (2029)"
+            },
+            "monthly_export_01_january": {
+                "name": "Monthly export (01 January)"
+            },
+            "monthly_export_02_february": {
+                "name": "Monthly export (02 February)"
+            },
+            "monthly_export_03_march": {
+                "name": "Monthly export (03 March)"
+            },
+            "monthly_export_04_april": {
+                "name": "Monthly export (04 April)"
+            },
+            "monthly_export_05_may": {
+                "name": "Monthly export (05 May)"
+            },
+            "monthly_export_06_june": {
+                "name": "Monthly export (06 June)"
+            },
+            "monthly_export_07_july": {
+                "name": "Monthly export (07 July)"
+            },
+            "monthly_export_08_august": {
+                "name": "Monthly export (08 August)"
+            },
+            "monthly_export_09_september": {
+                "name": "Monthly export (09 September)"
+            },
+            "monthly_export_10_october": {
+                "name": "Monthly export (10 October)"
+            },
+            "monthly_export_11_november": {
+                "name": "Monthly export (11 November)"
+            },
+            "monthly_export_12_december": {
+                "name": "Monthly export (12 December)"
+            },
+            "yearly_export_2019": {
+                "name": "Yearly Export (2019)"
+            },
+            "yearly_export_2020": {
+                "name": "Yearly Export (2020)"
+            },
+            "yearly_export_2021": {
+                "name": "Yearly Export (2021)"
+            },
+            "yearly_export_2022": {
+                "name": "Yearly Export (2022)"
+            },
+            "yearly_export_2023": {
+                "name": "Yearly Export (2023)"
+            },
+            "yearly_export_2024": {
+                "name": "Yearly Export (2024)"
+            },
+            "yearly_export_2025": {
+                "name": "Yearly Export (2025)"
+            },
+            "yearly_export_2026": {
+                "name": "Yearly Export (2026)"
+            },
+            "yearly_export_2027": {
+                "name": "Yearly Export (2027)"
+            },
+            "yearly_export_2028": {
+                "name": "Yearly Export (2028)"
+            },
+            "system_state": {
+                "name": "System state"
+            },
+            "load_adjustment_mode_selection_raw": {
+                "name": "Load Adjustment Mode Raw"
+            },
+            "daily_exported_energy_from_pv": {
+                "name": "Daily exported energy from PV"
+            },
+            "total_exported_energy_from_pv": {
+                "name": "Total exported energy from PV"
+            },
+            "load_adjustment_mode_on_off_selection_raw": {
+                "name": "Load Adjustment Mode ON/OFF Selection raw"
+            },
+            "daily_battery_charge_from_pv": {
+                "name": "Daily battery charge from PV"
+            },
+            "total_battery_charge_from_pv": {
+                "name": "Total battery charge from PV"
+            },
+            "battery_power_unsigned_raw": {
+                "name": "Battery power (unsigned)"
+            },
+            "battery_state_of_health": {
+                "name": "Battery state of health"
+            },
+            "battery_temperature": {
+                "name": "Battery temperature"
+            },
+            "daily_battery_discharge": {
+                "name": "Daily battery discharge"
+            },
+            "total_battery_discharge": {
+                "name": "Total battery discharge"
+            },
+            "self_consumption_of_today": {
+                "name": "Self-consumption of today"
+            },
+            "daily_battery_charge": {
+                "name": "Daily battery charge"
+            },
+            "total_battery_charge": {
+                "name": "Total battery charge"
+            },
+            "inverter_alarm_raw": {
+                "name": "Inverter alarm"
+            },
+            "grid_side_fault_raw": {
+                "name": "Grid-side fault"
+            },
+            "system_fault_1_raw": {
+                "name": "System fault 1"
+            },
+            "system_fault_2_raw": {
+                "name": "System fault 2"
+            },
+            "dc_side_fault_raw": {
+                "name": "DC-side fault"
+            },
+            "permanent_fault_raw": {
+                "name": "Permanent fault"
+            },
+            "bdc_side_fault_raw": {
+                "name": "BDC-side fault"
+            },
+            "bdc_side_permanent_fault_raw": {
+                "name": "BDC-side permanent fault"
+            },
+            "battery_fault_raw": {
+                "name": "Battery fault"
+            },
+            "battery_alarm_raw": {
+                "name": "Battery alarm"
+            },
+            "bms_alarm_raw": {
+                "name": "BMS alarm"
+            },
+            "bms_protection_raw": {
+                "name": "BMS protection"
+            },
+            "bms_fault_1_raw": {
+                "name": "BMS fault 1"
+            },
+            "ems_mode_selection_raw": {
+                "name": "EMS Mode"
+            },
+            "battery_forced_charge_discharge_cmd_raw": {
+                "name": "Battery forced charge discharge cmd raw"
+            },
+            "battery_forced_charge_discharge_power_raw": {
+                "name": "Battery forced charge discharge power raw"
+            },
+            "global_mpp_scan_manual_raw": {
+                "name": "Global mpp scan manual raw"
+            },
+            "forced_startup_under_low_soc_standby_raw": {
+                "name": "Forced Startup Under Low SoC Standby raw"
+            },
+            "wb_charging_mode_raw": {
+                "name": "WB Charging Mode Raw"
+            },
+            "wb_charging_quantity_raw": {
+                "name": "WB Charging Quantity Raw"
+            },
+            "wb_charging_duration_raw": {
+                "name": "WB Charging Duration Raw"
+            },
+            "wb_user_defined_charging_current_raw": {
+                "name": "WB User Defined Charging Current Raw"
+            },
+            "wb_user_defined_charge_start_time_raw": {
+                "name": "WB User Defined Charge Start Time Raw"
+            },
+            "wb_user_defined_charge_end_time_raw": {
+                "name": "WB User Defined Charge End Time Raw"
+            },
+            "wb_surplus_power_from_grid_raw": {
+                "name": "WB Surplus Power From Grid Raw"
+            },
+            "real_load_power": {
+                "name": "Real Load Power"
+            },
+            "total_meter_phase_power": {
+                "name": "Total Meter Phase Power"
+            },
+            "meter_phase_a_active_power": {
+                "name": "Meter Phase A Active Power"
+            },
+            "meter_phase_b_active_power": {
+                "name": "Meter Phase B Active Power"
+            },
+            "meter_phase_c_active_power": {
+                "name": "Meter Phase C Active Power"
+            },
+            "meter_channel_2_total_active_power": {
+                "name": "Meter Channel 2 Total Active Power"
+            },
+            "meter_channel_2_phase_a_active_power": {
+                "name": "Meter Channel 2 Phase A Active Power"
+            },
+            "meter_channel_2_phase_b_active_power": {
+                "name": "Meter Channel 2 Phase B Active Power"
+            },
+            "meter_channel_2_phase_c_active_power": {
+                "name": "Meter Channel 2 Phase C Active Power"
+            },
+            "monthly_pv_generation_current": {
+                "name": "Monthly PV generation (current)"
+            },
+            "yearly_pv_generation_current": {
+                "name": "Yearly PV generation (current)"
+            },
+            "monthly_export_current": {
+                "name": "Monthly export (current)"
+            },
+            "yearly_export_current": {
+                "name": "Yearly export (current)"
+            },
+            "battery_level_nom": {
+                "name": "Battery level (nominal)"
+            },
+            "battery_charge_nom": {
+                "name": "Battery charge (nominal)"
+            },
+            "battery_charge": {
+                "name": "Battery charge"
+            },
+            "battery_charge_health_rated": {
+                "name": "Battery charge (health-rated)"
+            },
+            "signed_battery_power": {
+                "name": "Signed battery power"
+            },
+            "battery_charging_power": {
+                "name": "Battery charging power"
+            },
+            "battery_discharging_power": {
+                "name": "Battery discharging power"
+            },
+            "battery_charging_power_signed": {
+                "name": "Battery charging power signed"
+            },
+            "battery_discharging_power_signed": {
+                "name": "Battery discharging power signed"
+            },
+            "grid_export_power_signed": {
+                "name": "Grid export power signed"
+            },
+            "grid_import_power_signed": {
+                "name": "Grid import power signed"
+            },
+            "self_consumption_rate": {
+                "name": "Self-Consumption Rate"
+            },
+            "autarky_rate": {
+                "name": "Autarky Rate"
+            },
+            "self_consumption_rate_today": {
+                "name": "Self-Consumption Rate (Today)"
+            },
+            "autarky_rate_today": {
+                "name": "Autarky Rate (Today)"
+            },
+            "dc_to_ac_efficiency": {
+                "name": "DC to AC Efficiency"
+            },
+            "pv_to_load_direct": {
+                "name": "PV to Load Direct"
+            },
+            "pv_to_battery": {
+                "name": "PV to Battery"
+            },
+            "grid_to_battery": {
+                "name": "Grid to Battery"
+            },
+            "battery_to_load": {
+                "name": "Battery to Load"
+            },
+            "pv_to_grid": {
+                "name": "PV to Grid"
+            },
+            "battery_to_grid": {
+                "name": "Battery to Grid"
+            },
+            "grid_to_load": {
+                "name": "Grid to Load"
+            },
+            "net_consumption": {
+                "name": "Net Consumption"
+            },
+            "grid_dependency": {
+                "name": "Grid Dependency"
+            },
+            "mppt_power_deviation": {
+                "name": "MPPT Deviation from Average"
+            },
+            "mppt_balance": {
+                "name": "MPPT Balance"
+            },
+            "active_mppt_count": {
+                "name": "Active MPPT Count"
+            },
+            "pv_capacity_factor": {
+                "name": "PV Capacity Factor"
+            },
+            "pv_generation_hours_today": {
+                "name": "PV Generation Hours Today"
+            },
+            "battery_status_indicator": {
+                "name": "Battery Status Indicator"
+            },
+            "battery_health_status": {
+                "name": "Battery Health Status"
+            },
+            "protocol_num": {
+                "name": "Protocol num"
+            },
+            "total_running_time": {
+                "name": "Total running time"
+            },
+            "total_apparent_power": {
+                "name": "Total apparent power"
+            },
+            "power_factor_raw": {
+                "name": "Power Factor raw"
+            },
+            "work_state": {
+                "name": "Work state"
+            },
+            "meter_phase_a_power": {
+                "name": "Meter Phase A power"
+            },
+            "meter_phase_b_power": {
+                "name": "Meter Phase B power"
+            },
+            "meter_phase_c_power": {
+                "name": "Meter Phase C power"
+            },
+            "daily_running_time": {
+                "name": "Daily running time"
+            },
+            "mppt5_voltage": {
+                "name": "MPPT5 voltage"
+            },
+            "mppt5_current": {
+                "name": "MPPT5 current"
+            },
+            "mppt6_voltage": {
+                "name": "MPPT6 voltage"
+            },
+            "mppt6_current": {
+                "name": "MPPT6 current"
+            },
+            "monthly_pv_generation": {
+                "name": "Monthly PV generation"
+            },
+            "mppt7_voltage": {
+                "name": "MPPT7 voltage"
+            },
+            "mppt7_current": {
+                "name": "MPPT7 current"
+            },
+            "mppt8_voltage": {
+                "name": "MPPT8 voltage"
+            },
+            "mppt8_current": {
+                "name": "MPPT8 current"
+            },
+            "mppt9_voltage": {
+                "name": "MPPT9 voltage"
+            },
+            "mppt9_current": {
+                "name": "MPPT9 current"
+            },
+            "mppt10_voltage": {
+                "name": "MPPT10 voltage"
+            },
+            "mppt10_current": {
+                "name": "MPPT10 current"
+            },
+            "mppt11_voltage": {
+                "name": "MPPT11 voltage"
+            },
+            "mppt11_current": {
+                "name": "MPPT11 current"
+            },
+            "mppt12_voltage": {
+                "name": "MPPT12 voltage"
+            },
+            "mppt12_current": {
+                "name": "MPPT12 current"
+            },
+            "work_status_1": {
+                "name": "Work status 1"
+            },
+            "work_status_2": {
+                "name": "Work status 2"
+            },
+            "total_pv_generation_high_precision": {
+                "name": "Total PV Generation (high precision)"
+            },
+            "negative_voltage_ground": {
+                "name": "Negative voltage to ground"
+            },
+            "bus_voltage": {
+                "name": "Bus voltage"
+            },
+            "grid_frequency_hp": {
+                "name": "Grid frequency (high precision)"
+            },
+            "pid_work_state": {
+                "name": "PID work state"
+            },
+            "pid_alarm_code": {
+                "name": "PID alarm code"
+            },
+            "meter_power_raw": {
+                "name": "Meter Power raw"
+            },
+            "string_1_current": {
+                "name": "String 1 current"
+            },
+            "string_2_current": {
+                "name": "String 2 current"
+            },
+            "string_3_current": {
+                "name": "String 3 current"
+            },
+            "string_4_current": {
+                "name": "String 4 current"
+            },
+            "string_5_current": {
+                "name": "String 5 current"
+            },
+            "string_6_current": {
+                "name": "String 6 current"
+            },
+            "string_7_current": {
+                "name": "String 7 current"
+            },
+            "string_8_current": {
+                "name": "String 8 current"
+            },
+            "mppt5_power": {
+                "name": "MPPT5 Power"
+            },
+            "mppt6_power": {
+                "name": "MPPT6 Power"
+            },
+            "mppt7_power": {
+                "name": "MPPT7 Power"
+            },
+            "mppt8_power": {
+                "name": "MPPT8 Power"
+            },
+            "mppt9_power": {
+                "name": "MPPT9 Power"
+            },
+            "mppt10_power": {
+                "name": "MPPT10 Power"
+            },
+            "mppt11_power": {
+                "name": "MPPT11 Power"
+            },
+            "mppt12_power": {
+                "name": "MPPT12 Power"
+            },
+            "modbus_byte_order": {
+                "name": "Modbus Byte Order"
+            },
+            "modbus_unit_id": {
+                "name": "Modbus Unit ID"
+            },
+            "article_number": {
+                "name": "Article Number"
+            },
+            "bidirectional_converters": {
+                "name": "Bidirectional Converters"
+            },
+            "ac_phases": {
+                "name": "AC Phases"
+            },
+            "pv_strings": {
+                "name": "PV Strings"
+            },
+            "hardware_version": {
+                "name": "Hardware Version"
+            },
+            "software_version_mc": {
+                "name": "Software Version MC"
+            },
+            "software_version_ioc": {
+                "name": "Software Version IOC"
+            },
+            "inverter_state": {
+                "name": "Inverter State"
+            },
+            "controller_temperature": {
+                "name": "Controller Temperature"
+            },
+            "energy_manager_state": {
+                "name": "Energy Manager State"
+            },
+            "home_consumption_battery": {
+                "name": "Home Consumption from Battery"
+            },
+            "home_consumption_grid": {
+                "name": "Home Consumption from Grid"
+            },
+            "total_home_consumption_battery": {
+                "name": "Total Home Consumption from Battery"
+            },
+            "total_home_consumption_grid": {
+                "name": "Total Home Consumption from Grid"
+            },
+            "total_home_consumption_pv": {
+                "name": "Total Home Consumption from PV"
+            },
+            "home_consumption_pv": {
+                "name": "Home Consumption from PV"
+            },
+            "total_home_consumption": {
+                "name": "Total Home Consumption"
+            },
+            "isolation_resistance": {
+                "name": "Isolation Resistance"
+            },
+            "power_limit_evu": {
+                "name": "Power Limit from EVU"
+            },
+            "home_consumption_rate": {
+                "name": "Home Consumption Rate"
+            },
+            "worktime": {
+                "name": "Worktime"
+            },
+            "cos_phi": {
+                "name": "Cos Phi"
+            },
+            "phase1_active_power": {
+                "name": "Phase 1 Active Power"
+            },
+            "phase2_active_power": {
+                "name": "Phase 2 Active Power"
+            },
+            "phase3_active_power": {
+                "name": "Phase 3 Active Power"
+            },
+            "total_ac_active_power": {
+                "name": "Total AC Active Power"
+            },
+            "total_ac_reactive_power": {
+                "name": "Total AC Reactive Power"
+            },
+            "total_ac_apparent_power": {
+                "name": "Total AC Apparent Power"
+            },
+            "battery_charge_current": {
+                "name": "Battery Charge Current Limit"
+            },
+            "battery_cycles": {
+                "name": "Battery Cycles"
+            },
+            "pssb_fuse_state": {
+                "name": "PSSB Fuse State"
+            },
+            "battery_ready_flag": {
+                "name": "Battery Ready Flag"
+            },
+            "meter_cos_phi": {
+                "name": "Meter Cos Phi"
+            },
+            "meter_frequency": {
+                "name": "Meter Frequency"
+            },
+            "meter_phase1_current": {
+                "name": "Meter Phase 1 Current"
+            },
+            "meter_phase1_active_power": {
+                "name": "Meter Phase 1 Active Power"
+            },
+            "meter_phase1_reactive_power": {
+                "name": "Meter Phase 1 Reactive Power"
+            },
+            "meter_phase1_apparent_power": {
+                "name": "Meter Phase 1 Apparent Power"
+            },
+            "meter_phase1_voltage": {
+                "name": "Meter Phase 1 Voltage"
+            },
+            "meter_phase2_current": {
+                "name": "Meter Phase 2 Current"
+            },
+            "meter_phase2_active_power": {
+                "name": "Meter Phase 2 Active Power"
+            },
+            "meter_phase2_reactive_power": {
+                "name": "Meter Phase 2 Reactive Power"
+            },
+            "meter_phase2_apparent_power": {
+                "name": "Meter Phase 2 Apparent Power"
+            },
+            "meter_phase2_voltage": {
+                "name": "Meter Phase 2 Voltage"
+            },
+            "meter_phase3_current": {
+                "name": "Meter Phase 3 Current"
+            },
+            "meter_phase3_active_power": {
+                "name": "Meter Phase 3 Active Power"
+            },
+            "meter_phase3_reactive_power": {
+                "name": "Meter Phase 3 Reactive Power"
+            },
+            "meter_phase3_apparent_power": {
+                "name": "Meter Phase 3 Apparent Power"
+            },
+            "meter_phase3_voltage": {
+                "name": "Meter Phase 3 Voltage"
+            },
+            "meter_total_active_power": {
+                "name": "Meter Total Active Power"
+            },
+            "meter_total_reactive_power": {
+                "name": "Meter Total Reactive Power"
+            },
+            "meter_total_apparent_power": {
+                "name": "Meter Total Apparent Power"
+            },
+            "dc1_current": {
+                "name": "DC1 Current"
+            },
+            "dc1_power": {
+                "name": "DC1 Power"
+            },
+            "dc1_voltage": {
+                "name": "DC1 Voltage"
+            },
+            "dc2_current": {
+                "name": "DC2 Current"
+            },
+            "dc2_power": {
+                "name": "DC2 Power"
+            },
+            "dc2_voltage": {
+                "name": "DC2 Voltage"
+            },
+            "dc3_current": {
+                "name": "DC3 Current"
+            },
+            "dc3_power": {
+                "name": "DC3 Power"
+            },
+            "dc3_voltage": {
+                "name": "DC3 Voltage"
+            },
+            "total_yield": {
+                "name": "Total Yield"
+            },
+            "daily_yield": {
+                "name": "Daily Yield"
+            },
+            "yearly_yield": {
+                "name": "Yearly Yield"
+            },
+            "monthly_yield": {
+                "name": "Monthly Yield"
+            },
+            "network_name": {
+                "name": "Inverter Network Name"
+            },
+            "battery_gross_capacity": {
+                "name": "Battery Gross Capacity"
+            },
+            "battery_actual_soc": {
+                "name": "Battery Actual SoC"
+            },
+            "battery_manufacturer": {
+                "name": "Battery Manufacturer"
+            },
+            "battery_serial_number": {
+                "name": "Battery Serial Number"
+            },
+            "battery_work_capacity": {
+                "name": "Battery Work Capacity"
+            },
+            "inverter_max_power": {
+                "name": "Inverter Max Power"
+            },
+            "active_power_setpoint": {
+                "name": "Active Power Setpoint"
+            },
+            "inverter_generation_power": {
+                "name": "Inverter Generation Power"
+            },
+            "generation_energy": {
+                "name": "Generation Energy"
+            },
+            "battery_firmware": {
+                "name": "Battery Firmware"
+            },
+            "battery_type": {
+                "name": "Battery Type"
+            },
+            "product_name": {
+                "name": "Product Name"
+            },
+            "power_class": {
+                "name": "Power Class"
+            },
+            "cabinet_temperature": {
+                "name": "Cabinet Temperature"
+            },
+            "heat_sink_temperature": {
+                "name": "Heat Sink Temperature"
+            },
+            "transformer_temperature": {
+                "name": "Transformer Temperature"
+            },
+            "inverter_events": {
+                "name": "Inverter Events"
+            },
+            "inverter_vendor_events": {
+                "name": "Inverter Vendor Events"
+            },
+            "battery_bank_state": {
+                "name": "Battery Bank State"
+            },
+            "battery_bank_vendor_state": {
+                "name": "Battery Bank Vendor State"
+            },
+            "battery_bank_events": {
+                "name": "Battery Bank Events"
+            },
+            "battery_bank_vendor_events": {
+                "name": "Battery Bank Vendor Events"
+            },
+            "battery_cell_voltage_max": {
+                "name": "Battery Cell Voltage Max"
+            },
+            "battery_cell_voltage_min": {
+                "name": "Battery Cell Voltage Min"
+            },
+            "battery_inverter_state_request": {
+                "name": "Battery Inverter State Request"
+            },
+            "battery_set_operation": {
+                "name": "Battery Set Operation"
+            },
+            "battery_dc_setpoint": {
+                "name": "Battery DC Setpoint"
+            },
+            "battery_max_charge_limit": {
+                "name": "Battery Max Charge Power Limit"
+            },
+            "battery_max_discharge_limit": {
+                "name": "Battery Max Discharge Power Limit"
+            },
+            "battery_min_soc": {
+                "name": "Battery Minimum SoC"
+            },
+            "battery_max_soc": {
+                "name": "Battery Maximum SoC"
+            },
+            "total_dc_charge_energy": {
+                "name": "Total DC Charge Energy"
+            },
+            "total_dc_discharge_energy": {
+                "name": "Total DC Discharge Energy"
+            },
+            "total_ac_charge_energy": {
+                "name": "Total AC Charge Energy"
+            },
+            "total_ac_discharge_energy_grid": {
+                "name": "Total AC Discharge Energy to Grid"
+            },
+            "total_ac_charge_energy_grid": {
+                "name": "Total AC Charge Energy from Grid"
+            },
+            "total_dc_pv_energy": {
+                "name": "Total DC PV Energy"
+            },
+            "total_dc_energy_pv1": {
+                "name": "Total DC Energy PV1"
+            },
+            "total_dc_energy_pv2": {
+                "name": "Total DC Energy PV2"
+            },
+            "total_dc_energy_pv3": {
+                "name": "Total DC Energy PV3"
+            },
+            "total_ac_energy_grid": {
+                "name": "Total AC Energy to Grid"
+            },
+            "battery_work_capacity_bm": {
+                "name": "Battery Work Capacity (BM)"
+            },
+            "battery_max_charge_power_bms": {
+                "name": "Battery Max Charge Power (BMS)"
+            },
+            "battery_max_discharge_power_bms": {
+                "name": "Battery Max Discharge Power (BMS)"
+            },
+            "battery_management_mode": {
+                "name": "Battery Management Mode"
+            },
+            "installed_sensor_type": {
+                "name": "Installed Sensor Type"
+            },
+            "battery_limit_max_charge": {
+                "name": "Battery Limit Max Charge Power"
+            },
+            "battery_limit_max_discharge": {
+                "name": "Battery Limit Max Discharge Power"
+            },
+            "battery_limit_fallback_charge": {
+                "name": "Battery Limit Fallback Charge Power"
+            },
+            "battery_limit_fallback_discharge": {
+                "name": "Battery Limit Fallback Discharge Power"
+            },
+            "battery_limit_fallback_time": {
+                "name": "Battery Limit Fallback Time"
+            },
+            "product_id": {
+                "name": "Product"
+            },
+            "vendor_name": {
+                "name": "Vendor Name"
+            },
+            "measuring_interval": {
+                "name": "Measuring Interval"
+            },
+            "active_power_import": {
+                "name": "Active Power Import"
+            },
+            "active_power_export": {
+                "name": "Active Power Export"
+            },
+            "reactive_power_import": {
+                "name": "Reactive Power Import"
+            },
+            "reactive_power_export": {
+                "name": "Reactive Power Export"
+            },
+            "apparent_power_import": {
+                "name": "Apparent Power Import"
+            },
+            "apparent_power_export": {
+                "name": "Apparent Power Export"
+            },
+            "l1_active_power_import": {
+                "name": "L1 Active Power Import"
+            },
+            "l1_active_power_export": {
+                "name": "L1 Active Power Export"
+            },
+            "l1_reactive_power_import": {
+                "name": "L1 Reactive Power Import"
+            },
+            "l1_reactive_power_export": {
+                "name": "L1 Reactive Power Export"
+            },
+            "l1_apparent_power_import": {
+                "name": "L1 Apparent Power Import"
+            },
+            "l1_apparent_power_export": {
+                "name": "L1 Apparent Power Export"
+            },
+            "l2_active_power_import": {
+                "name": "L2 Active Power Import"
+            },
+            "l2_active_power_export": {
+                "name": "L2 Active Power Export"
+            },
+            "l2_reactive_power_import": {
+                "name": "L2 Reactive Power Import"
+            },
+            "l2_reactive_power_export": {
+                "name": "L2 Reactive Power Export"
+            },
+            "l2_apparent_power_import": {
+                "name": "L2 Apparent Power Import"
+            },
+            "l2_apparent_power_export": {
+                "name": "L2 Apparent Power Export"
+            },
+            "l3_active_power_import": {
+                "name": "L3 Active Power Import"
+            },
+            "l3_active_power_export": {
+                "name": "L3 Active Power Export"
+            },
+            "l3_reactive_power_import": {
+                "name": "L3 Reactive Power Import"
+            },
+            "l3_reactive_power_export": {
+                "name": "L3 Reactive Power Export"
+            },
+            "l3_apparent_power_import": {
+                "name": "L3 Apparent Power Import"
+            },
+            "l3_apparent_power_export": {
+                "name": "L3 Apparent Power Export"
+            },
+            "active_energy_import": {
+                "name": "Active Energy Import"
+            },
+            "active_energy_export": {
+                "name": "Active Energy Export"
+            },
+            "reactive_energy_import": {
+                "name": "Reactive Energy Import"
+            },
+            "reactive_energy_export": {
+                "name": "Reactive Energy Export"
+            },
+            "apparent_energy_import": {
+                "name": "Apparent Energy Import"
+            },
+            "apparent_energy_export": {
+                "name": "Apparent Energy Export"
+            },
+            "l1_active_energy_import": {
+                "name": "L1 Active Energy Import"
+            },
+            "l1_active_energy_export": {
+                "name": "L1 Active Energy Export"
+            },
+            "l2_active_energy_import": {
+                "name": "L2 Active Energy Import"
+            },
+            "l2_active_energy_export": {
+                "name": "L2 Active Energy Export"
+            },
+            "l3_active_energy_import": {
+                "name": "L3 Active Energy Import"
+            },
+            "l3_active_energy_export": {
+                "name": "L3 Active Energy Export"
+            },
+            "energy_flow_block_type": {
+                "name": "Energy Flow Block Type"
+            },
+            "grid_power": {
+                "name": "Grid Power"
+            },
+            "inverter_ac_power": {
+                "name": "Inverter AC Power"
+            },
+            "pv_dc_power": {
+                "name": "PV DC Power"
+            },
+            "home_consumption": {
+                "name": "Home Consumption"
+            },
+            "system_soc": {
+                "name": "System SoC"
+            },
+            "wallbox_charge_mode": {
+                "name": "Wallbox Charge Mode"
+            },
+            "wallbox_charge_power": {
+                "name": "Wallbox Charge Power"
+            },
+            "wallbox_charge_power_pv": {
+                "name": "Wallbox Charge Power from PV"
+            },
+            "wallbox_charge_power_battery": {
+                "name": "Wallbox Charge Power from Battery"
+            },
+            "wallbox_charge_power_grid": {
+                "name": "Wallbox Charge Power from Grid"
+            },
+            "inverter_control_values": {
+                "name": "Inverter Control Values"
+            },
+            "curtailment_active": {
+                "name": "Curtailment Active"
+            },
+            "charging_current_l1": {
+                "name": "Charging Current L1"
+            },
+            "charging_voltage_l1": {
+                "name": "Charging Voltage L1"
+            },
+            "charging_power_l1": {
+                "name": "Charging Power L1"
+            },
+            "grid_current_l1": {
+                "name": "Grid Current L1"
+            },
+            "grid_voltage_l1": {
+                "name": "Grid Voltage L1"
+            },
+            "charging_current_l2": {
+                "name": "Charging Current L2"
+            },
+            "charging_voltage_l2": {
+                "name": "Charging Voltage L2"
+            },
+            "charging_power_l2": {
+                "name": "Charging Power L2"
+            },
+            "grid_current_l2": {
+                "name": "Grid Current L2"
+            },
+            "grid_voltage_l2": {
+                "name": "Grid Voltage L2"
+            },
+            "charging_current_l3": {
+                "name": "Charging Current L3"
+            },
+            "charging_voltage_l3": {
+                "name": "Charging Voltage L3"
+            },
+            "charging_power_l3": {
+                "name": "Charging Power L3"
+            },
+            "grid_current_l3": {
+                "name": "Grid Current L3"
+            },
+            "grid_voltage_l3": {
+                "name": "Grid Voltage L3"
+            },
+            "battery_energy_capacity": {
+                "name": "Battery Energy Capacity"
+            },
+            "manufacturer": {
+                "name": "Manufacturer"
+            },
+            "product_type": {
+                "name": "Product Type"
+            },
+            "cable_status": {
+                "name": "Cable Status"
+            },
+            "max_total_current": {
+                "name": "Max Total Current"
+            },
+            "max_charging_power": {
+                "name": "Max Charging Power"
+            },
+            "phase_a_power_factor": {
+                "name": "Phase A Power Factor"
+            },
+            "phase_b_power_factor": {
+                "name": "Phase B Power Factor"
+            },
+            "phase_c_power_factor": {
+                "name": "Phase C Power Factor"
+            },
+            "energy_produced_total": {
+                "name": "Energy Produced Total"
+            },
+            "grid_power_total": {
+                "name": "Grid Power Total"
+            },
+            "output_power": {
+                "name": "Output Power"
+            },
+            "total_generation_energy": {
+                "name": "Total Generate Energy"
+            },
+            "pv1_energy_total": {
+                "name": "PV1 Energy Total"
+            },
+            "pv2_energy_total": {
+                "name": "PV2 Energy Total"
+            },
+            "total_energy_to_grid": {
+                "name": "Total Energy to Grid"
+            },
+            "ipm_temperature": {
+                "name": "IPM Inverter Temperature"
+            },
+            "total_discharge_energy": {
+                "name": "Total Discharge Energy"
+            },
+            "total_charge_energy": {
+                "name": "Total Charge Energy"
+            },
+            "charge_power": {
+                "name": "Charge Power"
+            },
+            "failsafe_current_raw": {
+                "name": "Failsafe Current"
+            },
+            "dc_power": {
+                "name": "DC Power"
+            },
+            "ac_power_total": {
+                "name": "AC Power Total"
+            },
+            "minimum_charging_power": {
+                "name": "Minimum Charging Power"
+            },
+            "maximum_charging_power": {
+                "name": "Maximum Charging Power"
+            },
+            "charging_status_raw": {
+                "name": "Charging Status"
+            },
+            "total_nominal_active_power": {
+                "name": "Total Nominal Active Power"
+            },
+            "battery_max_charge_power": {
+                "name": "Battery Max Charge Power"
+            },
+            "battery_max_discharge_power": {
+                "name": "Battery Max Discharge Power"
+            },
+            "grid_import_energy": {
+                "name": "Grid Import Energy"
+            },
+            "grid_export_energy": {
+                "name": "Grid Export Energy"
+            },
+            "charger_active_power": {
+                "name": "Charger Active Power"
+            },
+            "output_type_raw": {
+                "name": "Output Type Raw"
+            },
+            "total_phase_power": {
+                "name": "Total Phase Power"
+            },
+            "id": {
+                "name": "Product ID"
+            },
+            "status_raw": {
+                "name": "Status (raw)"
+            },
+            "power_phase_1": {
+                "name": "Power Phase 1"
+            },
+            "power_phase_2": {
+                "name": "Power Phase 2"
+            },
+            "power_phase_3": {
+                "name": "Power Phase 3"
+            },
+            "current": {
+                "name": "Current"
             }
         },
         "binary_sensor": {
-            "keba_vehicle_connected": {
+            "vehicle_connected": {
                 "name": "Vehicle connected",
                 "state": {
                     "on": "Connected",
                     "off": "Disconnected"
                 }
             },
-            "keba_charging_active": {
+            "charging_active": {
                 "name": "Charging active",
                 "state": {
                     "on": "Charging",
                     "off": "Not charging"
-                }
-            },
-            "keba_error_present": {
-                "name": "Error present",
-                "state": {
-                    "on": "Error",
-                    "off": "No error"
-                }
-            },
-            "keba_plug_locked": {
-                "name": "Plug locked",
-                "state": {
-                    "on": "Locked",
-                    "off": "Unlocked"
                 }
             },
             "combined_source_a_available": {
@@ -2620,17 +3296,11 @@
             "pichler_lg_es2020_external_frost_protection_active": {
                 "name": "External Frost Protection Active"
             },
-            "shx_battery_charging": {
+            "battery_charging": {
                 "name": "Battery charging"
             },
-            "shx_battery_charging_delay": {
-                "name": "Battery charging (delay)"
-            },
-            "shx_battery_discharging": {
+            "battery_discharging": {
                 "name": "Battery discharging"
-            },
-            "shx_battery_discharging_delay": {
-                "name": "Battery discharging (delay)"
             },
             "exporting_power": {
                 "name": "Exporting power"
@@ -2655,83 +3325,112 @@
             },
             "pv_generating_delay": {
                 "name": "PV generating (delay)"
+            },
+            "error_present": {
+                "name": "Error present",
+                "state": {
+                    "on": "Error",
+                    "off": "No error"
+                }
+            },
+            "plug_locked": {
+                "name": "Plug locked",
+                "state": {
+                    "on": "Locked",
+                    "off": "Unlocked"
+                }
+            },
+            "battery_charging_delay": {
+                "name": "Battery charging (delay)"
+            },
+            "battery_discharging_delay": {
+                "name": "Battery discharging (delay)"
+            },
+            "fault_active": {
+                "name": "Fault"
+            },
+            "error_detected": {
+                "name": "Error"
             }
         },
         "select": {
             "pichler_lg_es2020_ventilation_level": {
                 "name": "Ventilation Level"
             },
-            "shx_inverter_run_mode": {
-                "name": "Inverter Run Mode"
-            },
-            "shx_global_mpp_scan_manual": {
-                "name": "Global MPP scan manual"
-            },
-            "shx_ems_mode_selection": {
+            "ems_mode_selection": {
                 "name": "EMS Mode Selection"
             },
-            "shx_battery_forced_charge_discharge_cmd": {
+            "inverter_run_mode": {
+                "name": "Inverter Run Mode"
+            },
+            "global_mpp_scan_manual": {
+                "name": "Global MPP scan manual"
+            },
+            "battery_forced_charge_discharge_cmd": {
                 "name": "Battery forced charge discharge cmd"
             },
-            "shx_load_adjustment_mode_selection": {
+            "load_adjustment_mode_selection": {
                 "name": "Load Adjustment Mode"
             },
-            "shx_backup_mode": {
+            "backup_mode": {
                 "name": "Backup Mode"
             },
-            "shx_export_power_limit_mode": {
+            "export_power_limit_mode": {
                 "name": "Export Power Limit Mode"
             },
-            "shx_active_power_limitation": {
+            "active_power_limitation": {
                 "name": "Active Power Limitation"
             },
-            "shx_load_adjustment_mode_on_off_selection": {
+            "load_adjustment_mode_on_off_selection": {
                 "name": "Load Adjustment Mode ON/OFF"
             },
-            "shx_forced_startup_under_low_soc_standby": {
+            "forced_startup_under_low_soc_standby": {
                 "name": "Forced Startup Under Low SoC Standby"
             },
-            "shx_pv_power_limitation": {
+            "pv_power_limitation": {
                 "name": "PV Power Limitation"
             },
-            "shx_wb_charging_mode": {
+            "wb_charging_mode": {
                 "name": "WB charging mode"
             },
-            "shx_wb_surplus_power_from_grid": {
+            "wb_surplus_power_from_grid": {
                 "name": "WB surplus power from grid"
             },
-            "sg_start_stop_control": {
+            "start_stop_control": {
                 "name": "Start/Stop Control"
             },
-            "sg_power_limitation_switch": {
+            "power_limitation_switch": {
                 "name": "Power Limitation Switch"
             },
-            "sg_export_power_limitation": {
+            "export_power_limitation": {
                 "name": "Export Power Limitation"
             },
-            "sg_ct_type": {
+            "ct_type": {
                 "name": "Current Transformer Type"
             },
-            "sg_night_svg_switch": {
+            "night_svg_switch": {
                 "name": "Night SVG Switch"
             },
-            "sg_reactive_power_adjustment_mode": {
+            "reactive_power_adjustment_mode": {
                 "name": "Reactive power adjustment mode"
             },
-            "sg_pid_recovery": {
+            "pid_recovery": {
                 "name": "PID Recovery"
             },
-            "sg_anti_pid": {
+            "anti_pid": {
                 "name": "Anti-PID"
             },
-            "sg_full_day_pid_suppression": {
+            "full_day_pid_suppression": {
                 "name": "Full-Day PID Suppression"
             },
-            "sg_quick_grid_dispatch_mode": {
+            "quick_grid_dispatch_mode": {
                 "name": "Quick grid dispatch mode"
             },
-            "sg_swift_grid_dispatch_mode": {
+            "swift_grid_dispatch_mode": {
                 "name": "Swift grid dispatch mode"
+            },
+            "charging_mode": {
+                "name": "Charging Mode"
             }
         },
         "number": {
@@ -2747,82 +3446,105 @@
             "pichler_lg_es2020_basic_ventilation_airflow_setpoint": {
                 "name": "Basic Ventilation Airflow Setpoint"
             },
-            "shx_battery_forced_charge_discharge_power": {
-                "name": "Battery forced charge discharge power"
-            },
-            "shx_max_soc": {
-                "name": "Max SoC"
-            },
-            "shx_min_soc": {
-                "name": "Min SoC"
-            },
-            "shx_export_power_limit": {
+            "export_power_limit": {
                 "name": "Export Power Limit"
             },
-            "shx_export_power_limit_ratio": {
-                "name": "Export Power Limit Ratio"
-            },
-            "shx_active_power_limit_ratio": {
+            "active_power_limit_ratio": {
                 "name": "Active Power Limit Ratio"
             },
-            "shx_reserved_soc_for_backup": {
+            "battery_forced_charge_discharge_power": {
+                "name": "Battery forced charge discharge power"
+            },
+            "max_soc": {
+                "name": "Max SoC"
+            },
+            "min_soc": {
+                "name": "Min SoC"
+            },
+            "export_power_limit_ratio": {
+                "name": "Export Power Limit Ratio"
+            },
+            "reserved_soc_for_backup": {
                 "name": "Reserved SoC for Backup"
             },
-            "shx_battery_max_charging_power": {
+            "battery_max_charging_power": {
                 "name": "Battery Max Charging Power"
             },
-            "shx_battery_max_discharging_power": {
+            "battery_max_discharging_power": {
                 "name": "Battery Max Discharging Power"
             },
-            "shx_export_power_limit_value_wide_range": {
+            "export_power_limit_value_wide_range": {
                 "name": "Export Power Limit Value Wide Range"
             },
-            "shx_import_power_limit": {
+            "import_power_limit": {
                 "name": "Import Power Limit"
             },
-            "shx_battery_charging_start_power": {
+            "battery_charging_start_power": {
                 "name": "Battery Charging Start Power"
             },
-            "shx_battery_discharging_start_power": {
+            "battery_discharging_start_power": {
                 "name": "Battery Discharging Start Power"
             },
-            "shx_wb_charging_quantity": {
+            "wb_charging_quantity": {
                 "name": "WB Charging Quantity"
             },
-            "shx_wb_user_defined_charging_current": {
+            "wb_user_defined_charging_current": {
                 "name": "WB User Defined Charging Current"
             },
-            "sg_power_limitation_setting": {
+            "power_limitation_setting": {
                 "name": "Power Limitation Setting"
             },
-            "sg_export_power_limitation_value": {
+            "export_power_limitation_value": {
                 "name": "Export Power Limitation Value"
             },
-            "sg_ct_output_current": {
+            "ct_output_current": {
                 "name": "Current Transformer Output Current"
             },
-            "sg_ct_range": {
+            "ct_range": {
                 "name": "Current Transformer Range"
             },
-            "sg_export_power_limitation_percentage": {
+            "export_power_limitation_percentage": {
                 "name": "Export Power Limitation Percentage"
             },
-            "sg_power_factor_setting": {
+            "power_factor_setting": {
                 "name": "Power Factor Setting"
             },
-            "sg_reactive_power_percentage_setting": {
+            "reactive_power_percentage_setting": {
                 "name": "Reactive power percentage setting"
             },
-            "sg_power_limitation_adjustment": {
+            "power_limitation_adjustment": {
                 "name": "Power limitation adjustment"
             },
-            "sg_reactive_power_adjustment": {
+            "reactive_power_adjustment": {
                 "name": "Reactive power adjustment"
+            },
+            "battery_charge_limit_control": {
+                "name": "Battery Charge Limit"
+            },
+            "battery_discharge_limit_control": {
+                "name": "Battery Discharge Limit"
+            },
+            "battery_min_soc_control": {
+                "name": "Battery Minimum SoC"
+            },
+            "output_current": {
+                "name": "Output Current"
             }
         },
         "text": {
             "firmware": {
                 "name": "Firmware version"
+            },
+            "serial_number": {
+                "name": "Serial number"
+            },
+            "control_firmware_version": {
+                "name": "Control Firmware Version"
+            }
+        },
+        "switch": {
+            "charger_enable": {
+                "name": "Charger Enable"
             }
         }
     },

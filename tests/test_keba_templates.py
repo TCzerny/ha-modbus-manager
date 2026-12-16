@@ -25,6 +25,23 @@ from test_scan_groups import normalize_scan_group  # Loads production constants.
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/modbus_manager"
+# The calculated firmware string keeps the key that already existed.
+KEBA_TRANSLATION_KEY = {
+    "firmware_version": "firmware",
+    "current_l1": "charging_current_l1",
+    "current_l2": "charging_current_l2",
+    "current_l3": "charging_current_l3",
+    "voltage_l1": "charging_voltage_l1",
+    "voltage_l2": "charging_voltage_l2",
+    "voltage_l3": "charging_voltage_l3",
+}
+
+
+def keba_translation_key(unique_id: str) -> str:
+    """Return the translation key stored for one KEBA unique_id."""
+    return KEBA_TRANSLATION_KEY.get(unique_id, unique_id)
+
+
 COMMON_ADDRESSES = {
     "charging_state_raw": 1000,
     "cable_state_raw": 1004,
@@ -222,13 +239,15 @@ class KebaTemplatesTest(unittest.TestCase):
                             language=language, model=model, uid=entity["unique_id"]
                         ):
                             key = entity["translation_key"]
-                            self.assertEqual(key, f"keba_{entity['unique_id']}")
+                            self.assertEqual(
+                                key, keba_translation_key(entity["unique_id"])
+                            )
                             self.assertTrue(translations[domain][key]["name"].strip())
                             expected[domain].add(key)
             for domain, keys in expected.items():
-                self.assertEqual(
-                    {key for key in translations[domain] if key.startswith("keba_")},
-                    keys,
+                self.assertTrue(keys <= set(translations[domain]))
+                self.assertFalse(
+                    any(key.startswith("keba_") for key in translations[domain])
                 )
 
     def test_localized_states_cover_exact_runtime_values_without_orphans(self):
@@ -240,14 +259,14 @@ class KebaTemplatesTest(unittest.TestCase):
                         entity["map"].values()
                     )
             for code in range(6):
-                expected.setdefault("keba_charging_state", set()).add(
+                expected.setdefault(keba_translation_key("charging_state"), set()).add(
                     self.render(
                         model, "charging_state", {"charging_state_raw": str(code)}
                     )
                 )
             for product in ("4212311", "4222311"):
                 for code in (0, 1, 3, 5, 7):
-                    expected.setdefault("keba_cable_state", set()).add(
+                    expected.setdefault(keba_translation_key("cable_state"), set()).add(
                         self.render(
                             model,
                             "cable_state",
@@ -262,17 +281,18 @@ class KebaTemplatesTest(unittest.TestCase):
             actual = {
                 key: set(value["state"])
                 for key, value in translations["sensor"].items()
-                if key.startswith("keba_") and "state" in value
+                if key in expected and "state" in value
             }
             self.assertEqual(actual, expected)
-            for domain in ("sensor", "binary_sensor"):
-                for key, value in translations[domain].items():
-                    if not key.startswith("keba_"):
-                        continue
-                    if domain == "binary_sensor":
-                        self.assertEqual(set(value["state"]), {"on", "off"})
-                    for label in value.get("state", {}).values():
+            for model, template in self.templates.items():
+                for entity in template["binary_sensors"]:
+                    value = translations["binary_sensor"][entity["translation_key"]]
+                    self.assertEqual(set(value["state"]), {"on", "off"})
+                    for label in value["state"].values():
                         self.assertTrue(label.strip())
+            for key in expected:
+                for label in translations["sensor"][key].get("state", {}).values():
+                    self.assertTrue(label.strip())
 
     def test_localized_configuration_fields_match_template_options(self):
         paths = (
@@ -389,7 +409,8 @@ class KebaTemplatesTest(unittest.TestCase):
             self.assertEqual(loaded["default_slave_id"], 255)
             for sensor in loaded["sensors"]:
                 self.assertEqual(
-                    sensor["translation_key"], f"keba_{sensor['unique_id']}"
+                    sensor["translation_key"],
+                    keba_translation_key(sensor["unique_id"]),
                 )
                 self.assertEqual(sensor["entity_type"], "sensor")
                 self.assertEqual(sensor["scan_group"], normalize_scan_group(sensor))

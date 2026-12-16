@@ -51,6 +51,7 @@ sensors:
 
   - name: "Serial Number"
     unique_id: "serial_number"
+    translation_key: "serial_number"
     address: 25
     input_type: "input"
     data_type: "string"
@@ -71,6 +72,7 @@ sensors:
 
   - name: "Manufacturer"
     unique_id: "manufacturer"
+    translation_key: "manufacturer"
     address: 100
     input_type: "input"
     data_type: "string"
@@ -91,6 +93,7 @@ sensors:
 
   - name: "Product Type"
     unique_id: "product_type"
+    translation_key: "product_type"
     address: 150
     input_type: "input"
     data_type: "string"
@@ -144,6 +147,7 @@ sensors:
   # Charging status
   - name: "Status"
     unique_id: "status"
+    translation_key: "status"
     address: 275
     input_type: "input"
     data_type: "string"
@@ -164,6 +168,7 @@ sensors:
 
   - name: "Cable Status"
     unique_id: "cable_status"
+    translation_key: "cable_status"
     address: 300
     input_type: "input"
     data_type: "uint16"
@@ -179,6 +184,7 @@ sensors:
   # Voltage measurements (firmware >= 2.0.35)
   - name: "Voltage Phase 1"
     unique_id: "voltage_phase_1"
+    translation_key: "charging_voltage_l1"
     address: 301
     input_type: "input"
     data_type: "float32"
@@ -192,6 +198,7 @@ sensors:
 
   - name: "Voltage Phase 2"
     unique_id: "voltage_phase_2"
+    translation_key: "charging_voltage_l2"
     address: 303
     input_type: "input"
     data_type: "float32"
@@ -205,6 +212,7 @@ sensors:
 
   - name: "Voltage Phase 3"
     unique_id: "voltage_phase_3"
+    translation_key: "charging_voltage_l3"
     address: 305
     input_type: "input"
     data_type: "float32"
@@ -273,6 +281,7 @@ sensors:
   # The electrical current measured by the node on phase 1,2,3
   - name: "Current Phase 1"
     unique_id: "current_phase_1"
+    translation_key: "charging_current_l1"
     address: 1006
     input_type: "input"
     data_type: "float32"
@@ -285,6 +294,7 @@ sensors:
 
   - name: "Current Phase 2"
     unique_id: "current_phase_2"
+    translation_key: "charging_current_l2"
     address: 1008
     input_type: "input"
     data_type: "float32"
@@ -297,6 +307,7 @@ sensors:
 
   - name: "Current Phase 3"
     unique_id: "current_phase_3"
+    translation_key: "charging_current_l3"
     address: 1010
     input_type: "input"
     data_type: "float32"
@@ -552,6 +563,7 @@ controls:
 calculated:
   - name: "Total Current"
     unique_id: "total_current"
+    translation_key: "total_current"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_current_phase_1]]', 'unavailable') and
@@ -570,6 +582,7 @@ calculated:
 
   - name: "Charging Power"
     unique_id: "charging_power"
+    translation_key: "charging_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_current_phase_1]]', 'unavailable') and
@@ -595,6 +608,7 @@ calculated:
 
   - name: "Max Total Current"
     unique_id: "max_total_current"
+    translation_key: "max_total_current"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_max_current_phase_1]]', 'unavailable') and
@@ -613,6 +627,7 @@ calculated:
 
   - name: "Max Charging Power"
     unique_id: "max_charging_power"
+    translation_key: "max_charging_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_actual_max_current_phase_1]]', 'unavailable') and
@@ -649,6 +664,7 @@ calculated:
   # Voltage calculations (firmware >= 2.0.35)
   - name: "Average Voltage"
     unique_id: "average_voltage"
+    translation_key: "average_voltage"
     type: "sensor"
     firmware_min_version: "2.0.35"
     availability: >-
@@ -706,6 +722,7 @@ calculated:
 binary_sensors:
   - name: "Charging Active"
     unique_id: "charging_active"
+    translation_key: "charging_active"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_charging_power]]', 'unavailable') }}

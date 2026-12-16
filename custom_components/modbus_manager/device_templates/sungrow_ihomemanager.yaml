@@ -78,6 +78,7 @@ sensors:
   # Device Information
   - name: Device Type Code
     unique_id: device_type_code
+    translation_key: "sungrow_device_type_code"
     address: 7999 # reg 8000
     input_type: input
     data_type: uint16
@@ -132,6 +133,7 @@ sensors:
   # System Capacity
   - name: Total Nominal Active Power
     unique_id: total_nominal_active_power
+    translation_key: "total_nominal_active_power"
     address: 8144 # reg 8145
     input_type: input
     data_type: uint32
@@ -177,6 +179,7 @@ sensors:
 
   - name: Battery Max Charge Power
     unique_id: battery_max_charge_power
+    translation_key: "battery_max_charge_power"
     address: 8150 # reg 8151
     input_type: input
     data_type: uint16
@@ -205,6 +208,7 @@ sensors:
 
   - name: Battery Max Discharge Power
     unique_id: battery_max_discharge_power
+    translation_key: "battery_max_discharge_power"
     address: 8152 # reg 8153
     input_type: input
     data_type: uint16
@@ -282,6 +286,7 @@ sensors:
 
   - name: Battery Power
     unique_id: battery_power
+    translation_key: "battery_power"
     address: 8160 # reg 8161
     input_type: input
     data_type: int32
@@ -297,6 +302,7 @@ sensors:
 
   - name: Battery Level SOC
     unique_id: battery_level
+    translation_key: "battery_level"
     address: 8162 # reg 8163
     input_type: input
     data_type: uint16
@@ -315,6 +321,7 @@ sensors:
 
   - name: Grid Import Energy
     unique_id: grid_import_energy
+    translation_key: "grid_import_energy"
     address: 8175 # reg 8176
     input_type: input
     data_type: uint32
@@ -331,6 +338,7 @@ sensors:
   # Note 1：This data is obtained through the GRID.CT sampling port of iHM;
   - name: Grid Export Energy
     unique_id: grid_export_energy
+    translation_key: "grid_export_energy"
     address: 8177 # reg 8178
     input_type: input
     data_type: uint32
@@ -346,6 +354,7 @@ sensors:
   # Application Software Version
   - name: Application Software Version
     unique_id: application_software_version
+    translation_key: "application_software_version"
     address: 8317 # reg 8318-8332
     input_type: input
     data_type: string
@@ -375,6 +384,7 @@ sensors:
   # EV charger active power (undocumented; community-verified, reg 8594-8601 / addr 8593-8599, #86)
   - name: Charger Active Power
     unique_id: charger_active_power
+    translation_key: "charger_active_power"
     address: 8593 # reg 8594-8595
     input_type: input
     data_type: int32
@@ -431,6 +441,7 @@ sensors:
 
   - name: Output Type Raw
     unique_id: output_type_raw
+    translation_key: "output_type_raw"
     address: 8553 # reg 8554
     input_type: input
     data_type: uint16
@@ -508,6 +519,7 @@ sensors:
   # Note: This data is obtained through the GRID-CT sampling port of iHM
   - name: Meter Phase A Active Power Raw
     unique_id: meter_phase_a_active_power_raw
+    translation_key: "meter_phase_a_active_power_raw"
     address: 8558 # reg 8559
     input_type: input
     data_type: int32
@@ -522,6 +534,7 @@ sensors:
 
   - name: Meter Phase B Active Power Raw
     unique_id: meter_phase_b_active_power_raw
+    translation_key: "meter_phase_b_active_power_raw"
     address: 8560 # reg 8561
     input_type: input
     data_type: int32
@@ -536,6 +549,7 @@ sensors:
 
   - name: Meter Phase C Active Power Raw
     unique_id: meter_phase_c_active_power_raw
+    translation_key: "meter_phase_c_active_power_raw"
     address: 8562 # reg 8563
     input_type: input
     data_type: int32
@@ -662,6 +676,7 @@ controls:
   - type: "select"
     name: "EMS Mode Selection"
     unique_id: "ems_mode_selection"
+    translation_key: "ems_mode_selection"
     address: 8023 # reg 8024
     input_type: "holding"
     data_type: "uint16"
@@ -826,6 +841,7 @@ controls:
   - type: "switch"
     name: "Charger Enable"
     unique_id: "charger_enable"
+    translation_key: "charger_enable"
     address: 8048 # reg 8049
     input_type: "holding"
     data_type: "uint16"
@@ -872,6 +888,7 @@ controls:
   - type: "number"
     name: "Active Power Limit Ratio"
     unique_id: "active_power_limit_ratio"
+    translation_key: "active_power_limit_ratio"
     address: 8051 # reg 8052
     input_type: "holding"
     data_type: "uint16"
@@ -918,6 +935,7 @@ calculated:
   # Net Grid Power
   - name: "Net Grid Power"
     unique_id: "net_grid_power"
+    translation_key: "net_grid_power"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_meter_active_power_raw]]', 'unavailable') }}
@@ -972,6 +990,7 @@ calculated:
   # Phase Power Calculations (Channel 1)
   - name: "Total Phase Power"
     unique_id: "total_phase_power"
+    translation_key: "total_phase_power"
     type: "sensor"
     availability: >-
       {{

@@ -126,6 +126,7 @@ sensors:
   # PV Data (MPPT 1 & 2)
   - name: PV total power
     unique_id: pv_total_power
+    translation_key: "pv_power_total"
     mm_group: "PV_total_power"
     address: 3001
     input_type: input
@@ -225,6 +226,7 @@ sensors:
   # Grid Data
   - name: Output power
     unique_id: output_power
+    translation_key: "output_power"
     mm_group: "PV_output_power"
     address: 3023
     input_type: input
@@ -254,6 +256,7 @@ sensors:
 
   - name: Grid voltage
     unique_id: grid_voltage
+    translation_key: "grid_voltage"
     mm_group: "PV_grid_voltage"
     address: 3026
     input_type: input
@@ -505,6 +508,7 @@ sensors:
 
   - name: Total generate energy
     unique_id: total_generation_energy
+    translation_key: "total_generation_energy"
     mm_group: "PV_total_energy"
     address: 3051
     input_type: input
@@ -521,6 +525,7 @@ sensors:
 
   - name: PV Energy total
     unique_id: pv_energy_total
+    translation_key: "pv_energy_total"
     mm_group: "PV_total_energy"
     address: 3053
     input_type: input
@@ -552,6 +557,7 @@ sensors:
 
   - name: PV1 Energy total
     unique_id: pv1_energy_total
+    translation_key: "pv1_energy_total"
     mm_group: "PV_total_energy"
     address: 3057
     input_type: input
@@ -583,6 +589,7 @@ sensors:
 
   - name: PV2 Energy total
     unique_id: pv2_energy_total
+    translation_key: "pv2_energy_total"
     mm_group: "PV_total_energy"
     address: 3061
     input_type: input
@@ -648,6 +655,7 @@ sensors:
 
   - name: Total energy to grid
     unique_id: total_energy_to_grid
+    translation_key: "total_energy_to_grid"
     mm_group: "PV_energy_export"
     address: 3073
     input_type: input
@@ -740,6 +748,7 @@ sensors:
 
   - name: IPM Inverter temperature
     unique_id: ipm_temperature
+    translation_key: "ipm_temperature"
     mm_group: "PV_temperature"
     address: 3094
     input_type: input
@@ -889,6 +898,7 @@ sensors:
 
   - name: Total discharge energy
     unique_id: total_discharge_energy
+    translation_key: "total_discharge_energy"
     mm_group: "PV_battery_energy"
     address: 3127
     input_type: input
@@ -924,6 +934,7 @@ sensors:
 
   - name: Total charge energy
     unique_id: total_charge_energy
+    translation_key: "total_charge_energy"
     mm_group: "PV_battery_energy"
     address: 3131
     input_type: input
@@ -973,6 +984,7 @@ sensors:
 
   - name: Battery voltage
     unique_id: battery_voltage
+    translation_key: "battery_voltage"
     mm_group: "PV_battery_voltage"
     address: 3169
     input_type: input
@@ -987,6 +999,7 @@ sensors:
 
   - name: Battery current
     unique_id: battery_current
+    translation_key: "battery_current"
     mm_group: "PV_battery_current"
     address: 3170
     input_type: input
@@ -1001,6 +1014,7 @@ sensors:
 
   - name: Battery SoC
     unique_id: battery_soc
+    translation_key: "battery_level"
     mm_group: "PV_battery_status"
     address: 3171
     input_type: input
@@ -1031,6 +1045,7 @@ sensors:
 
   - name: Charge power
     unique_id: charge_power
+    translation_key: "charge_power"
     mm_group: "PV_battery_power"
     address: 3180
     input_type: input
@@ -1074,6 +1089,7 @@ controls:
   - type: "text"
     name: "Control firmware version"
     unique_id: "control_firmware_version"
+    translation_key: "control_firmware_version"
     address: 12
     input_type: "holding"
     data_type: "string"
@@ -1084,6 +1100,7 @@ controls:
   - type: "text"
     name: "Serial number"
     unique_id: "serial_number"
+    translation_key: "serial_number"
     address: 3001
     input_type: "holding"
     data_type: "string"
@@ -1235,6 +1252,7 @@ calculated:
 
   - name: "Total PV Power"
     unique_id: "total_pv_power_calculated"
+    translation_key: "pv_power_total"
     type: "sensor"
     availability: >-
       {{
@@ -1249,6 +1267,7 @@ calculated:
 
   - name: "Battery Power"
     unique_id: "battery_power"
+    translation_key: "battery_power"
     type: "sensor"
     availability: >-
       {{
@@ -1286,6 +1305,7 @@ binary_sensors:
 
   - name: "Battery charging"
     unique_id: "battery_charging"
+    translation_key: "battery_charging"
     type: "binary_sensor"
     availability: >-
       {{
@@ -1306,6 +1326,7 @@ binary_sensors:
 
   - name: "Battery discharging"
     unique_id: "battery_discharging"
+    translation_key: "battery_discharging"
     type: "binary_sensor"
     availability: >-
       {{

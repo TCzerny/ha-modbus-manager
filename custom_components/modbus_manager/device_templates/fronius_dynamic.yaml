@@ -83,6 +83,7 @@ sensors:
   # Summary measurements (register 258-273)
   - name: "Grid Voltage L1"
     unique_id: "grid_voltage_l1"
+    translation_key: "grid_voltage_l1"
     address: 258
     input_type: "holding"
     data_type: "int32"
@@ -95,6 +96,7 @@ sensors:
 
   - name: "Grid Voltage L2"
     unique_id: "grid_voltage_l2"
+    translation_key: "grid_voltage_l2"
     address: 260
     input_type: "holding"
     data_type: "int32"
@@ -108,6 +110,7 @@ sensors:
 
   - name: "Grid Voltage L3"
     unique_id: "grid_voltage_l3"
+    translation_key: "grid_voltage_l3"
     address: 262
     input_type: "holding"
     data_type: "int32"
@@ -121,6 +124,7 @@ sensors:
 
   - name: "Grid Current L1"
     unique_id: "grid_current_l1"
+    translation_key: "grid_current_l1"
     address: 264
     input_type: "holding"
     data_type: "int32"
@@ -133,6 +137,7 @@ sensors:
 
   - name: "Grid Current L2"
     unique_id: "grid_current_l2"
+    translation_key: "grid_current_l2"
     address: 266
     input_type: "holding"
     data_type: "int32"
@@ -146,6 +151,7 @@ sensors:
 
   - name: "Grid Current L3"
     unique_id: "grid_current_l3"
+    translation_key: "grid_current_l3"
     address: 268
     input_type: "holding"
     data_type: "int32"
@@ -328,6 +334,7 @@ sensors:
 
   - name: "Phase A Power Factor"
     unique_id: "phase_a_power_factor"
+    translation_key: "phase_a_power_factor"
     address: 292
     input_type: "holding"
     data_type: "int32"
@@ -340,6 +347,7 @@ sensors:
 
   - name: "Phase B Power Factor"
     unique_id: "phase_b_power_factor"
+    translation_key: "phase_b_power_factor"
     address: 300
     input_type: "holding"
     data_type: "int32"
@@ -353,6 +361,7 @@ sensors:
 
   - name: "Phase C Power Factor"
     unique_id: "phase_c_power_factor"
+    translation_key: "phase_c_power_factor"
     address: 308
     input_type: "holding"
     data_type: "int32"
@@ -367,6 +376,7 @@ sensors:
   # Energy measurements (register 1024-1039) - kWh + Wh format
   - name: "Energy Consumed Total"
     unique_id: "energy_consumed_total"
+    translation_key: "total_consumed_energy"
     address: 1024
     input_type: "holding"
     data_type: "int32"
@@ -379,6 +389,7 @@ sensors:
 
   - name: "Energy Produced Total"
     unique_id: "energy_produced_total"
+    translation_key: "energy_produced_total"
     address: 1028
     input_type: "holding"
     data_type: "int32"
@@ -437,6 +448,7 @@ sensors:
   # SunSpec Model 160 - Multiple MPPT Inverter Extension (PV Data for multiple DC inputs)
   - name: "PV MPPT1 Voltage"
     unique_id: "pv_mppt1_voltage"
+    translation_key: "mppt1_voltage"
     address: 40255  # Fallback address
     sunspec_model: 160
     sunspec_offset: 0  # MPPT1 Voltage offset in Model 160
@@ -451,6 +463,7 @@ sensors:
 
   - name: "PV MPPT1 Current"
     unique_id: "pv_mppt1_current"
+    translation_key: "mppt1_current"
     address: 40256  # Fallback address
     sunspec_model: 160
     sunspec_offset: 1  # MPPT1 Current offset in Model 160
@@ -466,6 +479,7 @@ sensors:
 
   - name: "PV MPPT1 Power"
     unique_id: "pv_mppt1_power"
+    translation_key: "mppt1_power"
     address: 40257  # Fallback address
     sunspec_model: 160
     sunspec_offset: 2  # MPPT1 Power offset in Model 160
@@ -480,6 +494,7 @@ sensors:
 
   - name: "PV MPPT2 Voltage"
     unique_id: "pv_mppt2_voltage"
+    translation_key: "mppt2_voltage"
     address: 40260  # Fallback address
     sunspec_model: 160
     sunspec_offset: 5  # MPPT2 Voltage offset in Model 160
@@ -494,6 +509,7 @@ sensors:
 
   - name: "PV MPPT2 Current"
     unique_id: "pv_mppt2_current"
+    translation_key: "mppt2_current"
     address: 40261  # Fallback address
     sunspec_model: 160
     sunspec_offset: 6  # MPPT2 Current offset in Model 160
@@ -509,6 +525,7 @@ sensors:
 
   - name: "PV MPPT2 Power"
     unique_id: "pv_mppt2_power"
+    translation_key: "mppt2_power"
     address: 40262  # Fallback address
     sunspec_model: 160
     sunspec_offset: 7  # MPPT2 Power offset in Model 160
@@ -524,6 +541,7 @@ sensors:
   # SunSpec Model 124 - Battery Storage Control (for GEN24 Plus models)
   - name: "Battery Voltage"
     unique_id: "battery_voltage"
+    translation_key: "battery_voltage"
     address: 40002  # Fallback address
     sunspec_model: 124
     sunspec_offset: 0  # Battery Voltage offset in Model 124
@@ -539,6 +557,7 @@ sensors:
 
   - name: "Battery Current"
     unique_id: "battery_current"
+    translation_key: "battery_current"
     address: 40003  # Fallback address
     sunspec_model: 124
     sunspec_offset: 1  # Battery Current offset in Model 124
@@ -554,6 +573,7 @@ sensors:
 
   - name: "Battery Power"
     unique_id: "battery_power"
+    translation_key: "battery_power"
     address: 40004  # Fallback address
     sunspec_model: 124
     sunspec_offset: 2  # Battery Power offset in Model 124
@@ -568,6 +588,7 @@ sensors:
 
   - name: "Battery SOC"
     unique_id: "battery_soc"
+    translation_key: "battery_level"
     address: 40006  # Fallback address
     sunspec_model: 124
     sunspec_offset: 4  # Battery SOC offset in Model 124
@@ -585,6 +606,7 @@ sensors:
 calculated:
   - name: "PV Power Total"
     unique_id: "pv_power_total"
+    translation_key: "pv_power_total"
     template: "{PREFIX}_pv_dc_power + {PREFIX}_pv_mppt1_power + {PREFIX}_pv_mppt2_power"
     unit_of_measurement: "W"
     device_class: "power"
@@ -592,6 +614,7 @@ calculated:
 
   - name: "Grid Power Total"
     unique_id: "grid_power_total"
+    translation_key: "grid_power_total"
     template: "{PREFIX}_grid_power_l1 + {PREFIX}_grid_power_l2 + {PREFIX}_grid_power_l3"
     unit_of_measurement: "W"
     device_class: "power"

@@ -7,9 +7,7 @@ import unittest
 from pathlib import Path
 
 import yaml
-
 from test_register_optimizer import ranges
-
 
 TEMPLATE_PATH = (
     Path(__file__).resolve().parents[1]
@@ -65,9 +63,20 @@ class IneproPro380ModTemplateTest(unittest.TestCase):
         self.assertEqual(len(self.sensors), 17)
         self.assertTrue(all(keys))
         self.assertEqual(len(keys), len(set(keys)))
+        shared = {
+            "l1_current": "grid_current_l1",
+            "l2_current": "grid_current_l2",
+            "l3_current": "grid_current_l3",
+            "l1_voltage": "grid_voltage_l1",
+            "l2_voltage": "grid_voltage_l2",
+            "l3_voltage": "grid_voltage_l3",
+        }
         self.assertEqual(
             set(keys),
-            {f"inepro_pro380_{unique_id}" for unique_id in EXPECTED_REGISTER_DEFINITIONS},
+            {
+                shared.get(unique_id, unique_id)
+                for unique_id in EXPECTED_REGISTER_DEFINITIONS
+            },
         )
 
         for translation_path in TRANSLATION_PATHS:
@@ -104,7 +113,10 @@ class IneproPro380ModTemplateTest(unittest.TestCase):
     def test_power_factor_layout_and_transaction_boundaries(self):
         pf = [sensor for sensor in self.sensors if "Power Factor" in sensor["name"]]
         self.assertEqual(
-            [(sensor["address"], sensor["scan_interval"], sensor["read_group"]) for sensor in pf],
+            [
+                (sensor["address"], sensor["scan_interval"], sensor["read_group"])
+                for sensor in pf
+            ],
             [
                 (0x502A, 300, "pro380_pf_total"),
                 (0x502C, 60, "pro380_pf_phases"),

@@ -41,6 +41,7 @@ sensors:
   # Device identification
   - name: "Product ID"
     unique_id: "id"
+    translation_key: "id"
     address: 5000
     input_type: "holding"
     data_type: "uint16"
@@ -52,6 +53,7 @@ sensors:
 
   - name: "Serial Number"
     unique_id: "serial_number"
+    translation_key: "serial_number"
     address: 5001
     input_type: "holding"
     data_type: "string"
@@ -64,6 +66,7 @@ sensors:
 
   - name: "Firmware Version (raw)"
     unique_id: "firmware_version_raw"
+    translation_key: "firmware_version_raw"
     address: 5007
     input_type: "holding"
     data_type: "uint32"
@@ -105,6 +108,7 @@ sensors:
   # installation rating!
   - name: "Charging Current (Maximum)"
     unique_id: "charging_current_maximum"
+    translation_key: "maximum_charging_current"
     address: 5017
     input_type: "holding"
     data_type: "uint16"
@@ -134,6 +138,7 @@ sensors:
 
   - name: "Total Energy"
     unique_id: "total_energy"
+    translation_key: "total_energy"
     address: 5023
     input_type: "holding"
     data_type: "uint32"
@@ -184,6 +189,7 @@ sensors:
   # Charging status
   - name: "Status (raw)"
     unique_id: "status_raw"
+    translation_key: "status_raw"
     address: 5015
     input_type: "holding"
     data_type: "uint16"
@@ -195,6 +201,7 @@ sensors:
 
   - name: "Status"
     unique_id: "status"
+    translation_key: "status"
     address: 5015
     input_type: "holding"
     data_type: "uint16"
@@ -226,6 +233,7 @@ sensors:
   # Measurements
   - name: "Power Phase 1"
     unique_id: "power_phase_1"
+    translation_key: "power_phase_1"
     address: 5011
     input_type: "holding"
     data_type: "uint16"
@@ -240,6 +248,7 @@ sensors:
 
   - name: "Power Phase 2"
     unique_id: "power_phase_2"
+    translation_key: "power_phase_2"
     address: 5012
     input_type: "holding"
     data_type: "uint16"
@@ -254,6 +263,7 @@ sensors:
 
   - name: "Power Phase 3"
     unique_id: "power_phase_3"
+    translation_key: "power_phase_3"
     address: 5013
     input_type: "holding"
     data_type: "uint16"
@@ -281,6 +291,7 @@ sensors:
 
   - name: "Current"
     unique_id: "current"
+    translation_key: "current"
     address: 5018
     input_type: "holding"
     data_type: "uint16"
@@ -308,6 +319,7 @@ sensors:
 
   - name: "Session Energy"
     unique_id: "session_energy"
+    translation_key: "session_energy"
     address: 5021
     input_type: "holding"
     data_type: "uint16"
@@ -432,6 +444,7 @@ controls:
 
   - name: "Charging Mode"
     unique_id: "charging_mode"
+    translation_key: "charging_mode"
     address: 5009
     input_type: "holding"
     data_type: "uint16"
@@ -538,6 +551,7 @@ binary_sensors:
 
   - name: "Error"
     unique_id: "error_detected"
+    translation_key: "error_detected"
     type: "binary_sensor"
     mm_group: "EV_charging_status"
     device_class: "problem"

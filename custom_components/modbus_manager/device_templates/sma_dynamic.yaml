@@ -100,6 +100,7 @@ sensors:
 
   - name: "DC Power"
     unique_id: "dc_power"
+    translation_key: "dc_power"
     address: 30773
     input_type: "input"
     data_type: "uint32"
@@ -114,6 +115,7 @@ sensors:
   # AC Data (registers 30775-30781)
   - name: "AC Power Total"
     unique_id: "ac_power_total"
+    translation_key: "ac_power_total"
     address: 30775
     input_type: "input"
     data_type: "uint32"
@@ -171,6 +173,7 @@ sensors:
 calculated:
   - name: "PV Power Total"
     unique_id: "pv_power_total"
+    translation_key: "pv_power_total"
     template: "{PREFIX}_dc_power"
     unit_of_measurement: "W"
     device_class: "power"

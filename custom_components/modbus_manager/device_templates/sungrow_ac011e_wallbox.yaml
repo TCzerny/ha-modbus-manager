@@ -49,6 +49,7 @@ dynamic_config:
 sensors:
   - name: "Device Type Code"
     unique_id: "device_type_code"
+    translation_key: "sungrow_device_type_code"
     address: 21223
     input_type: input
     data_type: uint16
@@ -96,6 +97,7 @@ sensors:
 
   - name: "Minimum Charging Power"
     unique_id: "minimum_charging_power"
+    translation_key: "minimum_charging_power"
     address: 21271
     input_type: input
     data_type: uint16
@@ -109,6 +111,7 @@ sensors:
 
   - name: "Maximum Charging Power"
     unique_id: "maximum_charging_power"
+    translation_key: "maximum_charging_power"
     address: 21272
     input_type: input
     data_type: uint16
@@ -122,6 +125,7 @@ sensors:
 
   - name: "Total Energy"
     unique_id: "total_energy"
+    translation_key: "total_energy"
     address: 21299
     input_type: input
     data_type: uint32
@@ -137,6 +141,7 @@ sensors:
 
   - name: "Phase A Charging Voltage"
     unique_id: "phase_a_charging_voltage"
+    translation_key: "charging_voltage_l1"
     address: 21301
     input_type: input
     data_type: uint16
@@ -150,6 +155,7 @@ sensors:
 
   - name: "Phase A Charging Current"
     unique_id: "phase_a_charging_current"
+    translation_key: "charging_current_l1"
     address: 21302
     input_type: input
     data_type: uint16
@@ -163,6 +169,7 @@ sensors:
 
   - name: "Phase B Charging Voltage"
     unique_id: "phase_b_charging_voltage"
+    translation_key: "charging_voltage_l2"
     address: 21303
     input_type: input
     data_type: uint16
@@ -176,6 +183,7 @@ sensors:
 
   - name: "Phase B Charging Current"
     unique_id: "phase_b_charging_current"
+    translation_key: "charging_current_l2"
     address: 21304
     input_type: input
     data_type: uint16
@@ -189,6 +197,7 @@ sensors:
 
   - name: "Phase C Charging Voltage"
     unique_id: "phase_c_charging_voltage"
+    translation_key: "charging_voltage_l3"
     address: 21305
     input_type: input
     data_type: uint16
@@ -202,6 +211,7 @@ sensors:
 
   - name: "Phase C Charging Current"
     unique_id: "phase_c_charging_current"
+    translation_key: "charging_current_l3"
     address: 21306
     input_type: input
     data_type: uint16
@@ -215,6 +225,7 @@ sensors:
 
   - name: "Charging Power"
     unique_id: "charging_power"
+    translation_key: "charging_power"
     address: 21307
     input_type: input
     data_type: uint32
@@ -228,6 +239,7 @@ sensors:
 
   - name: "Charging Energy"
     unique_id: "charging_energy"
+    translation_key: "charging_energy"
     address: 21309
     input_type: input
     data_type: uint32
@@ -241,6 +253,7 @@ sensors:
 
   - name: "Charging Status"
     unique_id: "charging_status_raw"
+    translation_key: "charging_status_raw"
     address: 21316
     input_type: input
     data_type: uint16
@@ -358,6 +371,7 @@ controls:
   - type: "number"
     name: "Output Current"
     unique_id: "output_current"
+    translation_key: "output_current"
     address: 21202
     input_type: holding
     data_type: uint16
@@ -386,6 +400,7 @@ controls:
   - type: "switch"
     name: "Charger Enable"
     unique_id: "charger_enable"
+    translation_key: "charger_enable"
     address: 21210
     input_type: holding
     data_type: uint16
@@ -474,6 +489,7 @@ calculated:
 
   - name: "Charging Duration"
     unique_id: "charging_duration"
+    translation_key: "charging_duration"
     type: "sensor"
     availability: >-
       {{ states('[[mm:sensor:{PREFIX}_charging_start_time_raw]]') | is_number and
@@ -505,6 +521,7 @@ calculated:
 binary_sensors:
   - name: "Charging Active"
     unique_id: "charging_active"
+    translation_key: "charging_active"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_charging_status_raw]]', 'unavailable') }}

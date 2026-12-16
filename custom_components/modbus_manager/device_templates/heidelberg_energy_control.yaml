@@ -46,6 +46,7 @@ sensors:
 
   - name: "Status"
     unique_id: "status"
+    translation_key: "status"
     address: 5
     input_type: input
     data_type: uint16
@@ -67,6 +68,7 @@ sensors:
   # Current measurements (scale 0.1 A)
   - name: "Current Phase 1"
     unique_id: "current_phase_1"
+    translation_key: "charging_current_l1"
     address: 6
     input_type: input
     data_type: uint16
@@ -81,6 +83,7 @@ sensors:
 
   - name: "Current Phase 2"
     unique_id: "current_phase_2"
+    translation_key: "charging_current_l2"
     address: 7
     input_type: input
     data_type: uint16
@@ -95,6 +98,7 @@ sensors:
 
   - name: "Current Phase 3"
     unique_id: "current_phase_3"
+    translation_key: "charging_current_l3"
     address: 8
     input_type: input
     data_type: uint16
@@ -126,6 +130,7 @@ sensors:
   # Voltage (direct V)
   - name: "Voltage Phase 1"
     unique_id: "voltage_phase_1"
+    translation_key: "charging_voltage_l1"
     address: 10
     input_type: input
     data_type: uint16
@@ -138,6 +143,7 @@ sensors:
 
   - name: "Voltage Phase 2"
     unique_id: "voltage_phase_2"
+    translation_key: "charging_voltage_l2"
     address: 11
     input_type: input
     data_type: uint16
@@ -150,6 +156,7 @@ sensors:
 
   - name: "Voltage Phase 3"
     unique_id: "voltage_phase_3"
+    translation_key: "charging_voltage_l3"
     address: 12
     input_type: input
     data_type: uint16
@@ -177,6 +184,7 @@ sensors:
   # Power in VA (1000 = 1 kVA)
   - name: "Charging Power"
     unique_id: "charging_power"
+    translation_key: "charging_power"
     address: 14
     input_type: input
     data_type: uint16
@@ -255,6 +263,7 @@ sensors:
 
   - name: "Application Software Version"
     unique_id: "application_software_version"
+    translation_key: "application_software_version"
     address: 203
     input_type: input
     data_type: uint16
@@ -279,6 +288,7 @@ sensors:
 
   - name: "FailSafe Current"
     unique_id: "failsafe_current_raw"
+    translation_key: "failsafe_current_raw"
     address: 262
     input_type: holding
     data_type: uint16
@@ -377,6 +387,7 @@ controls:
 calculated:
   - name: "Total Current"
     unique_id: "total_current"
+    translation_key: "total_current"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_current_phase_1]]', 'unavailable') }}
@@ -393,6 +404,7 @@ calculated:
 
   - name: "Average Voltage"
     unique_id: "average_voltage"
+    translation_key: "average_voltage"
     type: "sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_voltage_phase_1]]', 'unavailable') }}
@@ -411,6 +423,7 @@ calculated:
 binary_sensors:
   - name: "Charging Active"
     unique_id: "charging_active"
+    translation_key: "charging_active"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_status]]', 'unavailable') }}
@@ -422,6 +435,7 @@ binary_sensors:
 
   - name: "Vehicle Connected"
     unique_id: "vehicle_connected"
+    translation_key: "vehicle_connected"
     type: "binary_sensor"
     availability: >-
       {{ not is_state('[[mm:sensor:{PREFIX}_status]]', 'unavailable') }}
