@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-16
+
 ### 🐛 Fixed
 
 - **`increasing_time` calculated sensors ([#154](https://github.com/TCzerny/ha-modbus-manager/issues/154))**: The clock is the source register's own decode time, in whatever scan group that register uses. A repeated kWh value moves the clock and adds nothing, so a night of `0.0` is not added on the first morning rise. `unique_id` unchanged. Reload the device or hub to refresh `pv_generation_hours_today`.
+- **SMA DC voltage (address 30771)**: Scale is 0.01 V, matching the manual. Template v1.0.2.
+
+### ✨ Added
+
+- **SMA Sunny Tripower/Boy (template v1.0.2)**: Daily yield (30535). DC input 2 current, voltage, and power (30957, 30959, 30961) when the model has two MPPTs. AC line voltages (30783–30793), line currents (30795–30801), frequency (30803), and reactive power (30805–30811).
 
 ### 🔄 Changed
 
