@@ -10,7 +10,7 @@ display_name: "Sungrow AC011E Wallbox"
 description: "Sungrow AC011E-01 EV wallbox (L1). Supports AC007-00, AC011E-01, AC22E-01."
 manufacturer: "Sungrow"
 model: "AC007 / AC011 / AC22"
-version: 1.1.7
+version: 1.1.8
 default_prefix: "WB"
 default_slave_id: 3
 # WiNet-S hub: forwarding Modbus ID from the dongle device list (often 2 or 3).
@@ -168,7 +168,7 @@ sensors:
     state_class: "measurement"
     scan_group: medium
     mm_group: "EV_charging_measurement"
-    icon: "mdi:current-dc"
+    icon: "mdi:lightning-bolt"
 
   - name: "Phase B Charging Voltage"
     unique_id: "phase_b_charging_voltage"
@@ -196,7 +196,7 @@ sensors:
     state_class: "measurement"
     scan_group: medium
     mm_group: "EV_charging_measurement"
-    icon: "mdi:current-dc"
+    icon: "mdi:lightning-bolt"
 
   - name: "Phase C Charging Voltage"
     unique_id: "phase_c_charging_voltage"
@@ -224,7 +224,7 @@ sensors:
     state_class: "measurement"
     scan_group: medium
     mm_group: "EV_charging_measurement"
-    icon: "mdi:current-dc"
+    icon: "mdi:lightning-bolt"
 
   - name: "Charging Power"
     unique_id: "charging_power"
@@ -464,7 +464,7 @@ controls:
     button_press_value: 0
     scan_group: medium
     mm_group: "EV_charging_control"
-    icon: "mdi:play"
+    icon: "mdi:play-circle"
 
   - type: "button"
     name: "Stop Charging"
@@ -476,7 +476,7 @@ controls:
     button_press_value: 1
     scan_group: medium
     mm_group: "EV_charging_control"
-    icon: "mdi:stop"
+    icon: "mdi:stop-circle"
 
 # Calculated sensors
 calculated:
@@ -518,7 +518,7 @@ calculated:
       {% set sec = (states('[[mm:sensor:{PREFIX}_charging_end_time_raw]]') | int) - (states('[[mm:sensor:{PREFIX}_charging_start_time_raw]]') | int) %}
       {{ '%d:%02d' | format(sec // 3600, (sec % 3600) // 60) }}
     mm_group: "EV_charging_status"
-    icon: "mdi:clock-outline"
+    icon: "mdi:timer-outline"
 
   - name: "Charged Range"
     unique_id: "charged_range"

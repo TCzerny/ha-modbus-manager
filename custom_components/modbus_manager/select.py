@@ -61,8 +61,6 @@ class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
             set_force_update=True,
             set_category=True,
         )
-        self._attr_icon = register_config.get("icon")
-
         # Select-specific properties
         self._attr_options = list(register_config.get("options", {}).values())
         self._attr_current_option = None

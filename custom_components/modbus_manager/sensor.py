@@ -175,8 +175,6 @@ class ModbusCoordinatorSensor(ModbusEntity, CoordinatorEntity, SensorEntity):
             scan_interval=self._scan_interval,
         )
 
-        self._attr_icon = register_config.get("icon")
-
         # Create register key for data lookup
         self.register_key = self._create_register_key(register_config)
 

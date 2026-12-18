@@ -84,7 +84,6 @@ class KeepaliveGroupSwitch(_KeepaliveGroupEntity, SwitchEntity):
     """Turns cyclic writes of a group on or off. Always starts off."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:repeat"
 
     def __init__(self, manager: KeepaliveManager, group: GroupState) -> None:
         super().__init__(manager, group)
@@ -118,7 +117,6 @@ class KeepaliveGroupStatusSensor(_KeepaliveGroupEntity, SensorEntity):
     """Shows whether a group is off, active or stopped, plus counters."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_icon = "mdi:repeat-variant"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["off", "active", "stopped"]
     # Counters and timestamps change every round; keep them out of the recorder.

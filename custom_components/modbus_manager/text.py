@@ -110,8 +110,6 @@ class ModbusCoordinatorText(ModbusEntity, TextEntity):
             set_force_update=True,
             set_category=True,
         )
-        self._attr_icon = register_config.get("icon")
-
         # Get device info from register_config (provided by coordinator)
         device_info = register_config.get("device_info")
         if not device_info:

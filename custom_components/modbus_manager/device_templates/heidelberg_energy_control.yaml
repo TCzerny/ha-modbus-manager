@@ -8,7 +8,7 @@ description: "Amperfied Heidelberg Energy Control Wallbox EV Charger (Modbus RTU
 manufacturer: "Amperfied"
 model: "Heidelberg Energy Control"
 type: "ev_charger"
-version: 1.0.2
+version: 1.0.3
 firmware_version: "1.0.8"
 default_prefix: "HEC"
 default_slave_id: 1
@@ -242,7 +242,7 @@ sensors:
     scan_group: slow
     mm_group: "EV_device_info"
     entity_category: "diagnostic"
-    icon: "mdi:gauge"
+    icon: "mdi:gauge-full"
 
   - name: "HW Min Current"
     unique_id: "hw_min_current"
@@ -255,7 +255,7 @@ sensors:
     scan_group: slow
     mm_group: "EV_device_info"
     entity_category: "diagnostic"
-    icon: "mdi:gauge"
+    icon: "mdi:gauge-empty"
 
   # Hardware variant, Application Software (V1.0.3, V1.0.5)
   - name: "Hardware Variant"
@@ -293,7 +293,7 @@ sensors:
     device_class: "current"
     scan_group: medium
     mm_group: "EV_max_current_actual"
-    icon: "mdi:gauge"
+    icon: "mdi:gauge-full"
 
   - name: "FailSafe Current"
     unique_id: "failsafe_current_raw"

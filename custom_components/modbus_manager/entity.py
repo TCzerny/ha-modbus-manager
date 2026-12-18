@@ -8,7 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo, Entity, EntityCategory
 
 from .const import DOMAIN
-from .device_utils import apply_template_entity_display
+from .device_utils import apply_template_entity_display, apply_template_icon
 
 
 class ModbusEntity(Entity):
@@ -40,6 +40,7 @@ class ModbusEntity(Entity):
             register_config,
             fallback_name=fallback_name,
         )
+        apply_template_icon(self, register_config, domain)
         self._attr_unique_id = register_config.get("unique_id", "unknown")
         default_entity_id = register_config.get("default_entity_id")
         if default_entity_id:

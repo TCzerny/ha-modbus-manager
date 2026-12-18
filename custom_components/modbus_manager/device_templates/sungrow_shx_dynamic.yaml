@@ -6,7 +6,7 @@ display_name: "Sungrow SH Series Inverter"
 description: "Dynamic template for Sungrow SHx inverters: RS, RT, T, MG*RL, SH*RL. SH50–125CX not included yet."
 manufacturer: "Sungrow"
 model: "SH Series"
-version: 1.2.35
+version: 1.2.36
 default_prefix: "SG"
 default_slave_id: 1
 type: "PV_Hybrid_Inverter"
@@ -5600,6 +5600,7 @@ calculated:
       {% else %}
         Standby
       {% endif %}
+    icon: "mdi:power-sleep"
     icon_template: >-
       {% set power = states('[[mm:sensor:{PREFIX}_total_dc_power]]') | float(0) %}
       {% set temp = states('[[mm:sensor:{PREFIX}_inverter_temperature]]') | float(0) %}
@@ -5632,6 +5633,7 @@ calculated:
       {% else %}
         Balanced
       {% endif %}
+    icon: "mdi:scale-balance"
     icon_template: >-
       {% set import_power = states('[[mm:sensor:{PREFIX}_meter_active_power]]') | float(0) %}
       {% if import_power > 500 %}
@@ -5662,6 +5664,7 @@ calculated:
       {% else %}
         Idle
       {% endif %}
+    icon: "mdi:battery-outline"
     icon_template: >-
       {% set soc = states('[[mm:sensor:{PREFIX}_battery_level]]') | float(0) %}
       {% set power = states('[[mm:sensor:{PREFIX}_signed_battery_power]]') | float(0) %}
@@ -5728,6 +5731,7 @@ calculated:
       {% else %}
         Critical
       {% endif %}
+    icon: "mdi:battery-alert"
     icon_template: >-
       {% set soh = states('[[mm:sensor:{PREFIX}_battery_state_of_health]]') | float(0) %}
       {% if soh >= 90 %}

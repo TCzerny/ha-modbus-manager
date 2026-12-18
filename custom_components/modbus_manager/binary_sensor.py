@@ -237,7 +237,6 @@ class ModbusCoordinatorBinarySensor(ModbusEntity, BinarySensorEntity):
             set_category=True,
             default_category=EntityCategory.DIAGNOSTIC,
         )
-        self._attr_icon = register_config.get("icon")
         device_class = register_config.get("device_class")
         if device_class in (None, "", "None"):
             device_class = None

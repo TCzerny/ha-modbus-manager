@@ -20,7 +20,7 @@ description: >-
 model: "EVSE"
 manufacturer: "AEFA (EM2GO/Greenlight/evpartner/Kallik/AMPHAWK/ANS)"
 type: "ev_charger"
-version: 1.0.0
+version: 1.0.1
 firmware_version: "1.0"
 default_slave_id: 255
 default_prefix: "AEFA"
@@ -125,7 +125,7 @@ sensors:
     device_class: current
     state_class: measurement
     mm_group: "EV_measurements"
-    icon: "mdi:current-ac"
+    icon: "mdi:lightning-bolt"
 
   - name: "Charge Current L2"
     unique_id: "charge_current_l2"
@@ -140,7 +140,7 @@ sensors:
     device_class: current
     state_class: measurement
     mm_group: "EV_measurements"
-    icon: "mdi:current-ac"
+    icon: "mdi:lightning-bolt"
     condition: "phases >= 2"
 
   - name: "Charge Current L3"
@@ -156,7 +156,7 @@ sensors:
     device_class: current
     state_class: measurement
     mm_group: "EV_measurements"
-    icon: "mdi:current-ac"
+    icon: "mdi:lightning-bolt"
     condition: "phases >= 3"
 
   - name: "Active Power"
@@ -293,7 +293,7 @@ sensors:
     count: 3
     scan_interval: 600
     mm_group: "EV_device_info"
-    icon: "mdi:label"
+    icon: "mdi:barcode"
     entity_category: "diagnostic"
 
   - name: "Charging Energy"
@@ -309,7 +309,7 @@ sensors:
     device_class: energy
     state_class: total
     mm_group: "EV_measurements"
-    icon: "mdi:battery-charging"
+    icon: "mdi:meter-electric"
 
   - name: "Charging Duration"
     unique_id: "charging_duration"
@@ -338,7 +338,7 @@ sensors:
     device_class: voltage
     state_class: measurement
     mm_group: "EV_measurements"
-    icon: "mdi:flash"
+    icon: "mdi:lightning-bolt"
 
   - name: "Voltage L2"
     unique_id: "voltage_l2"
@@ -353,7 +353,7 @@ sensors:
     device_class: voltage
     state_class: measurement
     mm_group: "EV_measurements"
-    icon: "mdi:flash"
+    icon: "mdi:lightning-bolt"
     condition: "phases >= 2"
 
   - name: "Voltage L3"
@@ -369,7 +369,7 @@ sensors:
     device_class: voltage
     state_class: measurement
     mm_group: "EV_measurements"
-    icon: "mdi:flash"
+    icon: "mdi:lightning-bolt"
     condition: "phases >= 3"
 
 controls:

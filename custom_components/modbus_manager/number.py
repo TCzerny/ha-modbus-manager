@@ -85,7 +85,6 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
             "unit_of_measurement", ""
         )
         self._attr_device_class = register_config.get("device_class")
-        self._attr_icon = register_config.get("icon")
 
         # Number-specific properties
         raw_min_value = register_config.get("min_value", 0)

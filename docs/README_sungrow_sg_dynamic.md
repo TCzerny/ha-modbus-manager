@@ -11,7 +11,7 @@
 - **Default prefix**: SG
 - **Default slave ID**: 1
 - **Firmware**: SAPPHIRE-H_xxxx
-- **Template version**: 1.3.4
+- **Template version**: 1.3.5
 - **Description**: Dynamic template for Sungrow SG series residential and commercial PV grid-connected inverters. Based on Communication Protocol V1.1.53. (RS, RT, HX, KTL, KTL-MT, HV/BF, CX Series)
 
 ## Dynamic Configuration

@@ -11,7 +11,7 @@
 - **Default prefix**: evcs
 - **Default slave ID**: 1
 - **Firmware**: 2.05
-- **Template version**: 0.2
+- **Template version**: 0.2.1
 - **Description**: Victron EV Charging Station (including NS)
 
 ## Dynamic Configuration

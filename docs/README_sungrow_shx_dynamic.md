@@ -11,7 +11,7 @@
 - **Default prefix**: SG
 - **Default slave ID**: 1
 - **Firmware**: 03011.95.01
-- **Template version**: 1.2.35
+- **Template version**: 1.2.36
 - **Description**: Dynamic template for Sungrow SHx inverters: RS, RT, T, MG*RL, SH*RL. SH50–125CX not included yet.
 
 ## Dynamic Configuration

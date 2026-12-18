@@ -1,6 +1,6 @@
 name: "Victron EV Charging Station"
 display_name: "Victron EV Charging Station"
-version: 0.2
+version: 0.2.1
 # "EV Charging Station" and "EV Charging Station NS" function the same over the Modbus interface
 # Victron's Modbus TCP register list uses FC3 (read holding / write holding). Home Assistant maps
 # those as input_type: holding even when the spreadsheet labels cells as read-only.
@@ -153,7 +153,7 @@ sensors:
     device_class: "energy"
     state_class: "total_increasing"
     mm_group: "EV_measurements"
-    icon: "mdi:battery-clock"
+    icon: "mdi:meter-electric"
 
   - name: "Reboot Count"
     unique_id: "reboot_count"
@@ -293,7 +293,7 @@ sensors:
     device_class: "power"
     state_class: "measurement"
     mm_group: "EV_measurements"
-    icon: "mdi:lightning-bolt"
+    icon: "mdi:ev-station"
 
   - name: "Current"
     unique_id: "current"
@@ -322,7 +322,7 @@ sensors:
     device_class: "duration"
     state_class: "total"
     mm_group: "EV_measurements"
-    icon: "mdi:clock-fast"
+    icon: "mdi:timer-outline"
 
   - name: "Session Energy"
     unique_id: "session_energy"

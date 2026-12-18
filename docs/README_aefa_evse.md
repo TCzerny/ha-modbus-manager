@@ -11,7 +11,7 @@
 - **Default prefix**: AEFA
 - **Default slave ID**: 255
 - **Firmware**: 1.0
-- **Template version**: 1.0.0
+- **Template version**: 1.0.1
 - **Description**: AEFA EVSE, sold under EM2GO, Greenlight GNLT, evpartner e-Vision, IGLU Kallik, Voltant AMPHAWK, and ANS/Honors brands (there might be others).
 
 ## Dynamic Configuration

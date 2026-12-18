@@ -389,14 +389,7 @@ class ModbusCalculatedSensor(
         self._static_icon = config.get("icon")
         self._unsubscribe_dependency_listener = None
         self._unsubscribe_coordinator_listener = None
-        if self._static_icon:
-            self._attr_icon = self._static_icon
-            _LOGGER.debug(
-                "Static icon set for calculated sensor %s: %s",
-                self._log_label,
-                self._static_icon,
-            )
-        elif self._raw_icon:
+        if self._raw_icon:
             _LOGGER.debug(
                 "Dynamic icon template set for calculated sensor %s", self._log_label
             )
@@ -907,9 +900,13 @@ class ModbusCalculatedSensor(
                         self._log_label,
                         str(icon_error),
                     )
-                    # Keep existing icon or use static icon as fallback
-                    if self._static_icon:
+                    # Keep a rendered icon. A keyed default comes from icons.json.
+                    if self._static_icon and not getattr(
+                        self, "_attr_translation_key", None
+                    ):
                         self._attr_icon = self._static_icon
+                    elif "_attr_icon" in vars(self):
+                        del self._attr_icon
 
         except Exception as e:
             message = str(e)
@@ -1007,7 +1004,6 @@ class ModbusCalculatedBinarySensor(
 
         # Entity attributes
         self._attr_device_class = config.get("device_class")
-        self._attr_icon = config.get("icon")
         self._attr_is_on = None
 
         self._mm_group = get_entity_mm_group(config) or "calculated"

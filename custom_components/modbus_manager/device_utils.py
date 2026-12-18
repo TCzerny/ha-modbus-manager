@@ -1,8 +1,11 @@
 """Device utilities for consistent device creation across all platforms."""
 
 import asyncio
+import json
 import logging
 import re
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from homeassistant.config_entries import ConfigEntry
@@ -655,6 +658,44 @@ def apply_template_entity_display(
     entity._attr_entity_registry_enabled_default = template_enabled_by_default(
         register_config
     )
+
+
+@lru_cache(maxsize=1)
+def _icons_json_keys() -> frozenset[tuple[str, str]]:
+    """Return ``(platform, translation_key)`` pairs that ``icons.json`` defines."""
+    path = Path(__file__).with_name("icons.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    keys: set[tuple[str, str]] = set()
+    entity = data.get("entity", {})
+    if not isinstance(entity, dict):
+        return frozenset()
+    for platform, rows in entity.items():
+        if not isinstance(rows, dict):
+            continue
+        for key in rows:
+            keys.add((str(platform), str(key)))
+    return frozenset(keys)
+
+
+def apply_template_icon(
+    entity: Any, register_config: dict[str, Any], platform: str
+) -> None:
+    """Leave a keyed static icon to ``icons.json``.
+
+    A Generic Device row may carry a translation key that ``icons.json`` does
+    not list. That row still sets ``_attr_icon`` from the stored icon. A row
+    without a translation key does the same. ``unique_id`` is unchanged.
+    """
+    icon = str(register_config.get("icon") or "").strip()
+    key = str(register_config.get("translation_key") or "").strip()
+    if key and (platform, key) in _icons_json_keys():
+        if "_attr_icon" in vars(entity):
+            del entity._attr_icon
+        return
+    if icon:
+        entity._attr_icon = icon
+    elif "_attr_icon" in vars(entity):
+        del entity._attr_icon
 
 
 def process_template_entities_with_prefix(
