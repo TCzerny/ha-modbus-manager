@@ -18,6 +18,9 @@ _LOGGER = ModbusManagerLogger(__name__)
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.combined_daily_meters"
 
+# Home Assistant total_increasing: a drop of 10% or less is noise, not a new meter.
+_NOISE_DROP_RATIO = 0.10
+
 
 @dataclass
 class _MeterState:
@@ -116,7 +119,13 @@ class _DailyEnergyMeter:
             return self._state.daily
 
         if total < self._state.last_total:
-            # Source counter reset (meter replacement / rollover).
+            drop = self._state.last_total - total
+            if (
+                self._state.last_total > 0
+                and drop / self._state.last_total <= _NOISE_DROP_RATIO
+            ):
+                return self._state.daily
+            # New meter cycle. The new total is energy since that cycle started.
             self._state.daily += total
         else:
             self._state.daily += total - self._state.last_total

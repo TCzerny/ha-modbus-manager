@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 
 - **Button press ([#164](https://github.com/TCzerny/ha-modbus-manager/issues/164))**: A button writes `button_press_value` when that key is set, including 0. Otherwise it writes `write_value`, otherwise 1. AEFA stop charging (address 95) sends 2. Sungrow AC011E start still sends 0.
+- **Combined daily meters ([#163](https://github.com/TCzerny/ha-modbus-manager/issues/163))**: A drop of 10% or less in iHomeManager `grid_import_energy` or `grid_export_energy` does not add to the daily import or export. The previous higher total stays the baseline. A larger drop is a new meter cycle and the new total is added, the same rule as Home Assistant `total_increasing`.
 
 ## [1.4.4] - 2026-12-16
 
