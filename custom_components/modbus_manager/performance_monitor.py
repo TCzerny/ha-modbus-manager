@@ -137,47 +137,45 @@ class PerformanceMonitor:
     ) -> None:
         """End monitoring an operation."""
         try:
-            # Find operation in device metrics
+            # Device and global history share the same OperationMetrics object.
+            # End it once, then update both counters.
+            ended_operation = None
             device_metrics = self.devices.get(device_id)
             if device_metrics:
                 for operation in device_metrics.operations:
                     if operation.end_time is None:  # Not yet ended
-                        operation.end_time = time.time()
-                        operation.success = success
-                        operation.error_message = error_message
-
-                        # Update device metrics
-                        device_metrics.total_operations += 1
-                        device_metrics.total_duration += operation.duration
-                        device_metrics.total_bytes += operation.bytes_transferred
-                        device_metrics.last_operation = datetime.now()
-
-                        if success:
-                            device_metrics.successful_operations += 1
-                        else:
-                            device_metrics.failed_operations += 1
-
+                        ended_operation = operation
                         break
+            if ended_operation is None:
+                for operation in self.global_metrics.operations:
+                    if operation.end_time is None:  # Not yet ended
+                        ended_operation = operation
+                        break
+            if ended_operation is None:
+                return
 
-            # Update global metrics
-            for operation in self.global_metrics.operations:
-                if operation.end_time is None:  # Not yet ended
-                    operation.end_time = time.time()
-                    operation.success = success
-                    operation.error_message = error_message
+            ended_operation.end_time = time.time()
+            ended_operation.success = success
+            ended_operation.error_message = error_message
 
-                    # Update global metrics
-                    self.global_metrics.total_operations += 1
-                    self.global_metrics.total_duration += operation.duration
-                    self.global_metrics.total_bytes += operation.bytes_transferred
-                    self.global_metrics.last_operation = datetime.now()
+            if device_metrics and ended_operation in device_metrics.operations:
+                device_metrics.total_operations += 1
+                device_metrics.total_duration += ended_operation.duration
+                device_metrics.total_bytes += ended_operation.bytes_transferred
+                device_metrics.last_operation = datetime.now()
+                if success:
+                    device_metrics.successful_operations += 1
+                else:
+                    device_metrics.failed_operations += 1
 
-                    if success:
-                        self.global_metrics.successful_operations += 1
-                    else:
-                        self.global_metrics.failed_operations += 1
-
-                    break
+            self.global_metrics.total_operations += 1
+            self.global_metrics.total_duration += ended_operation.duration
+            self.global_metrics.total_bytes += ended_operation.bytes_transferred
+            self.global_metrics.last_operation = datetime.now()
+            if success:
+                self.global_metrics.successful_operations += 1
+            else:
+                self.global_metrics.failed_operations += 1
 
             # _LOGGER.debug("Operation ended: %s (Success: %s)", operation_id, success)
 

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 
 - **Battery options**: A battery template that does not load as a mapping no longer stops the battery form.
+- **Setup read**: Hub setup reads the template register again. A missing template stops setup.
+- **Performance summary**: Global operation counts include completed reads and writes.
+- **Template extends**: A custom template that extends a base template loads its registers again.
 
 ### 📚 Documentation
 

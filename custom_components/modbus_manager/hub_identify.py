@@ -9,6 +9,7 @@ are never rewritten here.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -268,7 +269,7 @@ async def async_collect_entry_setup_probes(
     from .template_loader import get_template_by_name
 
     data = entry.data if hasattr(entry, "data") else entry
-    if not isinstance(data, dict):
+    if not isinstance(data, Mapping):
         return []
 
     async def _template_data(
@@ -291,7 +292,7 @@ async def async_collect_entry_setup_probes(
         return {"sensors": normalized}
 
     devices = [
-        device for device in (data.get("devices") or []) if isinstance(device, dict)
+        device for device in (data.get("devices") or []) if isinstance(device, Mapping)
     ]
     multi_device_hub = len(devices) > 1
     collected: list[EntrySetupProbe] = []

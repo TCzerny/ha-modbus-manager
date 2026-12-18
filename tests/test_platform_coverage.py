@@ -316,6 +316,7 @@ def test_sensor_values_and_setup():
 
         import custom_components.modbus_manager.keepalive_entities as keepalive_entities
 
+        original_keepalive = keepalive_entities.add_keepalive_entities
         keepalive_entities.add_keepalive_entities = _keepalive
         registry.fail = False
         registry.rows["sensor.sg_power"] = SimpleNamespace(config_entry_id="other")
@@ -365,6 +366,7 @@ def test_sensor_values_and_setup():
 
         coordinator._collect_all_registers = explode
         await setup_sensor(None, hub, add)
+        keepalive_entities.add_keepalive_entities = original_keepalive
 
     asyncio.run(run())
 
@@ -1064,6 +1066,8 @@ def test_switch_button_and_text():
 
         import custom_components.modbus_manager.keepalive_entities as keepalive_entities
 
+        original_keepalive = keepalive_entities.add_keepalive_entities
+
         def _keepalive(coord, callback, platform):
             callback([])
             return 0
@@ -1106,5 +1110,6 @@ def test_switch_button_and_text():
         keepalive_entities.add_keepalive_entities = _keepalive_present
         coordinator._collect_all_registers = lambda: _collect({"controls": []})
         await setup_switch(None, _entry({}, coordinator), add)
+        keepalive_entities.add_keepalive_entities = original_keepalive
 
     asyncio.run(run())

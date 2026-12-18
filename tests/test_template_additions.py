@@ -54,7 +54,7 @@ class TemplateAdditionTest(unittest.TestCase):
             self.assertEqual(row.get("condition"), "connection_type != 'WINET'")
 
     def test_fault_names_exist_in_every_translation(self) -> None:
-        keys = {f"shx_{unique_id}" for unique_id in FAULT_IDS}
+        keys = set(FAULT_IDS)
         for language in ("en", "de", "it"):
             payload = json.loads(
                 (COMPONENT / "translations" / f"{language}.json").read_text()

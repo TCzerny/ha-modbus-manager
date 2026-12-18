@@ -71,7 +71,7 @@ class _Hub:
         self.probe = True
         self.closed = False
 
-    async def async_setup_probe(self, probe=None) -> bool:
+    async def async_setup_probe(self, probe=None, slave_id=None) -> bool:
         return self.probe
 
     async def async_close(self) -> None:
@@ -763,7 +763,7 @@ def test_init_setup_unload_and_services() -> None:
                     {
                         "prefix": "sg",
                         "template": "missing_template",
-                        "devices": [_device()],
+                        "devices": [_device(template="missing_template")],
                     },
                 ),
             )
@@ -772,7 +772,15 @@ def test_init_setup_unload_and_services() -> None:
                 await async_setup_entry(hass, blocked)
             templates["mode"] = "plain"
 
-            no_template = _store(hass, _entry({"prefix": "sg", "devices": [_device()]}))
+            no_template = _store(
+                hass,
+                _entry(
+                    {
+                        "prefix": "sg",
+                        "devices": [_device(template="")],
+                    }
+                ),
+            )
             with pytest.raises(ConfigEntryError):
                 await async_setup_entry(hass, no_template)
 

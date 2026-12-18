@@ -35,3 +35,18 @@ jobs:
           category: integration
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install test dependencies
+        run: pip install -r requirements_dev.txt
+      - name: Run pytest with coverage
+        run: pytest tests --cov=custom_components.modbus_manager --cov-report=json:coverage.json --cov-report=term
+      - name: Require more than 95 percent on every module
+        run: python3 scripts/check_module_coverage.py coverage.json

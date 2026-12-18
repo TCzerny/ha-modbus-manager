@@ -541,34 +541,34 @@ async def load_single_template(
                     "is_simple_template": True,
                 }
 
-                # Process register mappings if present (legacy approach)
-                register_mapping = data.get("register_mapping", {})
+            # Process register mappings if present (legacy approach)
+            register_mapping = data.get("register_mapping", {})
 
-                # Start with base template registers
-                base_registers = base_template.get("sensors", [])
+            # Start with base template registers
+            base_registers = base_template.get("sensors", [])
 
-                # Apply mappings to base registers
-                mapped_registers = []
-                for reg in base_registers:
-                    # Create a copy of the register to avoid modifying the original
-                    mapped_reg = dict(reg)
+            # Apply mappings to base registers
+            mapped_registers = []
+            for reg in base_registers:
+                # Create a copy of the register to avoid modifying the original
+                mapped_reg = dict(reg)
 
-                    # Apply address mapping if present
-                    reg_name = reg.get("name")
-                    if reg_name in register_mapping:
-                        mapped_address = register_mapping[reg_name]
-                        _LOGGER.debug(
-                            "Mapping register %s from address %s to %s",
-                            reg_name,
-                            mapped_reg.get("address"),
-                            mapped_address,
-                        )
-                        mapped_reg["address"] = mapped_address
+                # Apply address mapping if present
+                reg_name = reg.get("name")
+                if reg_name in register_mapping:
+                    mapped_address = register_mapping[reg_name]
+                    _LOGGER.debug(
+                        "Mapping register %s from address %s to %s",
+                        reg_name,
+                        mapped_reg.get("address"),
+                        mapped_address,
+                    )
+                    mapped_reg["address"] = mapped_address
 
-                    mapped_registers.append(mapped_reg)
+                mapped_registers.append(mapped_reg)
 
-                # Use the combined registers
-                raw_registers = mapped_registers
+            # Use the combined registers
+            raw_registers = mapped_registers
 
             # Add custom registers if present
             custom_registers = data.get("custom_registers", [])
@@ -626,6 +626,9 @@ async def load_single_template(
 
             # Add custom controls
             controls.extend(custom_controls)
+            binary_sensors = data.get(
+                "binary_sensors", base_template.get("binary_sensors", [])
+            )
 
         else:
             # Standard template processing
