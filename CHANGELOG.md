@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📚 Documentation
 
+- **Sungrow SHx**: The device page follows the template. Connection type, protocol version, meter, wallbox, and battery choices stay explained, including the mkaiser entity-id exception.
+- **Sungrow SG**: The device page follows the template. Phase, MPPT, and string counts come from the selected model. WiNet hides registers the dongle does not forward.
+- **Sungrow SBR/SBH**: The device page follows the template. WiNet uses the forwarded unit id. Cell diagnostics from 10756 stay off that path.
+- **KOSTAL Smart Energy Meter**: The device page follows the template. Energy counters use the lower 32 bits. The energy-flow block is the KOSTAL system as the meter sees it.
+- **Pichler LG ES2020**: The device page follows the template. Optional heating and cooling equipment is selected by hand. Hardware checks stay on an LG350.
+- **SMA Sunny Tripower/Boy**: The device page follows the template. Phase and MPPT counts come from the selected model. Sunny Boy addresses stay preliminary.
+- **SolaX**: The device page follows the template. Battery entities follow the battery configuration option. Addresses stay typical of GEN4 and GEN5.
+- **Solvis SC2/SC3**: The device page follows the template. Heating-circuit, solar, heat-pump, PV2Heat, and heat-meter blocks are separate options. The live heating-curve slope is not the PDF address.
+- **Victron EV Charging Station**: The device page follows the template. Three-phase power sensors and the screen controls follow the two options. Maximum installation current stays read-only.
+- **KOSTAL PLENTICORE G3**: The device page follows the template. Battery controls stay off until external Modbus battery management is selected. The page keeps the byte-order notes and the cyclic-write limits.
+- **KEBA KeContact P30 / P40**: The device page follows both templates. Both stay read-only. P40 energy scale follows the selected firmware profile. RFID, the socket lock, and P40 phase registers stay off until enabled.
+- **inepro PRO380-Mod**: The device page follows the template. There are no options. Power factor stays in two read groups because one combined read timed out on the tested meter.
 - **Heidelberg Energy Control**: The device page follows the template. The wallbox needs Modbus RTU over TCP. Energy since Installation needs firmware 1.0.7. The model choice does not hide entities.
 - **Growatt MIN/MOD/MAX**: The device page follows the template. Phase count comes from the selected model. Battery entities follow the battery configuration option. MAX rows still use the MIN/MOD register map.
 - **Fronius GEN24**: The device page follows the template. Phase and MPPT counts come from the selected model. Battery sensors follow the battery configuration option. SunSpec addresses in the table are fallbacks.
