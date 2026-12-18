@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- **Growatt identity (template v1.0.2)**: Firmware (address 9), control firmware (address 12), and serial number (address 3001) are sensors. They no longer write a typed value into those holding registers. Reload the device or hub. The previous text entities stay in the registry without a new value.
 - **Button press ([#164](https://github.com/TCzerny/ha-modbus-manager/issues/164))**: A button writes `button_press_value`, including 0. Without that key it writes 1. `write_value` stays on switches. AEFA start and stop (address 95) send 1 and 2. Sungrow AC011E start still sends 0.
 - **Combined daily meters ([#163](https://github.com/TCzerny/ha-modbus-manager/issues/163))**: A drop of 10% or less in iHomeManager `grid_import_energy` or `grid_export_energy` does not add to the daily import or export. The previous higher total stays the baseline. A larger drop is a new meter cycle and the new total is added, the same rule as Home Assistant `total_increasing`.
 

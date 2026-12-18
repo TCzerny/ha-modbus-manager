@@ -89,6 +89,9 @@ The template has been created based on community documentation and may need veri
 | Battery Temperature | battery_temperature | 3129 | input | int16 | °C | 0.1 | battery_enabled == true |
 | PV Energy Today | pv_energy_today | 3013 | input | uint32 | kWh | 0.1 | |
 | PV Energy Total | pv_energy_total | 3015 | input | uint32 | kWh | 0.1 | |
+| Firmware version | firmware_version | 9 | holding | string | | | |
+| Control firmware version | control_firmware_version | 12 | holding | string | | | |
+| Serial number | serial_number | 3001 | holding | string | | | |
 
 ### Controls (Holding Registers - MIN/MOD Series)
 

@@ -14,7 +14,7 @@ display_name: "Growatt MIN/MOD/MAX Series Inverter"
 description: "Dynamic template for Growatt MIN, MOD, and MAX series hybrid inverters. Supports battery-enabled models with PV, grid, and battery monitoring."
 manufacturer: "Growatt"
 model: "MIN/MOD/MAX Series Dynamic"
-version: 1.0.1
+version: 1.0.2
 default_prefix: "Growatt"
 default_slave_id: 1
 type: "PV_Hybrid_Inverter"
@@ -1106,6 +1106,36 @@ sensors:
     scan_group: fast
     condition: "battery_config != 'none'"
 
+  - name: Firmware version
+    unique_id: firmware_version
+    translation_key: firmware_version
+    mm_group: "PV_device_info"
+    address: 9
+    input_type: holding
+    data_type: string
+    count: 3
+    scan_group: slow
+
+  - name: Control firmware version
+    unique_id: control_firmware_version
+    translation_key: control_firmware_version
+    mm_group: "PV_device_info"
+    address: 12
+    input_type: holding
+    data_type: string
+    count: 3
+    scan_group: slow
+
+  - name: Serial number
+    unique_id: serial_number
+    translation_key: serial_number
+    mm_group: "PV_device_info"
+    address: 3001
+    input_type: holding
+    data_type: string
+    count: 14
+    scan_group: slow
+
 # Controls for write access (Holding Registers)
 controls:
   - type: "switch"
@@ -1120,40 +1150,6 @@ controls:
       0: "Off"
       1: "On"
     mm_group: "PV_control"
-
-  # Device Information (Holding Registers - readable)
-  - type: "text"
-    name: "Firmware version"
-    unique_id: "firmware_version"
-    translation_key: "firmware"
-    address: 9
-    input_type: "holding"
-    data_type: "string"
-    count: 3
-    scan_group: slow
-    mm_group: "PV_device_info"
-
-  - type: "text"
-    name: "Control firmware version"
-    unique_id: "control_firmware_version"
-    translation_key: "control_firmware_version"
-    address: 12
-    input_type: "holding"
-    data_type: "string"
-    count: 3
-    scan_group: slow
-    mm_group: "PV_device_info"
-
-  - type: "text"
-    name: "Serial number"
-    unique_id: "serial_number"
-    translation_key: "serial_number"
-    address: 3001
-    input_type: "holding"
-    data_type: "string"
-    count: 14
-    scan_group: slow
-    mm_group: "PV_device_info"
 
   - type: "number"
     name: "Max output active power"
