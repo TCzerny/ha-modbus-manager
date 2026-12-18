@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import create_base_extra_state_attributes, is_coordinator_connected
+from .dynamic_devices import remember_platform_adder, take_new_entities
 from .entity import ModbusEntity, action_error
 from .logger import ModbusManagerLogger
 from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
@@ -38,6 +39,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ModbusManagerConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
+    only_missing: bool = False,
 ) -> None:
     """Set up Modbus Manager coordinator button entities from a config entry."""
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
@@ -46,6 +48,8 @@ async def async_setup_entry(
     if runtime is None or runtime.coordinator is None:
         return
     coordinator = runtime.coordinator
+    if not only_missing:
+        remember_platform_adder(entry, "button", async_add_entities)
 
     # Get all entities from coordinator (structured dict)
     entities_dict = await coordinator._collect_all_registers()
@@ -75,6 +79,7 @@ async def async_setup_entry(
 
     entities_count = 0
     for subentry_id, entities in entities_by_subentry.items():
+        entities = take_new_entities(entry, "button", entities, only_missing)
         if not entities:
             continue
         entities_count += len(entities)

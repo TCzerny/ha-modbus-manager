@@ -691,6 +691,9 @@ async def async_unload_entry(
         # Stop cyclic keepalive writes before the platforms go away.
         hub_runtime = getattr(entry, "runtime_data", None)
         if isinstance(hub_runtime, ModbusRuntimeData):
+            from .dynamic_devices import clear_platform_adders
+
+            clear_platform_adders(entry)
             keepalive = getattr(hub_runtime.coordinator, "keepalive", None)
             if keepalive is not None:
                 keepalive.stop_all("unload")

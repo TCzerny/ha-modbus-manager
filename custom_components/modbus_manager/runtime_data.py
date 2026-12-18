@@ -7,11 +7,12 @@ Template file stems stay in the ``template_loader`` module cache.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
 
@@ -23,6 +24,10 @@ class ModbusRuntimeData:
     coordinator: Any
     transport: Any | None = None
     performance_monitor: Any | None = None
+    platform_adders: dict[str, AddConfigEntryEntitiesCallback] = field(
+        default_factory=dict
+    )
+    added_unique_ids: dict[str, set[str]] = field(default_factory=dict)
 
 
 type ModbusManagerConfigEntry = ConfigEntry[ModbusRuntimeData]

@@ -4,7 +4,7 @@ Every field the setup flow can show is listed here. The README links to this pag
 
 ### 1. Add a device
 
-**Settings** → **Devices & Services** → **Add Integration** → **Modbus Manager**. The first screen has no fields. It offers **Identify a device**, **Choose a template myself**, **Create a generic device**, or **Combined Device**. Serial RTU is not identified on the detect form; pick a template instead. A hub is stored only after one register read succeeds.
+**Settings** → **Devices & Services** → **Add Integration** → **Modbus Manager**. The first screen has no fields. It offers **Identify a device**, **Choose a template myself**, **Create a generic device**, or **Combined Device**. Serial RTU is not identified on the detect form; pick a template instead. A hub is stored only after one register read succeeds. A later device on the same hub is added with **Add device**. The hub stays loaded. Connection changes, template reload, device edit, and generic register edits still reload.
 
 #### Test connection and first readings
 

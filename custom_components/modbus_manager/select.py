@@ -20,6 +20,7 @@ from .device_utils import (
     is_coordinator_connected,
     is_register_dependency_met,
 )
+from .dynamic_devices import remember_platform_adder, take_new_entities
 from .entity import ModbusEntity, action_error
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
@@ -395,6 +396,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ModbusManagerConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
+    only_missing: bool = False,
 ) -> None:
     """Set up coordinator-based selects."""
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
@@ -407,6 +409,9 @@ async def async_setup_entry(
         if not coordinator:
             _LOGGER.error("No coordinator found for entry %s", entry.entry_id)
             return
+
+        if not only_missing:
+            remember_platform_adder(entry, "select", async_add_entities)
 
         # Get all entities from coordinator (structured dict)
         entities_dict = await coordinator._collect_all_registers()
@@ -477,6 +482,7 @@ async def async_setup_entry(
         )
 
         for subentry_id, entities in entities_by_subentry.items():
+            entities = take_new_entities(entry, "select", entities, only_missing)
             if not entities:
                 continue
             if subentry_id:

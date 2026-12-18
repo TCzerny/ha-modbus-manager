@@ -19,6 +19,7 @@ from .device_utils import (
     get_entity_mm_group,
     is_coordinator_connected,
 )
+from .dynamic_devices import remember_platform_adder, take_new_entities
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
@@ -302,6 +303,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ModbusManagerConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
+    only_missing: bool = False,
 ) -> None:
     """Set up Modbus Sensors from a config entry."""
     try:
@@ -344,13 +346,22 @@ async def async_setup_entry(
             async_add_entities(combined_entities)
             return
 
+        if not only_missing:
+            remember_platform_adder(entry, "sensor", async_add_entities)
+
         # Get all entities from coordinator (structured dict)
         entities_dict = await coordinator._collect_all_registers()
 
         # Status sensors of keepalive groups (cyclic writes), if the template has any
         from .keepalive_entities import add_keepalive_entities
 
-        add_keepalive_entities(coordinator, async_add_entities, "sensor")
+        add_keepalive_entities(
+            coordinator,
+            async_add_entities,
+            "sensor",
+            entry=entry,
+            only_missing=only_missing,
+        )
 
         # Get regular sensors with addresses
         regular_sensors = entities_dict.get("sensors", [])
@@ -460,6 +471,7 @@ async def async_setup_entry(
         # Add entities grouped by config_subentry_id
         all_entities = []
         for subentry_id, entities in entities_by_subentry.items():
+            entities = take_new_entities(entry, "sensor", entities, only_missing)
             if not entities:
                 continue
             all_entities.extend(entities)

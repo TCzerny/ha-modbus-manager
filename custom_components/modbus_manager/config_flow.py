@@ -76,6 +76,7 @@ from .device_utils import (
     updated_hub_entry_title,
 )
 from .dynamic_config_i18n import localize_dynamic_options
+from .dynamic_devices import async_attach_added_device
 from .dynamic_processing import process_dynamic_config
 from .generic_device import (
     GenericRegisterError,
@@ -1546,7 +1547,7 @@ class ModbusManagerConfigFlow(
             new_data = dict(existing_entry.data)
             new_data["devices"] = existing_devices
             self.hass.config_entries.async_update_entry(existing_entry, data=new_data)
-            await self.hass.config_entries.async_reload(existing_entry.entry_id)
+            await async_attach_added_device(self.hass, existing_entry)
             return self.async_abort(reason="device_added_to_existing_hub")
         return await self._async_create_hub_entry(title, config_data)
 
@@ -3989,15 +3990,8 @@ class ModbusManagerConfigFlow(
                     len(existing_devices),
                 )
 
-                # FIX: Reload the integration AFTER updating the config entry
-                # This ensures the new device is loaded immediately
-                _LOGGER.info("🔄 Reloading integration to load new device")
-                self.hass.async_create_task(
-                    self.hass.config_entries.async_reload(existing_entry.entry_id)
-                )
-
-                # No restart required - integration is reloaded automatically
-                _LOGGER.info("✅ New device loaded successfully - no restart required")
+                await async_attach_added_device(self.hass, existing_entry)
+                _LOGGER.info("New device added to the hub without a reload")
 
                 return self.async_abort(reason="device_added_to_existing_hub")
             else:
@@ -4420,7 +4414,7 @@ class ModbusManagerDeviceSubentryFlow(
         new_data["devices"] = devices + [device]
         new_data.pop("pending_subentry_device_id", None)
         self.hass.config_entries.async_update_entry(entry, data=new_data)
-        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        await async_attach_added_device(self.hass, entry)
         return self.async_abort(reason="device_attached")
 
     @staticmethod
@@ -4756,7 +4750,7 @@ class ModbusManagerDeviceSubentryFlow(
                 _apply_hub_battery_from_pack_device(new_data, normalized_device)
             new_data.pop("pending_subentry_device_id", None)
             self.hass.config_entries.async_update_entry(entry, data=new_data)
-            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            await async_attach_added_device(self.hass, entry)
             return self.async_abort(reason="device_attached")
 
         return await self._show_add_template_select_form()

@@ -21,6 +21,7 @@ from .device_utils import (
     get_entity_mm_group,
     is_coordinator_connected,
 )
+from .dynamic_devices import remember_platform_adder, take_new_entities
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .modbus_utils import is_valid_modbus_address
@@ -36,6 +37,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ModbusManagerConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
+    only_missing: bool = False,
 ) -> None:
     """Set up Modbus Manager coordinator binary sensors from a config entry."""
     try:
@@ -81,6 +83,9 @@ async def async_setup_entry(
                 )
             async_add_entities(combined_binary_entities)
             return
+
+        if not only_missing:
+            remember_platform_adder(entry, "binary_sensor", async_add_entities)
 
         # Get binary sensors from coordinator (structured dict)
         entities_dict = await coordinator._collect_all_registers()
@@ -192,6 +197,7 @@ async def async_setup_entry(
 
         entities_count = 0
         for subentry_id, entities in entities_by_subentry.items():
+            entities = take_new_entities(entry, "binary_sensor", entities, only_missing)
             if not entities:
                 continue
             entities_count += len(entities)

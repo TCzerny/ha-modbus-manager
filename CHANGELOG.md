@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🔧 Improved
 
+- **Add device**: Adding a device to a loaded hub creates the device and its entities without reloading the config entry. Connection changes, template reload, device edit, and generic register edits still reload.
 - **Entity names**: Combined Device and keepalive entities use the translated name. KOSTAL PLENTICORE G3 keepalive group `battery_control` is Battery Control, with a status sensor.
 - **Exception translations**: Form errors, abort reasons, and setup or action failures use translated messages in English, German, Spanish, and Italian.
 - **Icons**: Static entity icons come from `icons.json`. AEFA EVSE 1.0.1, Sungrow AC011E 1.1.8, Heidelberg Energy Control 1.0.3, and Victron EV Charging Station 0.2.1 share one icon per translation key. Sungrow SHx 1.2.36 and Sungrow SG 1.3.5 set a default icon on calculated status sensors.

@@ -310,7 +310,7 @@ def test_sensor_values_and_setup():
 
         calculated.ModbusCalculatedSensor = _Calc
 
-        def _keepalive(coord, callback, platform):
+        def _keepalive(coord, callback, platform, **_kwargs):
             callback([SimpleNamespace()])
             return 0
 
@@ -1068,7 +1068,7 @@ def test_switch_button_and_text():
 
         original_keepalive = keepalive_entities.add_keepalive_entities
 
-        def _keepalive(coord, callback, platform):
+        def _keepalive(coord, callback, platform, **_kwargs):
             callback([])
             return 0
 
@@ -1104,7 +1104,7 @@ def test_switch_button_and_text():
         await setup_text(None, _entry({}, coordinator), add)
         expect(any(sub == "sub-1" for _, sub in calls), "subentry")
 
-        def _keepalive_present(coord, callback, platform):
+        def _keepalive_present(coord, callback, platform, **_kwargs):
             return 1
 
         keepalive_entities.add_keepalive_entities = _keepalive_present

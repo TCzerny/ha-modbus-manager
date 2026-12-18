@@ -27,6 +27,9 @@ def add_keepalive_entities(
     coordinator: Any,
     async_add_entities: AddConfigEntryEntitiesCallback,
     platform: str,
+    *,
+    entry: Any = None,
+    only_missing: bool = False,
 ) -> int:
     """Create the keepalive entities of one platform for all groups of the hub.
 
@@ -52,6 +55,12 @@ def add_keepalive_entities(
             by_subentry.setdefault(group.config_subentry_id, []).extend(entities)
     count = 0
     for subentry_id, entities in by_subentry.items():
+        if entry is not None:
+            from .dynamic_devices import take_new_entities
+
+            entities = take_new_entities(entry, platform, entities, only_missing)
+        if not entities:
+            continue
         count += len(entities)
         if subentry_id:
             async_add_entities(entities, config_subentry_id=subentry_id)

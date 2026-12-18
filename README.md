@@ -87,6 +87,7 @@ To remove the integration files, open HACS, go to **Integrations**, open Modbus 
 Once a device is in Home Assistant, you can:
 
 - Read an inverter or meter. Add a hub with **Identify a device** or **Choose a template myself**.
+- Add a second device to a loaded hub. Open the hub and choose **Add device**. The new device and its entities appear without a reload.
 - Change a limit the template exposes, such as a battery or charger setpoint. Use the same hub. The control is a number, select, or switch on that device.
 - Show two hubs as one unit, for example an inverter and an iHomeManager. Add a **Combined Device**. It does no extra Modbus I/O.
 - Map a device that has no template. Add a hub with **Create a generic device**, or add a Generic Device on an existing hub.

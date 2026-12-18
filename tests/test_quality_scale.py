@@ -184,6 +184,19 @@ def test_exempt_rules_are_not_implemented() -> None:
             expect(not present, f"{name} is exempt and still implemented")
 
 
+def test_dynamic_devices_adds_without_reload() -> None:
+    rules = _rules()
+    status, _comment = _status(rules["dynamic-devices"])
+    expect(status == "done", f"dynamic-devices is {status}")
+    flow = _text("config_flow.py")
+    expect("async_attach_added_device" in flow, "attach helper")
+    expect("async_schedule_reload" not in flow, "add device still schedules a reload")
+    expect("async_reload" in flow, "reload stays for connection and edits")
+    helper = _text("dynamic_devices.py")
+    expect("only_missing=True" in helper, "platforms add only new entities")
+    expect("invalidate_cache" in helper, "coordinator rebuilds registers")
+
+
 def test_unique_config_entry_is_set_on_hubs() -> None:
     rules = _rules()
     status, _comment = _status(rules["unique-config-entry"])
