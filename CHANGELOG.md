@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📚 Documentation
 
+- **Heidelberg Energy Control**: The device page follows the template. The wallbox needs Modbus RTU over TCP. Energy since Installation needs firmware 1.0.7. The model choice does not hide entities.
 - **Growatt MIN/MOD/MAX**: The device page follows the template. Phase count comes from the selected model. Battery entities follow the battery configuration option. MAX rows still use the MIN/MOD register map.
 - **Fronius GEN24**: The device page follows the template. Phase and MPPT counts come from the selected model. Battery sensors follow the battery configuration option. SunSpec addresses in the table are fallbacks.
 - **AEFA EVSE**: The device page follows the template. Field checks stay on Greenlight EVB07, EVE03, and GS22ECO. The GS22ECO needs about twice the usual timeout and message wait ([discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)).
