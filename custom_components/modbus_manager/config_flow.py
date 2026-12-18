@@ -3063,7 +3063,7 @@ class ModbusManagerConfigFlow(
             battery_template_data = await get_template_by_name(
                 self._selected_battery_template
             )
-            if battery_template_data and battery_template_data.get(
+            if isinstance(battery_template_data, dict) and battery_template_data.get(
                 "dynamic_config", {}
             ).get("valid_models"):
                 selected_model = user_input.get("battery_model")
@@ -3112,7 +3112,7 @@ class ModbusManagerConfigFlow(
         }
 
         # Add model selection if battery template has valid_models
-        if battery_template_data and battery_template_data.get(
+        if isinstance(battery_template_data, dict) and battery_template_data.get(
             "dynamic_config", {}
         ).get("valid_models"):
             valid_models = battery_template_data["dynamic_config"]["valid_models"]
@@ -6233,7 +6233,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             vol.Required("battery_slave_id", default=default_slave_id): int,
         }
 
-        if battery_template_data and battery_template_data.get(
+        if isinstance(battery_template_data, dict) and battery_template_data.get(
             "dynamic_config", {}
         ).get("valid_models"):
             valid_models = battery_template_data["dynamic_config"]["valid_models"]

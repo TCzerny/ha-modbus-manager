@@ -4,6 +4,7 @@ import asyncio
 import importlib.util
 from pathlib import Path
 from types import MappingProxyType, SimpleNamespace
+from unittest.mock import patch
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -809,7 +810,6 @@ async def _options(hass, entry):
         options = ModbusManagerOptionsFlow()
         options.hass = hass
         options.handler = entry.entry_id
-        options.config_entry = entry
     options._pending_options_update = {"connection_type": "LAN"}
     plan = await options._async_build_template_reload_plan()
     expect(isinstance(plan, list), "plan")
@@ -1083,6 +1083,955 @@ async def _rest(flow, hass, entry):
     )
 
 
+async def _gaps(flow, hass, entry):
+    """Hit helper and flow branches the earlier calls leave uncovered."""
+    from custom_components.modbus_manager.config_flow import (
+        ModbusManagerDeviceSubentryFlow,
+        ModbusManagerOptionsFlow,
+    )
+    from custom_components.modbus_manager.device_utils import build_device_entry_id
+    from custom_components.modbus_manager.template_catalog import (
+        DEVICE_CATEGORY_GENERIC,
+    )
+
+    default, _validator = flow_mod._vol_in_from_dynamic_options({"options": {"a": "A"}})
+    expect(default == "a", "dict first")
+    default, _validator = flow_mod._vol_in_from_dynamic_options({"options": ["z"]})
+    expect(default == "z", "list first")
+    flow_mod._persist_tls({"tls": True, "port": 1502, "hub": {}}, {})
+    expect(
+        flow_mod._clamp_battery_config_for_connection("   ", "LAN") == "none", "blank"
+    )
+    expect(
+        flow_mod._hub_has_separate_pack(
+            ["skip", {"type": "battery", "device_entry_id": "bat"}],
+            {"type": "inverter", "device_entry_id": "inv"},
+        )
+        is True,
+        "skip non-dict",
+    )
+    flow_mod._apply_hub_keys_after_device_removed({}, {"type": "inverter"}, [])
+    flow_mod._device_reconfigure_schema(
+        {
+            "prefix": "a",
+            "connection_type": "WINET",
+            "battery_enabled": True,
+            "battery_config": "none",
+            "ratio": 1.5,
+        },
+        {
+            "dynamic_config": {
+                "battery_config": {
+                    "options": ["none", "other", "standard_battery"],
+                    "default": "none",
+                },
+                "ratio": {"default": 1.5},
+            }
+        },
+        hass,
+    )
+    flow_mod._apply_device_reconfigure(
+        {
+            "prefix": "gap",
+            "slave_id": 1,
+            "template": "template",
+            "devices": [
+                {
+                    "prefix": "gap",
+                    "slave_id": 1,
+                    "template": "template",
+                    "type": "inverter",
+                    "device_entry_id": "gap_1_template",
+                    "phases": 3,
+                    "battery_config": "sbr_battery",
+                },
+                {
+                    "prefix": "gapbat",
+                    "slave_id": 200,
+                    "template": "pack",
+                    "type": "battery",
+                    "device_entry_id": "gapbat_200_pack",
+                },
+            ],
+        },
+        "gap_1_template",
+        {"prefix": "gap", "slave_id": 1, "phases": 1},
+        "bad-template",
+        keep_dynamic_in_data=True,
+    )
+    expect(flow_mod._is_prefix_unique_across_hubs(hass, "") is False, "empty prefix")
+    expect(
+        flow_mod._is_prefix_unique_across_hubs(hass, "top_only") is False,
+        "legacy prefix",
+    )
+    for index in range(2, 30):
+        taken = _entry(
+            {
+                "prefix": f"gapbase{index}",
+                "host": f"10.9.0.{index}",
+                "port": 502,
+                "devices": [],
+            },
+            title=f"gap{index}",
+        )
+        await hass.config_entries.async_add(taken)
+    base = _entry(
+        {"prefix": "gapbase", "host": "10.9.1.1", "port": 502, "devices": []},
+        title="gapbase",
+    )
+    await hass.config_entries.async_add(base)
+    generated = flow_mod._unique_device_prefix(hass, "gapbase")
+    expect(generated.startswith("gapbase_"), generated)
+    expect(
+        flow_mod._connection_type_form_field({"dynamic_config": "bad"}, None, hass)
+        is None,
+        "bad connection field",
+    )
+    try:
+        await flow_mod._GenericEntityLoopMixin()._async_finish_generic_entity_loop()
+        finished = False
+    except NotImplementedError:
+        finished = True
+    expect(finished, "mixin finish")
+
+    flow._combined_source_candidates()
+    flow._template_choices(include_combined=True)
+    await flow.async_step_user({"template": flow_mod.GENERIC_TEMPLATE_SENTINEL})
+    await flow.async_step_generic_device(None)
+    flow._generic_registers = []
+    flow._connection_params = _user_input("gap_generic", "10.9.2.1")
+    await flow._async_create_generic_hub_entry()
+    flow._generic_registers = [
+        {
+            "entity_type": "sensor",
+            "unique_id": "voltage",
+            "name": "Voltage",
+            "address": 1,
+            "data_type": "uint16",
+        }
+    ]
+    flow._connection_params = {"prefix": "x"}
+    flow._connection_verified_in_flow = True
+    await flow._async_create_generic_hub_entry()
+    flow._connection_params = _user_input("sg_line", "10.9.2.2")
+    await flow._async_create_generic_hub_entry()
+    saved_templates = dict(flow._templates)
+    flow._templates = {}
+    await flow.async_step_template(None)
+    flow._templates = saved_templates
+    flow._template_category = None
+    await flow.async_step_template_pick(None)
+    flow._template_category = "no-such-category"
+    await flow.async_step_template_pick(None)
+
+    async def _boom(*_args, **_kwargs):
+        raise RuntimeError("identify down")
+
+    with patch(
+        "custom_components.modbus_manager.config_flow.async_identify_hub", _boom
+    ):
+        await flow.async_step_detect(
+            {"host": "10.9.3.1", "port": 502, "timeout": 3, "delay": 0}
+        )
+
+    meter_name = next(iter(saved_templates))
+    flow._templates = saved_templates
+    flow._templates[meter_name] = TEMPLATE
+    flow._probe_result = _hit(
+        template_name=meter_name,
+        selected_model="ZZZ",
+        charger_enabled=True,
+        connection_type="LAN",
+        battery_slave_id=200,
+        wallbox_slave_id=None,
+    )
+    flow._connection_params = {"host": "10.9.3.2", "port": 502}
+    await flow.async_step_identify_confirm(None)
+    flow._probe_result = _hit(
+        template_name=meter_name,
+        battery_slave_id=200,
+        wallbox_slave_id=4,
+        wallbox_connected=None,
+        charger_enabled=None,
+    )
+    flow._templates[meter_name] = {
+        "default_prefix": "dev",
+        "dynamic_config": {
+            "wallbox_connected": {"default": "no"},
+            "charger_enabled": {"default": False},
+            "connection_type": {"options": ["LAN"], "default": "LAN"},
+        },
+        "sensors": [{"name": "P", "address": 1, "unique_id": "p"}],
+    }
+    await flow.async_step_identify_confirm(
+        {
+            "template": meter_name,
+            "prefix": "id_gap",
+            "slave_id": 1,
+            "choose_template_instead": False,
+        }
+    )
+    try:
+        await flow.async_step_reconfigure(None)
+    except ValueError:
+        pass
+    flow._connection_verified_in_flow = False
+    flow._selected_template = "Line Template"
+    flow._templates["Line Template"] = TEMPLATE
+    flow._connection_params = _user_input("gap_read", "10.9.3.3")
+    flow._device_config_input = {}
+
+    async def _no_read(*_args, **_kwargs):
+        return False
+
+    with patch(
+        "custom_components.modbus_manager.config_flow.async_one_register_read_succeeds",
+        _no_read,
+    ):
+        await flow._async_connection_read_or_form()
+    flow._reconnect_task = None
+    await flow.async_step_reconnect_wait()
+    flow._selected_template = flow_mod.GENERIC_TEMPLATE_SENTINEL
+    flow._generic_registers = [
+        {
+            "entity_type": "sensor",
+            "unique_id": "gapv",
+            "name": "Gap",
+            "address": 2,
+            "data_type": "uint16",
+        }
+    ]
+    flow._connection_params = _user_input("gap_reconn", "10.9.3.4")
+    flow._pending_setup = dict(flow._connection_params)
+    await flow.async_step_finish_reconnect()
+    flow._selected_template = "Line Template"
+    flow._retry_setup = {"selected_model": "M1"}
+    await flow.async_step_connection(
+        {
+            "host": "10.9.3.5",
+            "port": 502,
+            "prefix": "gap_retry",
+            "slave_id": 1,
+            "timeout": 3,
+            "delay": 0,
+            "request_delay": 40,
+            "tls": False,
+        }
+    )
+    flow._device_config_input = _user_input("gap_rtu", "10.9.3.6")
+    await flow.async_step_rtu_parameters_device(
+        {"baudrate": 9600, "bytesize": 8, "stopbits": 1, "parity": "N"}
+    )
+    conditioned = dict(TEMPLATE)
+    conditioned["dynamic_config"] = dict(TEMPLATE["dynamic_config"])
+    conditioned["dynamic_config"]["battery_config"] = {
+        "options": ["none", "other"],
+        "default": "none",
+        "condition": "connection_type == WINET",
+    }
+    flow._selected_template = "Cond"
+    flow._templates["Cond"] = conditioned
+    flow._connection_params = _user_input("gap_cond", "10.9.3.7")
+    flow._probe_result = None
+    await flow.async_step_dynamic_config({"connection_type": "LAN", "phases": 3})
+    flow._selected_template = "Sungrow SH Series Inverter"
+    flow._templates["Sungrow SH Series Inverter"] = await flow_mod.get_template_by_name(
+        "Sungrow SH Series Inverter"
+    )
+    flow._probe_result = _hit(
+        battery_config="sbr_battery",
+        battery_slave_id=200,
+        battery_template="Sungrow SBR Battery",
+    )
+    flow._connection_params = _user_input("gap_probe", "10.9.3.8")
+    await flow.async_step_dynamic_config({"connection_type": "LAN"})
+    flow._selected_template = "Simple Gap"
+    flow._templates["Simple Gap"] = {
+        "is_simple_template": True,
+        "default_prefix": "simple",
+        "sensors": [{"name": "P", "address": 1}],
+    }
+    await flow.async_step_device_config(None)
+    flow._probe_result = _hit(
+        battery_slave_id=200,
+        battery_template="Sungrow SBR Battery",
+        battery_model="SBR096",
+        battery_modules=None,
+        battery_config="sbr_battery",
+    )
+    flow._inverter_config = {"prefix": "gap_mod"}
+    flow._connection_params = {}
+    await flow._async_apply_probed_battery()
+    devices = [{"slave_id": 1, "prefix": "inv", "template": "Line Template"}]
+    flow._probe_result = _hit(
+        wallbox_template="Line Template",
+        wallbox_slave_id=3,
+        wallbox_connected="no",
+    )
+    flow._connection_params = {"wallbox_connected": "no"}
+    flow._append_probed_wallbox(list(devices))
+    flow._probe_result = _hit(
+        wallbox_template="Line Template",
+        wallbox_slave_id=1,
+        wallbox_connected="yes",
+    )
+    flow._append_probed_wallbox(list(devices))
+    flow._probe_result = _hit(
+        wallbox_template="Missing Wallbox",
+        wallbox_slave_id=8,
+        wallbox_connected="yes",
+    )
+    flow._templates.pop("Missing Wallbox", None)
+    flow._append_probed_wallbox(list(devices))
+    flow._selected_template = "Line Template"
+    flow._templates["Line Template"] = TEMPLATE
+    flow._selected_model = "M1"
+    await flow._route_after_connection_setup()
+    flow._templates["Line Template"] = {"sensors": [{"name": "P", "address": 1}]}
+    await flow.async_step_model_selection(None)
+    flow._templates["Line Template"] = TEMPLATE
+    flow._selected_model = None
+    flow.context.pop("selected_model", None)
+    flow._get_dynamic_config_schema(TEMPLATE, None, include_model_selection=True)
+    plain = {
+        "dynamic_config": {
+            "selected_model": {"options": ["A", "B"], "default": "A"},
+            "count": {"default": 2},
+            "mode": {"options": ["a", "b"], "default": "a"},
+        }
+    }
+    flow._selected_template = "PlainGap"
+    flow._probe_result = _hit(
+        template_name="PlainGap",
+        selected_model="B",
+        battery_config="other",
+        connection_type="WINET",
+    )
+    flow._selected_model = "B"
+    flow._get_dynamic_config_schema(plain, None)
+    flow._inverter_config = {"prefix": "gap_winet"}
+    flow.context["connection_type"] = "WINET"
+    flow._probe_result = None
+    await flow.async_step_battery_detection({"battery_available": True})
+    flow._inverter_config = {}
+    await flow.async_step_battery_template_selection(None)
+    await flow.async_step_battery_config(
+        {"battery_prefix": "sg_line", "battery_slave_id": 200}
+    )
+    flow._selected_battery_template = "No Models Battery"
+    flow._templates["No Models Battery"] = {
+        "type": "battery",
+        "sensors": [{"name": "V", "address": 1}],
+    }
+    original_get = flow_mod.get_template_by_name
+    original_names = flow_mod.get_template_names
+
+    async def _battery_template(name):
+        if name == "No Models Battery":
+            return flow._templates["No Models Battery"]
+        return await original_get(name)
+
+    with patch(
+        "custom_components.modbus_manager.config_flow.get_template_by_name",
+        _battery_template,
+    ):
+        await flow.async_step_battery_config(None)
+    flow._inverter_config = None
+    flow._selected_template = None
+    await flow.async_step_finalize_inverter_without_battery()
+    await flow.async_step_finalize_inverter_with_other_battery()
+    flow._is_sensor_for_selected_modules(
+        {"name": "pack voltage", "unique_id": "pack_v", "register": 10764}, 1
+    )
+    flow._selected_template = "Line Template"
+    flow._templates["Line Template"] = TEMPLATE
+    flow._create_regular_entry(
+        _user_input("gap_simple", "10.9.4.1"),
+        {**TEMPLATE, "is_simple_template": True},
+        1,
+    )
+    flow._create_regular_entry(
+        {**_user_input("line_one", "10.9.4.2"), "prefix": "sg_line"},
+        TEMPLATE,
+        2,
+    )
+    ids_template = dict(TEMPLATE)
+    ids_template["dynamic_config"] = dict(TEMPLATE["dynamic_config"])
+    ids_template["dynamic_config"]["entity_ids_without_prefix"] = {
+        "options": ["yes", "no"],
+        "default": "yes",
+    }
+    flow._create_regular_entry(
+        {**_user_input("gap_ids", "10.9.4.3"), "entity_ids_without_prefix": "yes"},
+        ids_template,
+        2,
+    )
+    incoming = {
+        "prefix": "gap_match",
+        "slave_id": 1,
+        "template": "Line Template",
+    }
+    match_id = build_device_entry_id(incoming)
+    match_hub = _entry(
+        {
+            "host": "10.9.4.4",
+            "port": 502,
+            "prefix": "seed_match",
+            "devices": [
+                {
+                    "type": "inverter",
+                    "prefix": "seed_match",
+                    "template": "Other",
+                    "slave_id": 9,
+                    "device_entry_id": match_id,
+                }
+            ],
+        },
+        title="match",
+    )
+    await hass.config_entries.async_add(match_hub)
+    flow._create_regular_entry(_user_input("gap_match", "10.9.4.4"), TEMPLATE, 2)
+    flow._create_regular_entry(None, TEMPLATE, 2)
+    expect(flow._validate_config(None) is False, "validate crash")
+    expect(flow._validate_simple_config({"prefix": 1}) is False, "simple crash")
+    flow._create_simple_template_entry(None, TEMPLATE, 1)
+
+    sub = ModbusManagerDeviceSubentryFlow()
+    sub.hass = hass
+    sub.handler = (entry.entry_id, "device")
+    sub.flow_id = "sub-gap"
+    sub.context = {"source": "user"}
+    await sub._get_template_defaults(flow_mod.GENERIC_TEMPLATE_SENTINEL)
+    await sub._get_template_defaults("Missing Template")
+    await sub._show_add_device_form(
+        selected_template="Not A Real Template",
+        prefix_default="gapdev",
+        slave_id_default=1,
+    )
+
+    async def _defaults_template(name):
+        if name == "Defaults Gap":
+            return {
+                "type": "sensor",
+                "dynamic_config": {
+                    "flag": {"default": True},
+                    "count": {"default": 2},
+                    "ratio": {"default": 1.5},
+                    "note": {"default": "n"},
+                },
+            }
+        return await original_get(name)
+
+    async def _names_with_defaults():
+        names = list(await original_names())
+        names.append("Defaults Gap")
+        return names
+
+    with patch(
+        "custom_components.modbus_manager.config_flow.get_template_by_name",
+        _defaults_template,
+    ), patch(
+        "custom_components.modbus_manager.config_flow.get_template_names",
+        _names_with_defaults,
+    ):
+        await sub._show_add_device_form(
+            selected_template="Defaults Gap",
+            prefix_default="gapdef",
+            slave_id_default=1,
+        )
+    sub._generic_confirm_actions()
+    await sub._async_finish_generic_entity_loop()
+    sub._generic_registers = [
+        {
+            "entity_type": "sensor",
+            "unique_id": "fresh_gen",
+            "name": "Fresh",
+            "address": 3,
+            "data_type": "uint16",
+        }
+    ]
+    sub._generic_add_prefix = "fresh_gen"
+    sub._generic_add_slave = 9
+    await sub._async_attach_generic_device()
+    sub._build_dynamic_input_for_device(
+        {"slave_id": 1},
+        {"dynamic_config": {"mode": {"default": "b"}}},
+    )
+    registry = __import__(
+        "homeassistant.helpers.entity_registry", fromlist=["async_get"]
+    ).async_get(hass)
+    blank = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "blank_uid",
+        suggested_object_id="blank_uid",
+        config_entry=entry,
+    )
+    registry.async_update_entity(blank.entity_id, new_unique_id="")
+    await sub.async_step_user({"template_category": DEVICE_CATEGORY_GENERIC})
+    await sub.async_step_user({"template_category": "no-such-category"})
+    categories = flow._template_category_keys()
+    if categories:
+        await sub.async_step_user({"template_category": categories[0]})
+    await sub.async_step_user(
+        {
+            "template": flow_mod.GENERIC_TEMPLATE_SENTINEL,
+            "prefix": "sg_line",
+            "slave_id": 1,
+        }
+    )
+    await sub.async_step_user(
+        {
+            "template": "Sungrow SH Series Inverter",
+            "prefix": "sg_line",
+            "slave_id": 1,
+            "phases": 3,
+        }
+    )
+    sub._add_template_category = DEVICE_CATEGORY_GENERIC
+    await sub.async_step_template_pick(None)
+    sub._add_template_category = "no-such-category"
+    await sub.async_step_template_pick(None)
+    sub._get_reconfigure_subentry = lambda: ConfigSubentry(
+        data=MappingProxyType({"device_entry_id": "missing-device"}),
+        subentry_type="device",
+        title="missing",
+        unique_id="missing-device",
+    )
+    await sub.async_step_reconfigure(None)
+
+    opened = await hass.config_entries.options.async_init(entry.entry_id)
+    options = hass.config_entries.options._progress[opened["flow_id"]]
+    options._build_device_entry_id({"prefix": "a", "slave_id": 1, "template": "T"})
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": "bad",
+            "template": "Sungrow SH Series Inverter",
+            "prefix": "sg_line",
+            "slave_id": 1,
+        },
+    )
+    expect(options._get_editable_devices() == [], "bad devices")
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            "host": "10.8.4.1",
+            "port": 502,
+            "prefix": "sg_line",
+            "template": "Sungrow SH Series Inverter",
+            "slave_id": 1,
+            "connection_type": "LAN",
+            "battery_slave_id": "bad",
+            "battery_prefix": "sbr_gap",
+            "battery_modules": 2,
+            "devices": [
+                {
+                    "type": "inverter",
+                    "template": "Sungrow SH Series Inverter",
+                    "prefix": "sg_line",
+                    "slave_id": 1,
+                    "device_entry_id": "sg_line_1_sungrow_shx_dynamic",
+                },
+                {
+                    "type": "battery",
+                    "template": "Sungrow SBR Battery",
+                    "prefix": "sbr_gap",
+                    "slave_id": "bad",
+                    "device_entry_id": "sbr_gap_200_sbr",
+                    "selected_model": "SBR096",
+                },
+                {
+                    "type": "battery",
+                    "template": "Unknown Pack",
+                    "prefix": "pack_gap",
+                    "slave_id": 201,
+                    "device_entry_id": "pack_gap_201_unknown",
+                },
+                {
+                    "type": "meter",
+                    "template": "inepro PRO380-Mod",
+                    "prefix": "meter_gap",
+                    "slave_id": 5,
+                    "device_entry_id": "meter_gap_5_meter",
+                },
+                {
+                    "type": "meter",
+                    "template": "inepro PRO380-Mod",
+                    "prefix": "meter_gap2",
+                    "slave_id": 6,
+                },
+                "skip",
+                {
+                    "type": "custom",
+                    "template": "__generic_device__",
+                    "prefix": "gen_gap",
+                    "slave_id": 4,
+                    "device_entry_id": "gen_gap_4_generic",
+                    "generic_registers": [
+                        {
+                            "entity_type": "sensor",
+                            "unique_id": "voltage",
+                            "name": "Voltage",
+                            "address": 1,
+                            "data_type": "uint16",
+                        }
+                    ],
+                },
+                {
+                    "type": "custom",
+                    "template": "__generic_device__",
+                    "prefix": "gen_gap2",
+                    "slave_id": 7,
+                    "device_entry_id": "gen_gap2_7_generic",
+                    "generic_registers": [
+                        {
+                            "entity_type": "sensor",
+                            "unique_id": "current",
+                            "name": "Current",
+                            "address": 2,
+                            "data_type": "uint16",
+                        }
+                    ],
+                },
+            ],
+        },
+    )
+    options._supports_battery_config({"dynamic_config": {"battery_config": {}}})
+    await options.async_step_init(None)
+    await options.async_step_device(None)
+    await options.async_step_device({"device_entry_id": "meter_gap_5_meter"})
+    options._options_other_device = None
+    await options._async_pick_or_edit_device(
+        [],
+        state_attr="_options_other_device",
+        step_id="device",
+        user_input=None,
+    )
+    await options.async_step_battery(None)
+    options._remove_device_target_id = "missing"
+    await options.async_step_remove_device_confirm(None)
+    options._generic_opt_rows = [{"name": "no-id"}]
+    options._generic_row_choices()
+    await options.async_step_generic_registers(None)
+    await options.async_step_generic_registers({"device_entry_id": "gen_gap_4_generic"})
+    options._generic_opt_device = None
+    await options._async_finish_generic_options()
+    options._generic_opt_device = {"device_entry_id": "gen_gap_4_generic"}
+    options._generic_opt_rows = []
+    await options._async_finish_generic_options()
+    options._generic_opt_rows = []
+    await options.async_step_generic_opt_pick(None)
+    options._generic_opt_rows = [
+        {
+            "entity_type": "sensor",
+            "unique_id": "voltage",
+            "name": "Voltage",
+            "address": 1,
+            "data_type": "uint16",
+        }
+    ]
+    await options.async_step_generic_opt_pick({"unique_id": "missing"})
+    options._generic_entity_type = "sensor"
+    options._generic_entity_core = {
+        "unique_id": "bad",
+        "name": "Bad",
+        "address": 1,
+        "data_type": "uint16",
+    }
+    options._generic_opt_mode = "add"
+    await options.async_step_generic_opt_fields({"scale": "nope"})
+    options._generic_export_device = None
+    await options.async_step_generic_export(None)
+    await options.async_step_generic_export({"device_entry_id": "missing"})
+    options._generic_export_device = None
+    hass.config_entries.async_update_entry(
+        entry, data={**dict(entry.data), "devices": []}
+    )
+    await options.async_step_generic_export(None)
+    await options.async_step_generic_export_write(None)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": [
+                {
+                    "type": "custom",
+                    "template": "__generic_device__",
+                    "prefix": "gen_gap",
+                    "slave_id": 4,
+                    "device_entry_id": "gen_gap_4_generic",
+                    "generic_registers": [
+                        {
+                            "entity_type": "sensor",
+                            "unique_id": "voltage",
+                            "name": "Voltage",
+                            "address": 1,
+                            "data_type": "uint16",
+                        }
+                    ],
+                }
+            ],
+            "template": None,
+        },
+    )
+    options._generic_export_device = {
+        "prefix": "gen_gap",
+        "generic_registers": [
+            {
+                "entity_type": "sensor",
+                "unique_id": "voltage",
+                "name": "Voltage",
+                "address": 1,
+                "data_type": "uint16",
+            }
+        ],
+    }
+    await options.async_step_generic_export_write(None)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            "host": "10.8.4.1",
+            "port": 502,
+            "template": "Sungrow SH Series Inverter",
+            "prefix": "sg_line",
+            "slave_id": 1,
+            "connection_type": "SERIAL",
+            "battery_config": "legacy_pack",
+            "devices": [],
+        },
+    )
+    await options._async_build_template_reload_plan()
+    options._pending_options_update = {"battery_config": "none", "phases": 1}
+    options._template_reload_plan = [
+        {"device_entry_id": "sg_line_1_sungrow_shx_dynamic", "current_version": 2}
+    ]
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": [
+                {
+                    "type": "inverter",
+                    "template": "Sungrow SH Series Inverter",
+                    "prefix": "sg_line",
+                    "slave_id": 1,
+                    "device_entry_id": "sg_line_1_sungrow_shx_dynamic",
+                }
+            ],
+        },
+    )
+    await options.async_step_update_template({})
+    await options.async_step_battery_options_selection(None)
+    await options.async_step_battery_options_selection(
+        {"battery_selection": "Sungrow SBR Battery"}
+    )
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "battery_config": "legacy_pack",
+            "devices": [
+                {
+                    "type": "battery",
+                    "template": "Unknown Pack",
+                    "prefix": "pack_gap",
+                    "slave_id": 201,
+                    "device_entry_id": "pack_gap_201_unknown",
+                }
+            ],
+        },
+    )
+    await options.async_step_battery_options_selection(None)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={**dict(entry.data), "devices": [], "battery_config": "other"},
+    )
+    await options.async_step_battery_options_selection(None)
+    options._selected_battery_template = "Sungrow SBR Battery"
+    await options.async_step_battery_config(
+        {"battery_prefix": "sg_line", "battery_slave_id": 200}
+    )
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": [
+                {
+                    "type": "battery",
+                    "template": "Sungrow SBR Battery",
+                    "prefix": "sbr_gap",
+                    "device_entry_id": "sbr_gap_200_sbr",
+                }
+            ],
+            "battery_slave_id": "bad",
+            "connection_type": "LAN",
+        },
+    )
+    options._selected_battery_template = "Sungrow SBR Battery"
+    await options.async_step_battery_config(None)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": [
+                {
+                    "type": "battery",
+                    "template": "Sungrow SBR Battery",
+                    "prefix": "sbr_gap",
+                    "device_entry_id": "sbr_gap_200_sbr",
+                }
+            ],
+        },
+    )
+    # drop stored slave so the default path runs
+    data = dict(entry.data)
+    data.pop("battery_slave_id", None)
+    hass.config_entries.async_update_entry(entry, data=data)
+    await options.async_step_battery_config(None)
+
+    async def _string_template(name):
+        if name == "Sungrow SBR Battery":
+            return "not-a-dict"
+        return await original_get(name)
+
+    options._selected_battery_template = "Sungrow SBR Battery"
+    with patch(
+        "custom_components.modbus_manager.config_flow.get_template_by_name",
+        _string_template,
+    ):
+        await options.async_step_battery_config(None)
+    options._selected_battery_template = "No Models Battery"
+    with patch(
+        "custom_components.modbus_manager.config_flow.get_template_by_name",
+        _battery_template,
+    ):
+        await options.async_step_battery_config(None)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            "host": "10.8.4.1",
+            "port": 502,
+            "prefix": "sg_line",
+            "template": "Sungrow SH Series Inverter",
+            "slave_id": 1,
+            "connection_type": "LAN",
+            "devices": [
+                {
+                    "type": "inverter",
+                    "template": "Sungrow SH Series Inverter",
+                    "prefix": "sg_line",
+                    "slave_id": 1,
+                    "device_entry_id": "sg_line_1_sungrow_shx_dynamic",
+                    "phases": 3,
+                },
+                {
+                    "type": "battery",
+                    "template": "Sungrow SBR Battery",
+                    "prefix": "sbr_gap",
+                    "slave_id": 200,
+                    "device_entry_id": "sbr_gap_200_sbr",
+                    "selected_model": "SBR096",
+                },
+                {
+                    "prefix": "no_id",
+                    "slave_id": 8,
+                    "template": "Sungrow SH Series Inverter",
+                    "type": "inverter",
+                    "phases": 3,
+                },
+            ],
+        },
+    )
+    await options.async_step_apply_config_changes(
+        {
+            "battery_template": "Sungrow SBR Battery",
+            "battery_prefix": "sbr_gap",
+            "battery_slave_id": 200,
+            "battery_model": "SBR096",
+            "connection_type": "LAN",
+            "phases": 1,
+        }
+    )
+    await options.async_step_apply_config_changes({"battery_config": "mystery"})
+    await options.async_step_apply_config_changes(None)
+
+    legacy = _entry(
+        {
+            "prefix": "legacy_gap",
+            "template": "Sungrow SH Series Inverter",
+            "slave_id": 1,
+            "host": "10.9.8.1",
+            "port": 502,
+            "devices": [
+                {
+                    "prefix": "legacy_gap",
+                    "template": "Sungrow SH Series Inverter",
+                    "slave_id": 1,
+                    "type": "inverter",
+                    "device_entry_id": "old-display-id",
+                },
+                "skip",
+            ],
+        },
+        version=6,
+        title="legacy-gap",
+    )
+    await hass.config_entries.async_add(legacy)
+    if legacy.version < 7:
+        await flow.async_migrate_entry(hass, legacy)
+
+    from homeassistant.helpers import device_registry as dr
+
+    registry_devices = dr.async_get(hass)
+    device_entry = registry_devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "gap-remove")},
+        name="gap-remove",
+    )
+    await options._remove_hub_devices_from_registry(
+        [{"prefix": "gap-remove", "device_entry_id": "gap-remove", "slave_id": 1}]
+    )
+    expect(device_entry is not None, "registry device")
+
+    hub_only = _entry(
+        {
+            "host": "10.9.8.2",
+            "port": 502,
+            "prefix": "only_one",
+            "template": "Sungrow SH Series Inverter",
+            "devices": [
+                {
+                    "type": "inverter",
+                    "prefix": "only_one",
+                    "template": "Sungrow SH Series Inverter",
+                    "slave_id": 1,
+                    "device_entry_id": "only_one_1_sungrow",
+                }
+            ],
+        },
+        title="only",
+    )
+    await hass.config_entries.async_add(hub_only)
+    opened_only = await hass.config_entries.options.async_init(hub_only.entry_id)
+    only_options = hass.config_entries.options._progress[opened_only["flow_id"]]
+    await only_options.async_step_remove_device(None)
+    await only_options.async_step_remove_device_confirm(None)
+    title_only = _entry(
+        {
+            "host": "10.9.8.3",
+            "port": 502,
+            "template": "Sungrow SH Series Inverter",
+            "prefix": "title_only",
+            "devices": [],
+        },
+        title="Title Only",
+    )
+    await hass.config_entries.async_add(title_only)
+    flow._combined_source_candidates()
+
+
 def test_config_flow_lines():
     """Cover helper, migration, create, and options branches."""
 
@@ -1146,6 +2095,7 @@ def test_config_flow_lines():
             )
             await _options(hass, hub)
             await _rest(flow, hass, hub)
+            await _gaps(flow, hass, hub)
         finally:
             await harness.stop()
 
