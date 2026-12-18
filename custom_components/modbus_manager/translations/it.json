@@ -634,7 +634,8 @@
             "same_source_selected": "La sorgente A e la sorgente B devono essere diverse",
             "source_not_found": "La voce della sorgente selezionata non esiste più",
             "invalid_pair": "Questo tipo di coppia di sorgenti non è supportato",
-            "invalid_generic_register": "Questo registro non è valido. Verifica che unique_id sia nel formato lettera + a-z/0-9/_, che register sia >= 1 e che sia di tipo holding o input."
+            "invalid_generic_register": "Questo registro non è valido. Verifica che unique_id sia nel formato lettera + a-z/0-9/_, che register sia >= 1 e che sia di tipo holding o input.",
+            "already_configured": "Questo prefisso è già utilizzato da un altro dispositivo."
         },
         "abort": {
             "no_device_definitions": "Non è stata trovata alcuna definizione di dispositivo. Assicurati che nella directory device_definitions sia presente almeno un file YAML.",
@@ -648,7 +649,15 @@
             "update_error": "Errore durante l'aggiornamento del template: {error}",
             "no_template_selected": "Nessun template selezionato",
             "device_added_to_existing_hub": "Dispositivo aggiunto correttamente all'hub esistente. Per attivare il nuovo dispositivo è necessario riavviare.",
-            "no_eligible_sources": "Nessuna fonte idonea disponibile per un dispositivo combinato."
+            "no_eligible_sources": "Nessuna fonte idonea disponibile per un dispositivo combinato.",
+            "no_templates": "Nessun modello di dispositivo trovato.",
+            "unknown_error": "Errore imprevisto. {error}",
+            "config_error": "Errore di configurazione.",
+            "cannot_connect": "Connessione non riuscita",
+            "finalization_error": "Impossibile completare la configurazione. {error}",
+            "regular_config_error": "Impossibile creare la configurazione. {error}",
+            "invalid_simple_config": "Configurazione non valida per questo template. {error}",
+            "simple_config_error": "Impossibile creare la configurazione. {error}"
         },
         "progress": {
             "firmware_detect": "Rilevamento della versione del firmware in corso...",
@@ -1051,7 +1060,10 @@
             "template_not_found": "Template {template_name} non trovato.",
             "update_error": "Errore durante l’aggiornamento dei template: {error}",
             "generic_export_done": "File YAML generato. Usa Scarica YAML nella notifica (il link è valido per 1 ora). Ricarica i template per usarlo come dispositivo YAML.",
-            "generic_export_failed": "Impossibile scrivere i file YAML."
+            "generic_export_failed": "Impossibile scrivere i file YAML.",
+            "config_apply_error": "Impossibile applicare la configurazione. {error}",
+            "no_battery_template": "Non è stato selezionato alcun template della batteria.",
+            "battery_template_not_found": "Il template della batteria non è stato trovato."
         }
     },
     "config_subentries": {
@@ -1305,7 +1317,8 @@
                 "device_attached": "Dispositivo aggiunto all’hub.",
                 "combined_device": "I dispositivi combinati non dispongono di una connessione Modbus. Aggiungi il dispositivo nell’hub sorgente.",
                 "no_templates": "Nessun modello di dispositivo trovato.",
-                "generic_no_registers": "Il dispositivo generico richiede almeno un registro valido. {error}"
+                "generic_no_registers": "Il dispositivo generico richiede almeno un registro valido. {error}",
+                "template_not_found": "Template {template_name} non trovato."
             },
             "error": {
                 "invalid_generic_register": "Questo registro non è valido. Verifica che unique_id sia composto da una lettera seguita da a-z/0-9/_ e che sia di tipo holding o input."
@@ -4763,6 +4776,90 @@
         },
         "number_write_verify_mismatch": {
             "message": "{name} non è stato accettato. Valore richiesto: {requested}; il dispositivo segnala {actual}."
+        },
+        "no_entries": {
+            "message": "Nessuna voce di Modbus Manager trovata."
+        },
+        "unknown_device": {
+            "message": "Il dispositivo {device_id} non è stato trovato."
+        },
+        "unknown_entry": {
+            "message": "La voce di configurazione {entry_id} non è stata trovata."
+        },
+        "missing_field": {
+            "message": "Manca {field}."
+        },
+        "no_unprefixed_devices": {
+            "message": "Nessun dispositivo con ID entità senza prefisso trovato."
+        },
+        "entity_id_conflict": {
+            "message": "Impossibile rinominare {entity_id} perché {new_entity_id} esiste già."
+        },
+        "template_load_failed": {
+            "message": "Impossibile caricare il template {template}."
+        },
+        "no_template": {
+            "message": "La voce {entry_id} non ha un template YAML da ricaricare."
+        },
+        "service_failed": {
+            "message": "L'azione non è riuscita."
+        },
+        "invalid_parameters": {
+            "message": "Parametri non validi: {error}."
+        },
+        "device_identification_failed": {
+            "message": "Identificazione del dispositivo non riuscita: {error}."
+        },
+        "ambiguous_device": {
+            "message": "Corrispondono più dispositivi. Indica entry_id, device_entry_id o prefix."
+        },
+        "write_failed": {
+            "message": "Impossibile scrivere {name}."
+        },
+        "invalid_option": {
+            "message": "L'opzione {option} non è valida per {name}."
+        },
+        "invalid_value": {
+            "message": "Il valore di {name} non è valido."
+        },
+        "read_only": {
+            "message": "{name} è di sola lettura."
+        },
+        "keepalive_group_missing": {
+            "message": "Il gruppo keepalive non esiste più. Ricarica la voce."
+        },
+        "keepalive_link_down": {
+            "message": "Keepalive non avviato. Il collegamento Modbus è interrotto o l'ultima lettura non è riuscita."
+        },
+        "tls_needs_core_units": {
+            "message": "Gli hub Modbus TLS richiedono Home Assistant 2026.9 o successivo."
+        },
+        "transport_not_ready": {
+            "message": "La connessione Modbus non è pronta."
+        },
+        "setup_read_failed": {
+            "message": "Il dispositivo non ha risposto a una lettura di avvio del registro {kinds} {address} sullo slave {slave_id} per {label}."
+        },
+        "template_missing": {
+            "message": "Il template {template_name} non è stato trovato."
+        },
+        "setup_no_register": {
+            "message": "Questo template non ha un registro per la lettura di avvio."
+        },
+        "template_no_setup_register": {
+            "message": "Il template {template_name} non ha un registro per la lettura di avvio."
+        },
+        "hub_no_template": {
+            "message": "Questa voce hub non ha un template."
+        },
+        "platforms_failed": {
+            "message": "Impossibile caricare le piattaforme del coordinator."
+        },
+        "migration_failed": {
+            "message": "Impossibile migrare la voce di configurazione {entry_id}."
+        },
+        "setup_failed": {
+            "message": "Impossibile caricare Modbus Manager."
         }
     }
 }

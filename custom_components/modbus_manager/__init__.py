@@ -369,7 +369,7 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
     except (ConfigEntryNotReady, ConfigEntryError):
         raise
     except Exception as err:
-        raise ConfigEntryNotReady("Modbus transport is not ready") from err
+        raise action_error(ConfigEntryNotReady, "transport_not_ready") from err
 
     for item in setup_probes:
         if await hub.async_setup_probe(item.probe, slave_id=item.slave_id):
@@ -378,9 +378,13 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
         label = item.template_name
         if item.device_prefix:
             label = f"{item.device_prefix} ({label})"
-        raise ConfigEntryNotReady(
-            f"Modbus device did not answer a setup read of {kinds} register "
-            f"{item.probe.address} on slave {item.slave_id} for {label}"
+        raise action_error(
+            ConfigEntryNotReady,
+            "setup_read_failed",
+            kinds=kinds,
+            address=item.probe.address,
+            slave_id=item.slave_id,
+            label=label,
         )
 
     # Create coordinator
@@ -431,7 +435,7 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
         coordinator.invalidate_poll_cache()
         _LOGGER.debug("Coordinator platforms loaded successfully: %s", PLATFORMS)
     except Exception as err:
-        raise ConfigEntryError("Coordinator platforms could not be loaded") from err
+        raise action_error(ConfigEntryError, "platforms_failed") from err
 
     # Normalize binary_sensor entity_ids to include device prefix (case-insensitive)
     await _normalize_binary_sensor_entity_ids(hass, entry)
@@ -565,8 +569,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
             migration_result = await flow.async_migrate_entry(hass, entry)
             if not migration_result:
-                raise ConfigEntryError(
-                    f"Config entry {entry.entry_id} could not be migrated"
+                raise action_error(
+                    ConfigEntryError, "migration_failed", entry_id=entry.entry_id
                 )
             _LOGGER.info("Fallback migration completed successfully")
 
@@ -613,7 +617,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except (ConfigEntryNotReady, ConfigEntryError):
         raise
     except Exception as err:
-        raise ConfigEntryError("Modbus Manager could not be loaded") from err
+        raise action_error(ConfigEntryError, "setup_failed") from err
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -634,7 +634,8 @@
             "same_source_selected": "Source A and Source B must be different",
             "source_not_found": "Selected source entry no longer exists",
             "invalid_pair": "This source pair type is not supported",
-            "invalid_generic_register": "This register is invalid. Check unique_id (letter + a-z/0-9/_), register >= 1, and holding/input only."
+            "invalid_generic_register": "This register is invalid. Check unique_id (letter + a-z/0-9/_), register >= 1, and holding/input only.",
+            "already_configured": "This prefix is already used by another device."
         },
         "abort": {
             "no_device_definitions": "No device definitions found. Please make sure at least one YAML file exists in the device_definitions directory.",
@@ -648,7 +649,15 @@
             "update_error": "Error updating template: {error}",
             "no_template_selected": "No template selected",
             "device_added_to_existing_hub": "Device successfully added to existing hub. A restart is required to activate the new device.",
-            "no_eligible_sources": "No eligible sources available for a combined device."
+            "no_eligible_sources": "No eligible sources available for a combined device.",
+            "no_templates": "No device templates found.",
+            "unknown_error": "Unexpected error. {error}",
+            "config_error": "Configuration error.",
+            "cannot_connect": "Failed to connect",
+            "finalization_error": "Could not finish setup. {error}",
+            "regular_config_error": "Could not create the configuration. {error}",
+            "invalid_simple_config": "Invalid configuration for this template. {error}",
+            "simple_config_error": "Could not create the configuration. {error}"
         },
         "progress": {
             "firmware_detect": "Attempting to detect firmware version...",
@@ -1051,7 +1060,10 @@
             "template_not_found": "Template {template_name} not found.",
             "update_error": "Error updating templates: {error}",
             "generic_export_done": "YAML written. Use Download YAML in the notification (link valid 1 hour). Reload templates to use it as a YAML device.",
-            "generic_export_failed": "Could not write the YAML files."
+            "generic_export_failed": "Could not write the YAML files.",
+            "config_apply_error": "Could not apply the configuration. {error}",
+            "no_battery_template": "No battery template was selected.",
+            "battery_template_not_found": "The battery template was not found."
         }
     },
     "config_subentries": {
@@ -1305,7 +1317,8 @@
                 "device_attached": "Device added to the hub.",
                 "combined_device": "Combined devices have no Modbus connection. Add the device on the source hub instead.",
                 "no_templates": "No device templates found.",
-                "generic_no_registers": "Generic device needs at least one valid register. {error}"
+                "generic_no_registers": "Generic device needs at least one valid register. {error}",
+                "template_not_found": "Template {template_name} not found."
             },
             "error": {
                 "invalid_generic_register": "This register is invalid. Check unique_id (letter + a-z/0-9/_) and holding/input only."
@@ -4823,6 +4836,36 @@
         },
         "keepalive_link_down": {
             "message": "Keepalive not started. The Modbus link is down or the last poll failed."
+        },
+        "tls_needs_core_units": {
+            "message": "TLS Modbus hubs need Home Assistant 2026.9 or later."
+        },
+        "transport_not_ready": {
+            "message": "The Modbus connection is not ready."
+        },
+        "setup_read_failed": {
+            "message": "The device did not answer a setup read of {kinds} register {address} on slave {slave_id} for {label}."
+        },
+        "template_missing": {
+            "message": "Template {template_name} was not found."
+        },
+        "setup_no_register": {
+            "message": "This template has no register for the setup read."
+        },
+        "template_no_setup_register": {
+            "message": "Template {template_name} has no register for the setup read."
+        },
+        "hub_no_template": {
+            "message": "This hub entry has no template."
+        },
+        "platforms_failed": {
+            "message": "Coordinator platforms could not be loaded."
+        },
+        "migration_failed": {
+            "message": "Config entry {entry_id} could not be migrated."
+        },
+        "setup_failed": {
+            "message": "Modbus Manager could not be loaded."
         }
     }
 }

@@ -261,6 +261,7 @@ async def async_collect_entry_setup_probes(
     from homeassistant.exceptions import ConfigEntryError
 
     from .const import CONF_GENERIC_REGISTERS
+    from .entity import action_error
     from .generic_device import (
         GenericRegisterError,
         is_generic_device_template,
@@ -278,7 +279,9 @@ async def async_collect_entry_setup_probes(
         if not is_generic_device_template(template_name):
             template = await get_template_by_name(template_name)
             if not template:
-                raise ConfigEntryError(f"Template {template_name} was not found")
+                raise action_error(
+                    ConfigEntryError, "template_missing", template_name=template_name
+                )
             return template
         rows = data.get(CONF_GENERIC_REGISTERS)
         if device is not None:
@@ -286,9 +289,7 @@ async def async_collect_entry_setup_probes(
         try:
             normalized = normalize_generic_registers(rows)
         except GenericRegisterError as err:
-            raise ConfigEntryError(
-                "This template has no register for the setup read"
-            ) from err
+            raise action_error(ConfigEntryError, "setup_no_register") from err
         return {"sensors": normalized}
 
     devices = [
@@ -306,8 +307,10 @@ async def async_collect_entry_setup_probes(
         template_data = await _template_data(name, device)
         probe = probe_read_from_template(template_data)
         if probe is None:
-            raise ConfigEntryError(
-                f"Template {name} has no register for the setup read"
+            raise action_error(
+                ConfigEntryError,
+                "template_no_setup_register",
+                template_name=name,
             )
         slave_id = resolve_setup_slave_id(
             template_data, data, device, multi_device_hub=multi_device_hub
@@ -333,11 +336,11 @@ async def async_collect_entry_setup_probes(
     else:
         template_name = str(data.get("template") or "")
         if not template_name:
-            raise ConfigEntryError("This hub entry has no template")
+            raise action_error(ConfigEntryError, "hub_no_template")
         await _append_for_device(template_name, None)
 
     if not collected:
-        raise ConfigEntryError("This hub entry has no template")
+        raise action_error(ConfigEntryError, "hub_no_template")
 
     seen: set[tuple[int, int, tuple[str, ...]]] = set()
     unique: list[EntrySetupProbe] = []

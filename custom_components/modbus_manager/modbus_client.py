@@ -404,8 +404,8 @@ async def async_create_modbus_transport(
     """Create the I/O backend for a hub config entry."""
     if tls_requested(dict(entry.data)) and not core_units_available():
         raise HomeAssistantError(
-            "TLS Modbus hubs need Home Assistant 2026.9 or later "
-            "(Core async_get_unit / ModbusTlsParams)."
+            translation_domain=DOMAIN,
+            translation_key="tls_needs_core_units",
         )
 
     if core_units_available():

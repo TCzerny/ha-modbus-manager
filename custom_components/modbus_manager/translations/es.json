@@ -634,7 +634,8 @@
             "same_source_selected": "El origen A y el origen B deben ser distintos",
             "source_not_found": "La entrada de origen seleccionada ya no existe",
             "invalid_pair": "Este tipo de pareja de orígenes no es compatible",
-            "invalid_generic_register": "Este registro no es válido. Comprueba unique_id (letra + a-z/0-9/_), que el registro sea >= 1 y que sea solo holding/input."
+            "invalid_generic_register": "Este registro no es válido. Comprueba unique_id (letra + a-z/0-9/_), que el registro sea >= 1 y que sea solo holding/input.",
+            "already_configured": "Otro dispositivo ya usa este prefijo."
         },
         "abort": {
             "no_device_definitions": "No se encontraron definiciones de dispositivos. Asegúrate de que haya al menos un archivo YAML en la carpeta device_definitions.",
@@ -648,7 +649,15 @@
             "update_error": "Error al actualizar la plantilla: {error}",
             "no_template_selected": "No se ha seleccionado ninguna plantilla",
             "device_added_to_existing_hub": "Dispositivo añadido correctamente al hub existente. Es necesario reiniciar para activar el nuevo dispositivo.",
-            "no_eligible_sources": "No hay orígenes válidos disponibles para un dispositivo combinado."
+            "no_eligible_sources": "No hay orígenes válidos disponibles para un dispositivo combinado.",
+            "no_templates": "No se encontraron plantillas de dispositivos.",
+            "unknown_error": "Error inesperado. {error}",
+            "config_error": "Error de configuración.",
+            "cannot_connect": "No se pudo conectar",
+            "finalization_error": "No se pudo terminar la configuración. {error}",
+            "regular_config_error": "No se pudo crear la configuración. {error}",
+            "invalid_simple_config": "Configuración no válida para esta plantilla. {error}",
+            "simple_config_error": "No se pudo crear la configuración. {error}"
         },
         "progress": {
             "firmware_detect": "Intentando detectar la versión de firmware...",
@@ -1051,7 +1060,10 @@
             "template_not_found": "No se encontró la plantilla {template_name}.",
             "update_error": "Error al actualizar las plantillas: {error}",
             "generic_export_done": "YAML escrito. Usa el enlace Download YAML de la notificación (válido 1 hora). Recarga las plantillas para usarlo como dispositivo YAML.",
-            "generic_export_failed": "No se pudieron escribir los archivos YAML."
+            "generic_export_failed": "No se pudieron escribir los archivos YAML.",
+            "config_apply_error": "No se pudo aplicar la configuración. {error}",
+            "no_battery_template": "No se ha seleccionado ninguna plantilla de batería.",
+            "battery_template_not_found": "No se encontró la plantilla de batería."
         }
     },
     "config_subentries": {
@@ -1305,7 +1317,8 @@
                 "device_attached": "Dispositivo añadido al hub.",
                 "combined_device": "Los dispositivos combinados no tienen conexión Modbus. Añade el dispositivo en el hub de origen.",
                 "no_templates": "No se encontraron plantillas de dispositivos.",
-                "generic_no_registers": "El dispositivo genérico necesita al menos un registro válido. {error}"
+                "generic_no_registers": "El dispositivo genérico necesita al menos un registro válido. {error}",
+                "template_not_found": "No se encontró la plantilla {template_name}."
             },
             "error": {
                 "invalid_generic_register": "Este registro no es válido. Comprueba unique_id (letra + a-z/0-9/_) y que sea solo holding/input."
@@ -4763,6 +4776,90 @@
         },
         "number_write_verify_mismatch": {
             "message": "No se aceptó {name}. Se solicitó {requested} y el dispositivo indica {actual}."
+        },
+        "no_entries": {
+            "message": "No se encontraron entradas de Modbus Manager."
+        },
+        "unknown_device": {
+            "message": "No se encontró el dispositivo {device_id}."
+        },
+        "unknown_entry": {
+            "message": "No se encontró la entrada de configuración {entry_id}."
+        },
+        "missing_field": {
+            "message": "Falta {field}."
+        },
+        "no_unprefixed_devices": {
+            "message": "No se encontraron dispositivos con identificadores de entidad sin prefijo."
+        },
+        "entity_id_conflict": {
+            "message": "No se puede cambiar el nombre de {entity_id} porque {new_entity_id} ya existe."
+        },
+        "template_load_failed": {
+            "message": "No se pudo cargar la plantilla {template}."
+        },
+        "no_template": {
+            "message": "La entrada {entry_id} no tiene una plantilla YAML que recargar."
+        },
+        "service_failed": {
+            "message": "La acción ha fallado."
+        },
+        "invalid_parameters": {
+            "message": "Parámetros no válidos: {error}."
+        },
+        "device_identification_failed": {
+            "message": "Falló la identificación del dispositivo: {error}."
+        },
+        "ambiguous_device": {
+            "message": "Hay varios dispositivos coincidentes. Indica entry_id, device_entry_id o prefix."
+        },
+        "write_failed": {
+            "message": "No se pudo escribir {name}."
+        },
+        "invalid_option": {
+            "message": "La opción {option} no es válida para {name}."
+        },
+        "invalid_value": {
+            "message": "El valor de {name} no es válido."
+        },
+        "read_only": {
+            "message": "{name} es de solo lectura."
+        },
+        "keepalive_group_missing": {
+            "message": "El grupo keepalive ya no existe. Recarga la entrada."
+        },
+        "keepalive_link_down": {
+            "message": "Keepalive no se ha iniciado. El enlace Modbus está caído o la última lectura falló."
+        },
+        "tls_needs_core_units": {
+            "message": "Los hubs Modbus con TLS necesitan Home Assistant 2026.9 o posterior."
+        },
+        "transport_not_ready": {
+            "message": "La conexión Modbus no está lista."
+        },
+        "setup_read_failed": {
+            "message": "El dispositivo no respondió a una lectura de inicio del registro {kinds} {address} en el esclavo {slave_id} para {label}."
+        },
+        "template_missing": {
+            "message": "No se encontró la plantilla {template_name}."
+        },
+        "setup_no_register": {
+            "message": "Esta plantilla no tiene un registro para la lectura de inicio."
+        },
+        "template_no_setup_register": {
+            "message": "La plantilla {template_name} no tiene un registro para la lectura de inicio."
+        },
+        "hub_no_template": {
+            "message": "Esta entrada de hub no tiene plantilla."
+        },
+        "platforms_failed": {
+            "message": "No se pudieron cargar las plataformas del coordinador."
+        },
+        "migration_failed": {
+            "message": "No se pudo migrar la entrada de configuración {entry_id}."
+        },
+        "setup_failed": {
+            "message": "No se pudo cargar Modbus Manager."
         }
     }
 }

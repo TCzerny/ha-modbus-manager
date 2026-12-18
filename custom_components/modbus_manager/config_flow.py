@@ -2149,12 +2149,14 @@ class ModbusManagerConfigFlow(
                 }
             ),
             errors={"base": error} if error else {},
-            description_placeholders={"template": self._selected_template}
-            if step_id == "device_config"
-            else {
-                "template_name": self._selected_template,
-                "config_flow_note": config_flow_note,
-            },
+            description_placeholders=(
+                {"template": self._selected_template}
+                if step_id == "device_config"
+                else {
+                    "template_name": self._selected_template,
+                    "config_flow_note": config_flow_note,
+                }
+            ),
         )
 
     async def async_step_rtu_parameters(self, user_input: dict = None) -> FlowResult:
@@ -4601,7 +4603,10 @@ class ModbusManagerDeviceSubentryFlow(
 
             template_data = await get_template_by_name(template_name)
             if not template_data or not isinstance(template_data, dict):
-                return self.async_abort(reason="template_not_found")
+                return self.async_abort(
+                    reason="template_not_found",
+                    description_placeholders={"template_name": template_name},
+                )
 
             device = {
                 "type": template_data.get("type", "inverter") or "inverter",
@@ -4838,6 +4843,34 @@ _OPTIONS_MENU_LABELS = {
         "generic_export_cancel": "Abbrechen",
         "generic_export_close": "Fertig — YAML geschrieben. Download YAML in der Benachrichtigung (Link 1 Stunde gültig).",
         "remove_device": "Gerät entfernen — vom Hub streichen",
+    },
+    "es": {
+        "connection": "Conexión — tipo, host, puerto y tiempos de petición",
+        "inverter": "Inversor — modelo, MPPT y conexión",
+        "device": "Opciones del dispositivo",
+        "battery": "Batería — modelo, prefijo y esclavo",
+        "battery_template": "Batería — añadir, cambiar o quitar plantilla",
+        "reload_template": "Recargar plantillas de registros",
+        "generic_registers": "Dispositivo genérico — añadir o editar registros",
+        "generic_export": "Dispositivo genérico — exportar plantilla YAML",
+        "generic_export_write": "Escribir YAML y notificar",
+        "generic_export_cancel": "Cancelar",
+        "generic_export_close": "Hecho — YAML escrito. Descárgalo con el enlace de la notificación (válido 1 hora).",
+        "remove_device": "Quitar dispositivo — sacarlo de este hub",
+    },
+    "it": {
+        "connection": "Connessione — tipo, host, porta e tempi delle richieste",
+        "inverter": "Inverter — modello, MPPT e connessione",
+        "device": "Opzioni del dispositivo",
+        "battery": "Batteria — modello, prefisso e slave",
+        "battery_template": "Batteria — aggiungi, modifica o rimuovi un modello",
+        "reload_template": "Ricarica i modelli dei registri",
+        "generic_registers": "Dispositivo generico — aggiungi o modifica i registri",
+        "generic_export": "Dispositivo generico — esporta il modello YAML",
+        "generic_export_write": "Scrivi YAML e invia una notifica",
+        "generic_export_cancel": "Annulla",
+        "generic_export_close": "Fatto — YAML scritto. Scarica il file YAML dalla notifica (link valido per 1 ora).",
+        "remove_device": "Rimuovi dispositivo — scollegalo da questo hub",
     },
 }
 

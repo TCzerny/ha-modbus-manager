@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🔧 Improved
 
 - **Entity names**: Combined Device and keepalive entities use the translated name. KOSTAL PLENTICORE G3 keepalive group `battery_control` is Battery Control, with a status sensor.
+- **Exception translations**: Form errors, abort reasons, and setup or action failures use translated messages in English, German, Spanish, and Italian.
 - **Device class**: Binary sensors use the template device class. Solvis SC3 1.0.6 sets voltage on analog inputs 33042–33044, temperature on the °C controls, and running/opening/heat on A1–A14. Sungrow SHx 1.2.35 sets battery on SoC/SoH 13024 and power, energy, or current on the export, battery, and wallbox limits. Sungrow SG 1.3.4 sets power and current on 5011–5013 and power on Exporting power. Sungrow AC011E 1.1.7 sets energy on charging energy 21309. Growatt 1.0.3 sets battery on stop SOC 3037 and 3048. KOSTAL PLENTICORE G3 0.2.1 sets battery on SoC 1042/1044 and SoH 40428. KOSTAL Smart Energy Meter 0.1.1 sets reactive energy on 522 and 526. Heidelberg Energy Control 1.0.2 sets apparent power on charging power 14. Pichler LG ES2020 1.4.1 sets volume flow rate on the m³/h rows and running on External Level 3 Active.
 
 ### 🐛 Fixed
