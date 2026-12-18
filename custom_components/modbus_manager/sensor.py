@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .combined_entities import CombinedPairTypeSensor, CombinedSumSensor
 from .combined_specs import COMBINED_SENSOR_METRIC_SPECS, combination_type_for_entry
-from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
+from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
     create_base_extra_state_attributes,
@@ -30,6 +30,20 @@ _LOGGER = ModbusManagerLogger(__name__)
 
 # Coordinator reads are already serialized. 0 means Home Assistant does not queue updates.
 PARALLEL_UPDATES = 0
+
+
+def adopt_own_sensor_entity(registry: Any, entity_id: str, entry_id: str) -> None:
+    """Point an existing Modbus Manager sensor at this config entry.
+
+    Entities from other integrations stay where they are. ``new_config_entry_id``
+    belongs to the device registry, not ``async_update_entity``.
+    """
+    existing = registry.async_get(entity_id)
+    if existing is None or existing.config_entry_id == entry_id:
+        return
+    if existing.platform != DOMAIN:
+        return
+    registry.async_update_entity(entity_id, config_entry_id=entry_id)
 
 
 def should_suppress_spurious_total_zero(
@@ -370,25 +384,7 @@ async def async_setup_entry(
         for sensor_config in regular_sensors:
             try:
                 unique_id = sensor_config.get("unique_id")
-
-                # Check if entity with same unique_id already exists from another integration
-                entity_id = f"sensor.{unique_id}"
-                existing_entity = registry.async_get(entity_id)
-
-                if (
-                    existing_entity
-                    and existing_entity.config_entry_id != entry.entry_id
-                ):
-                    # Migrate entity to this config entry
-                    _LOGGER.info(
-                        "Migrating entity %s from %s to Modbus Manager",
-                        entity_id,
-                        existing_entity.config_entry_id,
-                    )
-                    registry.async_update_entity(
-                        entity_id,
-                        config_entry_id=entry.entry_id,
-                    )
+                adopt_own_sensor_entity(registry, f"sensor.{unique_id}", entry.entry_id)
 
                 # device_info is already in sensor_config from coordinator
                 device_info = sensor_config.get("device_info")
@@ -427,25 +423,7 @@ async def async_setup_entry(
                 device_info = calc_config.get("device_info", {})
                 # Extract prefix from unique_id (format: PREFIX_sensor_name)
                 unique_id = calc_config.get("unique_id", "")
-
-                # Check if entity with same unique_id already exists from another integration
-                entity_id = f"sensor.{unique_id}"
-                existing_entity = registry.async_get(entity_id)
-
-                if (
-                    existing_entity
-                    and existing_entity.config_entry_id != entry.entry_id
-                ):
-                    # Migrate entity to this config entry
-                    _LOGGER.info(
-                        "Migrating calculated entity %s from %s to Modbus Manager",
-                        entity_id,
-                        existing_entity.config_entry_id,
-                    )
-                    registry.async_update_entity(
-                        entity_id,
-                        new_config_entry_id=entry.entry_id,
-                    )
+                adopt_own_sensor_entity(registry, f"sensor.{unique_id}", entry.entry_id)
 
                 # Extract device prefix from config (set by coordinator) or fallback to unique_id
                 device_prefix = calc_config.get("device_prefix")
