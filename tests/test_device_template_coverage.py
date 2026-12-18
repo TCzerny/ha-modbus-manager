@@ -1598,6 +1598,165 @@ def test_template_loader_load_paths() -> None:
         ):
             expect(await loader.load_templates() == [], "load error")
             expect(await loader.get_template_by_name("anything") is None, "name error")
+
+        expect(
+            loader.validate_register_data(
+                {
+                    "name": "Limit",
+                    "unique_id": "limit",
+                    "address": 1,
+                    "data_type": "uint16",
+                    "scale": 1,
+                    "scan_interval": 30,
+                    "control": "number",
+                    "min_value": 5,
+                    "max_value": 1,
+                },
+                "t",
+            )
+            is False,
+            "control settings",
+        )
+
+        yaml_path = os.path.join(tmp, "raise.yaml")
+        with open(yaml_path, "w", encoding="utf-8") as handle:
+            handle.write("name: Raise\n")
+        with patch.object(
+            loader, "_read_template_file", side_effect=loader.yaml.YAMLError("bad")
+        ):
+            expect(await loader.load_single_template(yaml_path) is None, "yaml raise")
+        with patch.object(
+            loader, "_read_template_file", side_effect=RuntimeError("read")
+        ):
+            expect(await loader.load_single_template(yaml_path) is None, "read raise")
+
+        class BoomConfig(dict):
+            def get(self, *args, **kwargs):
+                raise IndexError("config")
+
+        for condition in (
+            "mode not in [a]",
+            "mode in [a]",
+            "mode != a",
+            "mode == a",
+            "mode >= 1",
+            "mode > 1",
+        ):
+            expect(
+                loader._evaluate_condition(condition, BoomConfig()) is False,
+                condition,
+            )
+
+        expect(
+            loader._should_include_sensor(
+                {
+                    "name": "Mode",
+                    "unique_id": "mode",
+                    "condition": 'mode == "LAN"',
+                },
+                3,
+                1,
+                True,
+                "none",
+                200,
+                "1.0",
+                "LAN",
+                {"mode": "LAN"},
+            )
+            is False,
+            "quoted equal",
+        )
+        expect(
+            loader._should_include_sensor(
+                {
+                    "name": "Pack",
+                    "unique_id": "pack",
+                    "condition": "(modules >= 1)",
+                },
+                3,
+                1,
+                True,
+                "none",
+                200,
+                "1.0",
+                "LAN",
+                {"modules": 5},
+            )
+            is False,
+            "paren gte",
+        )
+        expect(
+            loader._should_include_sensor(
+                {
+                    "name": "Pack",
+                    "unique_id": "pack",
+                    "condition": "modules >= 1",
+                },
+                3,
+                1,
+                True,
+                "none",
+                200,
+                "1.0",
+                "LAN",
+                {"modules": "5"},
+            )
+            is True,
+            "string gte",
+        )
+
+        class FlipConfig(dict):
+            def __init__(self, watch, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.watch = watch
+                self.reads = 0
+
+            def get(self, key, default=None):
+                if key == self.watch:
+                    self.reads += 1
+                    if self.reads > 1:
+                        raise IndexError("later")
+                return super().get(key, default)
+
+        expect(
+            loader._should_include_sensor(
+                {
+                    "name": "Mode",
+                    "unique_id": "mode",
+                    "condition": "mode == LAN",
+                },
+                3,
+                1,
+                True,
+                "none",
+                200,
+                "1.0",
+                "LAN",
+                FlipConfig("mode", mode="LAN"),
+            )
+            is True,
+            "legacy equal error",
+        )
+        expect(
+            loader._should_include_sensor(
+                {
+                    "name": "Pack",
+                    "unique_id": "pack",
+                    "condition": "modules >= 1",
+                },
+                3,
+                1,
+                True,
+                "none",
+                200,
+                "1.0",
+                "LAN",
+                FlipConfig("modules", modules=5),
+            )
+            is True,
+            "legacy gte error",
+        )
+
         loader.invalidate_template_cache()
 
     asyncio.run(_run())

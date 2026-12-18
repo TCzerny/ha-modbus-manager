@@ -335,3 +335,243 @@ def test_keepalive_manager_branches() -> None:
     manager._groups["g1"].state = ka.STATE_STOPPED
     manager.async_deactivate("g1")
     expect(manager.status("g1")["state"] == ka.STATE_OFF, "stopped off")
+
+
+def test_keepalive_round_and_timer_branches() -> None:
+    groups = {
+        "g1": {
+            "name": "G1",
+            "interval": 5,
+            "min_write_spacing_ms": 0,
+            "max_failures": 3,
+        },
+        "g2": {
+            "name": "G2",
+            "interval": 5,
+            "min_write_spacing_ms": 0,
+            "max_failures": 3,
+        },
+    }
+
+    class Coord:
+        def __init__(self) -> None:
+            self.hass = None
+            self.hub = None
+            self._is_unloading = False
+            self.last_update_success = True
+            self.register_data = {}
+            self.write_result = True
+            self.write_error = None
+
+        def get_register_data(self, key):
+            return self.register_data.get(key)
+
+        async def async_pb_write(self, *args, **kwargs):
+            guard = kwargs.get("guard")
+            if guard is not None and not guard():
+                return False
+            if self.write_error is not None:
+                raise self.write_error
+            return self.write_result
+
+    coord = Coord()
+    clock = {"t": 20.0}
+    manager = ka.KeepaliveManager(
+        coord, loop_time=lambda: clock["t"], wall_time=lambda: 200.0
+    )
+    manager.register_groups(groups)
+    number = {
+        "unique_id": "limit",
+        "address": 1,
+        "data_type": "uint16",
+        "scale": 1,
+        "keepalive": {
+            "group_id": "g1",
+            "release": "write",
+            "release_value": 0,
+            "clamp_min_to_register": "floor",
+        },
+    }
+    select = {
+        "unique_id": "mode",
+        "address": 2,
+        "data_type": "uint16",
+        "keepalive": {"group_id": "g1"},
+    }
+
+    unsubscribed = {"timer": 0}
+
+    def _unsub() -> None:
+        unsubscribed["timer"] += 1
+
+    manager._unsub_timer = _unsub
+    manager._ensure_timer()
+    manager.groups["g1"].state = ka.STATE_ACTIVE
+    manager.groups["g2"].state = ka.STATE_ACTIVE
+    manager._maybe_stop_timer()
+    expect(manager._unsub_timer is _unsub, "timer stays")
+
+    async def _run() -> None:
+        pending = asyncio.get_running_loop().create_future()
+        manager.groups["g1"].task = pending
+        expect("g1" not in manager.due_groups(), manager.due_groups())
+        pending.cancel()
+        manager.groups["g1"].task = None
+        manager.groups["g1"].state = ka.STATE_OFF
+        manager.groups["g2"].state = ka.STATE_OFF
+        manager.stop_all("timer")
+        expect(unsubscribed["timer"] == 1, unsubscribed)
+
+        manager.register_groups(groups)
+        coord.register_data["floor"] = {
+            "register_config": {"unique_id": "floor"},
+            "processed_value": 2,
+            "timestamp": 20.0,
+        }
+        clamped, reason = manager.clamp_value(number, 1)
+        expect(clamped == 2 and reason is None, (clamped, reason))
+
+        manager.set_setpoint("g1", "limit", number, 4, "number", written=4)
+        manager.set_setpoint("g1", "mode", select, 1, "raw", written=1)
+        state = manager.groups["g1"]
+        state.state = ka.STATE_ACTIVE
+        state.generation = 1
+        setpoint = state.setpoints["limit"]
+        setpoint.last_write_loop_time = None
+        expect(manager._check_mismatch(state, setpoint) is False, "no write yet")
+        setpoint.last_write_loop_time = 10.0
+        coord.register_data["limit"] = {"timestamp": 10.0, "processed_value": 4}
+        expect(manager._check_mismatch(state, setpoint) is False, "no new poll")
+        select_point = ka.Setpoint(
+            register_key="mode",
+            config=select,
+            value=1,
+            kind="raw",
+            last_write_loop_time=10.0,
+            last_written_value=1,
+        )
+        coord.register_data["mode"] = {
+            "timestamp": 21.0,
+            "raw_value": True,
+            "processed_value": "on",
+        }
+        expect(manager._check_mismatch(state, select_point) is False, "bool raw")
+        coord.register_data["mode"] = {
+            "timestamp": 21.0,
+            "raw_value": "nope",
+            "processed_value": "nope",
+        }
+        expect(manager._check_mismatch(state, select_point) is False, "no number")
+
+        original_write = manager._write
+
+        async def _change_after_first(state_arg, setpoint_arg, value, guard):
+            state.generation = 9
+            return True
+
+        manager._write = _change_after_first
+        await manager.async_run_round("g1", 1)
+        expect(state.generation == 9, state.generation)
+        manager._write = original_write
+
+        state.generation = 1
+        state.state = ka.STATE_ACTIVE
+        manager.set_setpoint("g1", "limit", number, 4, "number", written=4)
+        manager.set_setpoint("g1", "mode", select, 1, "raw", written=1)
+
+        async def _blocked_and_stop(state_arg, setpoint_arg, value, guard):
+            state.generation = 8
+            return None
+
+        manager._write = _blocked_and_stop
+        await manager.async_run_round("g1", 1)
+        manager._write = original_write
+
+        state.generation = 1
+        state.state = ka.STATE_ACTIVE
+        manager.set_setpoint("g1", "limit", number, 4, "number", written=4)
+
+        async def _blocked(state_arg, setpoint_arg, value, guard):
+            return None
+
+        manager._write = _blocked
+        await manager.async_run_round("g1", 1)
+        manager._write = original_write
+
+        state.state = ka.STATE_ACTIVE
+        state.generation = 1
+        state.setpoints.pop("mode", None)
+        manager.set_setpoint("g1", "limit", number, 4, "number", written=4)
+
+        async def _finish_then_stop(state_arg, setpoint_arg, value, guard):
+            state.generation = 4
+            return True
+
+        manager._write = _finish_then_stop
+        await manager.async_run_round("g1", 1)
+        manager._write = original_write
+
+        setpoint = state.setpoints.get("limit") or ka.Setpoint(
+            register_key="limit",
+            config=number,
+            value=4,
+            kind="number",
+        )
+        state.generation = 2
+        await manager._async_release("g1", 1, [setpoint])
+        coord.write_result = False
+        state.generation = 2
+        state.state = ka.STATE_OFF
+        await manager._async_release("g1", 2, [setpoint])
+
+        bad_point = ka.Setpoint(
+            register_key="bad",
+            config={
+                "unique_id": "bad",
+                "address": 1,
+                "data_type": "string",
+                "encoding": "hex",
+                "scale": 1,
+            },
+            value=1,
+            kind="number",
+        )
+        expect(
+            await manager._write(state, bad_point, 1, lambda: True) is False, "encode"
+        )
+
+        coord.write_error = RuntimeError("bus")
+        coord.write_result = True
+        good = {
+            "unique_id": "limit",
+            "address": 1,
+            "data_type": "uint16",
+            "scale": 1,
+        }
+        expect(
+            await manager._send(state, good, 1, None, lambda: True) is False,
+            "write error",
+        )
+        coord.write_error = None
+
+        calls = {"n": 0}
+
+        def _guard() -> bool:
+            calls["n"] += 1
+            return calls["n"] < 2
+
+        blocked = await manager._send(state, good, 1, None, _guard)
+        expect(blocked is None, blocked)
+
+        original_current = ka.asyncio.current_task
+
+        def _no_task():
+            raise RuntimeError("no task")
+
+        ka.asyncio.current_task = _no_task
+        try:
+            expect(ka._current_task() is None, "no current task")
+        finally:
+            ka.asyncio.current_task = original_current
+
+    asyncio.run(_run())
