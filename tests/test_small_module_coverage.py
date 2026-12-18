@@ -85,6 +85,7 @@ def test_small_modules_cover_remaining_branches() -> None:
         set_category=True,
     )
     expect(entity.entity_id == "sensor.sg_power", entity.entity_id)
+    entity._attr_name = "Stale"
     entity.assign_fixed_identity(
         unique_id="fixed",
         name="Fixed",
@@ -92,6 +93,13 @@ def test_small_modules_cover_remaining_branches() -> None:
         entity_category=EntityCategory.DIAGNOSTIC,
     )
     expect(entity.unique_id == "fixed", entity.unique_id)
+    expect(entity._attr_translation_key == "fixed_key", entity._attr_translation_key)
+    expect(
+        getattr(entity, "_attr_name", None) is None, getattr(entity, "_attr_name", None)
+    )
+    entity.assign_fixed_identity(unique_id="plain", name="Plain")
+    expect(entity._attr_name == "Plain", entity._attr_name)
+    expect(entity.unique_id == "plain", entity.unique_id)
 
     parent = logging.getLogger("custom_components.modbus_manager")
     handler = logging.NullHandler()

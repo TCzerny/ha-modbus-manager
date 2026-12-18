@@ -89,7 +89,7 @@ class KeepaliveGroupSwitch(_KeepaliveGroupEntity, SwitchEntity):
     def __init__(self, manager: KeepaliveManager, group: GroupState) -> None:
         super().__init__(manager, group)
         self._attr_unique_id = group.group_id
-        self._attr_name = group.name
+        self._attr_translation_key = f"keepalive_{group.group_id}"
 
     @property
     def is_on(self) -> bool:
@@ -136,7 +136,7 @@ class KeepaliveGroupStatusSensor(_KeepaliveGroupEntity, SensorEntity):
     def __init__(self, manager: KeepaliveManager, group: GroupState) -> None:
         super().__init__(manager, group)
         self._attr_unique_id = f"{group.group_id}_status"
-        self._attr_name = f"{group.name} status"
+        self._attr_translation_key = f"keepalive_{group.group_id}_status"
 
     @property
     def native_value(self) -> str | None:

@@ -2,8 +2,9 @@
 """Write the template translation review and fail on incomplete keyed names.
 
 For every device template the review lists one line per entity. A missing
-``translation_key`` is the only line for that entity and does not fail the
-check. Once a key exists, a missing translated name fails.
+``translation_key`` fails the check. A key with no translated name also fails.
+Keepalive group switches and status sensors use
+``keepalive_<group_id>`` and ``keepalive_<group_id>_status``.
 
 English display names keep a capital on each word (``Controller Firmware
 Version``, ``Auto Air Temperature``). The check does not ask for Home
@@ -24,8 +25,9 @@ A vendor prefix on a translation key (``shx_yearly_pv_generation_current``)
 is listed with the bare key that would replace it. Two keys whose translated
 name is the same text are listed as one generic key. The files are not changed.
 
-Exit 1 when a keyed name is missing a translation, the same unique_id still
-has two keys, or two keys carry the same translated name.
+Exit 1 when a template row or keepalive entity has no translation key, a
+keyed name is missing a translation, the same unique_id still has two keys,
+or two keys carry the same translated name.
 """
 
 from __future__ import annotations
@@ -550,6 +552,41 @@ def collect(
     return open_lines
 
 
+def keepalive_failures(
+    templates: list[tuple[str, dict]],
+    languages: dict[str, dict],
+) -> list[str]:
+    """Missing names for keepalive group switches and status sensors."""
+    lines = []
+    seen: set[tuple[str, str, str]] = set()
+    for stem, data in templates:
+        groups = data.get("keepalive_groups") or {}
+        if not isinstance(groups, dict):
+            continue
+        for group_id in groups:
+            group_id = str(group_id).strip()
+            if not group_id:
+                continue
+            for platform, key in (
+                ("switch", f"keepalive_{group_id}"),
+                ("sensor", f"keepalive_{group_id}_status"),
+            ):
+                missing = []
+                for language, translations in languages.items():
+                    marker = (language, platform, key)
+                    if marker in seen:
+                        continue
+                    seen.add(marker)
+                    if translated_name(translations, platform, key) is None:
+                        missing.append(language)
+                if missing:
+                    listed = ", ".join(missing)
+                    lines.append(
+                        f"- missing {listed}: `{platform}.{key}` — {stem} keepalive"
+                    )
+    return lines
+
+
 def questionable(
     templates: list[tuple[str, dict]],
     languages: dict[str, dict],
@@ -706,12 +743,12 @@ def _rank(line: str, order: tuple[str, ...]) -> int:
 
 
 def blocking(lines: list[str]) -> list[str]:
-    """Lines that fail the check. Entities with no key stay in the review only."""
-    return [line for line in lines if not line.startswith("- no key:")]
+    """Lines that fail the check, including a missing translation key."""
+    return list(lines)
 
 
 def blocking_failures() -> list[str]:
-    """Findings that fail the gate. Entities without ``translation_key`` are excluded."""
+    """Findings that fail the gate, including entities without ``translation_key``."""
     templates = load_templates()
     languages = load_translations()
     split_lines = same_unique_id(templates, languages)
@@ -722,6 +759,7 @@ def blocking_failures() -> list[str]:
         split_lines
         + alike_lines
         + duplicate_lines
+        + keepalive_failures(templates, languages)
         + [line for lines in open_lines.values() for line in blocking(lines)]
     )
 
@@ -735,6 +773,7 @@ def main() -> int:
     duplicate_lines = duplicate_texts(languages)
     ask_lines = questionable(templates, languages)
     open_lines = collect(templates, languages)
+    keepalive_lines = keepalive_failures(templates, languages)
     REVIEW.parent.mkdir(parents=True, exist_ok=True)
     REVIEW.write_text(
         render(
@@ -748,6 +787,8 @@ def main() -> int:
         encoding="utf-8",
     )
     blocked = blocking_failures()
+    for line in keepalive_lines:
+        print(line)
     unkeyed = sum(
         1
         for lines in open_lines.values()

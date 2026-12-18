@@ -937,8 +937,15 @@ def test_keepalive_entities_and_validation() -> None:
     expect(ka_ents.add_keepalive_entities(coord, add, "sensor") == 2, "sensor")
     switch = ka_ents.KeepaliveGroupSwitch(manager, manager.groups["g1"])
     expect(switch.is_on is False, "off")
+    expect(switch._attr_translation_key == "keepalive_g1", switch._attr_translation_key)
+    expect(switch.unique_id == "g1", switch.unique_id)
     sensor = ka_ents.KeepaliveGroupStatusSensor(manager, manager.groups["g1"])
     expect(sensor.native_value == "off", sensor.native_value)
+    expect(
+        sensor._attr_translation_key == "keepalive_g1_status",
+        sensor._attr_translation_key,
+    )
+    expect(sensor.unique_id == "g1_status", sensor.unique_id)
     expect("last_write" in sensor.extra_state_attributes, sensor.extra_state_attributes)
 
     async def _life() -> None:

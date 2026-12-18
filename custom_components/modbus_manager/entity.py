@@ -74,11 +74,19 @@ class ModbusEntity(Entity):
         device_info: DeviceInfo | None = None,
         entity_category: EntityCategory | None = None,
     ) -> None:
-        """Set identity fields whose values the caller already computed."""
+        """Set identity fields whose values the caller already computed.
+
+        A translation key is the displayed name. ``_attr_name`` stays unset
+        in that case, because Home Assistant prefers it over the translation.
+        ``unique_id`` is the value the caller already computed.
+        """
         self._attr_has_entity_name = True
-        self._attr_name = name
         if translation_key is not None:
             self._attr_translation_key = translation_key
+            if hasattr(self, "_attr_name"):
+                del self._attr_name
+        else:
+            self._attr_name = name
         self._attr_unique_id = unique_id
         if entity_category is not None:
             self._attr_entity_category = entity_category

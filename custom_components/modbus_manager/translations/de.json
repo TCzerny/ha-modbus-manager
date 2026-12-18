@@ -1473,63 +1473,9 @@
                     "error": "Fehler bei der Erkennung"
                 }
             },
-            "inverter": {
-                "state": {
-                    "wait": "Warten",
-                    "check": "Prüfen",
-                    "normal": "Normal",
-                    "fault": "Fehler",
-                    "permanent_fault": "Dauerhafter Fehler",
-                    "power_limit": "Leistungsbegrenzung",
-                    "startup": "Startvorgang",
-                    "shutdown": "Herunterfahren",
-                    "standby": "Standby",
-                    "emergency": "Notfall"
-                },
-                "metrics": {
-                    "self_consumption": "Eigenverbrauchsquote",
-                    "autarky": "Autarkiegrad"
-                }
-            },
-            "battery": {
-                "mode": {
-                    "standby": "Standby",
-                    "charge": "Laden",
-                    "discharge": "Entladen",
-                    "fault": "Fehler"
-                },
-                "status": {
-                    "offline": "Offline",
-                    "standby": "Standby",
-                    "running": "In Betrieb",
-                    "fault": "Fehler",
-                    "updating": "Aktualisierung"
-                },
-                "warning": {
-                    "none": "Keine",
-                    "low_soc": "Niedriger Ladezustand",
-                    "high_temp": "Hohe Temperatur",
-                    "low_temp": "Niedrige Temperatur"
-                }
-            },
-            "charging": {
-                "state": {
-                    "idle": "Bereit",
-                    "charging": "Lädt",
-                    "completed": "Abgeschlossen",
-                    "error": "Fehler"
-                },
-                "source": {
-                    "solar": "Solar",
-                    "solar_battery": "Solar + Batterie",
-                    "grid": "Netz",
-                    "none": "Keine Ladung"
-                }
-            },
             "inverter_serial": {
                 "name": "Wechselrichter-Seriennummer"
             },
-            "device_code": "Gerätetyp",
             "daily_pv_gen_battery_discharge": {
                 "name": "Tägliche PV-Erzeugung und Batterieentladung"
             },
@@ -1539,7 +1485,6 @@
             "inverter_temperature": {
                 "name": "Wechselrichtertemperatur"
             },
-            "system_status": "Systemstatus",
             "running_state": {
                 "name": "Laufzustand"
             },
@@ -1597,7 +1542,6 @@
             "battery_level": {
                 "name": "Batteriestand"
             },
-            "battery_health": "Batteriezustand",
             "battery_temperature": {
                 "name": "Batterietemperatur"
             },
@@ -1631,7 +1575,6 @@
             "control_firmware_version": {
                 "name": "Steuerungs-Firmware-Version"
             },
-            "device_status": "Gerätestatus",
             "charging_state": {
                 "name": "Ladestatus",
                 "state": {
@@ -1643,19 +1586,12 @@
                     "suspended": "Laden unterbrochen"
                 }
             },
-            "connected_state": "Verbindungsstatus",
             "error_code": {
                 "name": "Fehlercode"
             },
             "charging_power": {
                 "name": "Ladeleistung"
             },
-            "energy_total": "Gesamtenergie",
-            "energy_session": "Energie dieser Session",
-            "temperature": "Temperatur",
-            "charging_current_limit": "Ladestrom Limit",
-            "start_stop_charging": "Laden Start/Stop",
-            "reset_error": "Fehler zurücksetzen",
             "pichler_lg_es2020_outdoor_air_temperature": {
                 "name": "Außenlufttemperatur"
             },
@@ -4068,6 +4004,14 @@
             },
             "solar_effizienz": {
                 "name": "Solar Effizienz"
+            },
+            "keepalive_battery_control_status": {
+                "name": "Batteriesteuerung Status",
+                "state": {
+                    "off": "Aus",
+                    "active": "Aktiv",
+                    "stopped": "Gestoppt"
+                }
             }
         },
         "binary_sensor": {
@@ -4680,15 +4624,6 @@
                 "name": "HKR3 Heizkurve Steilheit"
             }
         },
-        "input_boolean": {
-            "allow_battery_car_charging": {
-                "name": "Batterie-zu-Auto-Ladung",
-                "state": {
-                    "on": "Aktiviert",
-                    "off": "Deaktiviert"
-                }
-            }
-        },
         "switch": {
             "charger_enable": {
                 "name": "Ladegerät freigeben"
@@ -4728,6 +4663,9 @@
             },
             "hkr3_warmwasser_vorrang": {
                 "name": "HKR3 Warmwasser Vorrang"
+            },
+            "keepalive_battery_control": {
+                "name": "Batteriesteuerung"
             }
         },
         "button": {

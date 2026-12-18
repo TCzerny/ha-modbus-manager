@@ -1,6 +1,6 @@
 """Gate: same blocking rules as scripts/check_template_translations.py (option B).
 
-Missing ``translation_key`` is allowed (listed in the review only).
+Every template row and keepalive entity needs a ``translation_key``.
 Keyed entities must have complete translations; shared-key and duplicate-text
 rules fail until resolved (T040).
 """
