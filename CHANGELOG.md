@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-18
+
 ### 🐛 Fixed
 
 - **Admin services**: Performance monitor, performance reset, add entity prefix, reload templates, read device identification, and export generic device require an admin user. A call with no user, such as an automation, still runs.
