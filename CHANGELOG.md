@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📚 Documentation
 
+- **Fronius GEN24**: The device page follows the template. Phase and MPPT counts come from the selected model. Battery sensors follow the battery configuration option. SunSpec addresses in the table are fallbacks.
 - **AEFA EVSE**: The device page follows the template. Field checks stay on Greenlight EVB07, EVE03, and GS22ECO. The GS22ECO needs about twice the usual timeout and message wait ([discussion #158](https://github.com/TCzerny/ha-modbus-manager/discussions/158)).
 - **Compleo eBox Professional**: The device page follows the template. Phase voltages and the energy meter need firmware 2.0.35. Stored phase, connector, and connection choices do not hide entities. If a phase current write does not copy to the other phases, mirror it with an automation.
 - **BYD Battery Box**: The device page follows the template. Selectable models are the HVS and HVM sizes. Connection is Modbus RTU over TCP, port 8080. The page keeps the browser reachability check and the official download link.
