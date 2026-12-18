@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📚 Documentation
 
+- **Data updates**: The README says the coordinator polls Fast, Medium, and Slow, with defaults 10, 30, and 600 seconds. A dropped link retries on the next read.
 - **Sungrow SHx**: The device page follows the template. Connection type, protocol version, meter, wallbox, and battery choices stay explained, including the mkaiser entity-id exception.
 - **Sungrow SG**: The device page follows the template. Phase, MPPT, and string counts come from the selected model. WiNet hides registers the dongle does not forward.
 - **Sungrow SBR/SBH**: The device page follows the template. WiNet uses the forwarded unit id. Cell diagnostics from 10756 stay off that path.

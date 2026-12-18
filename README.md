@@ -351,6 +351,24 @@ Shown only when the hub has two or more devices. The last device cannot be remov
 - **Device**: which device to drop. Opens as a list. The id is not edited.
 - **Remove this device from the hub**: must be ticked. Leave it unticked and the device stays. Tick it and that device is removed from the hub and from the device registry. Other devices and Combined Device entries stay. Recorder history is not deleted by this step.
 
+## Data updates
+
+Modbus Manager polls. The devices do not push register values.
+
+The hub coordinator reads the device. Each register belongs to Fast, Medium, or Slow. The register’s `scan_group` picks the group. A register with no `scan_group` uses Medium. Defaults are Fast 10 seconds, Medium 30 seconds, and Slow 600 seconds. Change the three intervals in the hub options. Each value is from 1 to 3600 seconds.
+
+The coordinator wakes when the next group is due. It does not read every register on every wake.
+
+A Combined Device does no Modbus I/O. It refreshes from the two source hubs every 5 seconds.
+
+On Home Assistant 2026.9 and newer, a dropped link reconnects on the next read. The config entry is not reloaded. On older Home Assistant, the hub retries the connection.
+
+Shorter intervals mean more traffic on the bus. Some devices need a longer timeout or message wait.
+
+Cyclic writes for controls that time out on the device are separate from polling. See [Cyclic writes](docs/KEEPALIVE.md).
+
+`read_group` is a Modbus transaction boundary. It does not set the poll interval. See [Template read groups](docs/TEMPLATE_READ_GROUPS.md).
+
 ## 📊 Available Templates
 
 **Device-specific** register and model documentation lives in [`docs/`](docs/) (linked from the [Wiki home](https://github.com/TCzerny/ha-modbus-manager/wiki) and below). **General** guides and the **template YAML reference** are on the [GitHub Wiki](https://github.com/TCzerny/ha-modbus-manager/wiki).
@@ -374,6 +392,8 @@ The repo file [`CONTRIBUTING.md`](CONTRIBUTING.md) is a short entry point with t
 - **[GitHub Wiki](https://github.com/TCzerny/ha-modbus-manager/wiki)** — User guide, template YAML reference, capabilities, migrations. **Device-specific** register and model docs live only in this repo (`docs/README_*.md` below).
 - **[Template reference (Wiki)](https://github.com/TCzerny/ha-modbus-manager/wiki/Template-Reference)** — Full YAML template documentation
 - **[docs/SERVICES.md](docs/SERVICES.md)** — Integration services reference
+- **[Cyclic writes](docs/KEEPALIVE.md)** — Controls that must be written again on an interval
+- **[Template read groups](docs/TEMPLATE_READ_GROUPS.md)** — Optional Modbus transaction boundaries
 - **[Sungrow SHx Dynamic](docs/README_sungrow_shx_dynamic.md)** - Complete dynamic template documentation
 - **[Sungrow SG Dynamic](docs/README_sungrow_sg_dynamic.md)** - Dynamic SG template documentation
 - **[Sungrow iHomeManager](docs/README_iHomeManager.md)** - iHomeManager register documentation
