@@ -192,6 +192,27 @@ class GenericDeviceNormalizeTests(unittest.TestCase):
         )
         self.assertEqual(switch["write_value"], 170)
         self.assertEqual(switch["write_value_off"], 85)
+        stop = normalize_generic_register(
+            {
+                "unique_id": "stop_charge",
+                "name": "Stop",
+                "register": 95,
+                "entity_type": "button",
+                "write_value": 2,
+            }
+        )
+        self.assertNotIn("button_press_value", stop)
+        self.assertEqual(stop["write_value"], 2)
+        start = normalize_generic_register(
+            {
+                "unique_id": "start_charge",
+                "name": "Start",
+                "register": 95,
+                "entity_type": "button",
+                "button_press_value": 0,
+            }
+        )
+        self.assertEqual(start["button_press_value"], 0)
 
 
 if __name__ == "__main__":

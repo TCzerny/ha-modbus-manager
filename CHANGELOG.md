@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Fixed
+
+- **Button press ([#164](https://github.com/TCzerny/ha-modbus-manager/issues/164))**: A button writes `button_press_value` when that key is set, including 0. Otherwise it writes `write_value`, otherwise 1. AEFA stop charging (address 95) sends 2. Sungrow AC011E start still sends 0.
+
 ## [1.4.4] - 2026-12-16
 
 ### 🐛 Fixed

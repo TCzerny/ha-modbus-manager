@@ -23,6 +23,21 @@ _LOGGER = ModbusManagerLogger(__name__)
 PARALLEL_UPDATES = 0
 
 
+def button_write_value(register_config: dict[str, Any]) -> Any:
+    """Value written when the button is pressed.
+
+    ``button_press_value`` wins when that key is set, including 0.
+    Otherwise ``write_value`` is used. With neither key the press writes 1.
+    """
+    press = register_config.get("button_press_value")
+    if "button_press_value" in register_config and press is not None:
+        return press
+    write_value = register_config.get("write_value")
+    if "write_value" in register_config and write_value is not None:
+        return write_value
+    return 1
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ):
@@ -93,7 +108,7 @@ class ModbusCoordinatorButton(ModbusEntity, ButtonEntity):
         self._scan_interval = register_config.get("scan_interval", 30)
 
         # Button-specific properties
-        self._button_press_value = register_config.get("button_press_value", 1)
+        self._button_press_value = button_write_value(register_config)
         self._button_press_duration = register_config.get("button_press_duration", 0)
 
         # Create register key for coordinator lookup
