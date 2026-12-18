@@ -1057,6 +1057,42 @@ def test_dynamic_processing_and_generic_helpers() -> None:
     expect(dyn._extract_mppt_number("mppt2") == 2, "mppt")
     expect(dyn._extract_string_number("string_3") == 3, "string")
     expect(dyn._extract_module_number("module 4") == 4, "module")
+    processed = dyn.process_dynamic_config(
+        {"sunspec_model_1_address": 40001, "phases": 3},
+        {
+            "dynamic_config": {"phases": {"default": 3}},
+            "sensors": [],
+        },
+    )
+    expect(
+        "sunspec_model_1_address"
+        not in processed.get("config_values", {}).get("dynamic_config", {}),
+        processed,
+    )
+    expect(
+        dyn._should_include_sensor(
+            {
+                "name": "Need fw",
+                "unique_id": "fw",
+                "firmware_min_version": "zz",
+            },
+            3,
+            1,
+            True,
+            "sbr",
+            200,
+            1,
+            "tcp",
+            {},
+        )
+        is True,
+        "fw compare error",
+    )
+    huge = "9" * 5000
+    expect(dyn._extract_mppt_number("mppt" + huge) is None, "mppt huge")
+    expect(dyn._extract_string_number("string" + huge) is None, "string huge")
+    expect(dyn._extract_string_number("power") is None, "string none")
+    expect(dyn._extract_module_number("module" + huge) is None, "module huge")
     expect(
         dyn._should_include_sensor(
             {"name": "MPPT 3 power", "unique_id": "mppt3"},

@@ -2032,6 +2032,435 @@ async def _gaps(flow, hass, entry):
     flow._combined_source_candidates()
 
 
+async def _margin(flow, hass, entry):
+    """Cover reachable config-flow branches left after the earlier gap pass."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.modbus_manager.config_flow import (
+        ModbusManagerDeviceSubentryFlow,
+        ModbusManagerOptionsFlow,
+    )
+    from custom_components.modbus_manager.const import CONF_GENERIC_REGISTERS
+
+    with patch.object(flow_mod, "_core_tls_available", return_value=False):
+        expect(flow_mod._tls_schema_field({}) == {}, "tls hidden")
+    flow_mod._clamp_battery_config_for_connection("weird", "WINET")
+    flow_mod._apply_device_reconfigure(
+        {
+            "devices": [
+                {
+                    "prefix": "margin",
+                    "slave_id": 1,
+                    "template": "template",
+                    "device_entry_id": "margin_1_template",
+                }
+            ]
+        },
+        "margin_1_template",
+        {"prefix": "margin", "slave_id": 1},
+        {"dynamic_config": "bad"},
+    )
+
+    mixed = _entry(
+        {
+            "prefix": "margin_mixed",
+            "host": "10.9.8.1",
+            "port": 502,
+            "devices": [
+                "skip",
+                {
+                    "prefix": "margin_mixed",
+                    "slave_id": 1,
+                    "template": "template",
+                },
+            ],
+        },
+        version=6,
+        title="margin mixed",
+    )
+    await hass.config_entries.async_add(mixed)
+    expect(await flow.async_migrate_entry(hass, mixed) is True, "mixed migrate")
+
+    await flow._continue_after_template_choice(flow_mod.COMBINED_TEMPLATE_SENTINEL)
+
+    async def _no_templates():
+        return []
+
+    with patch.object(flow_mod, "get_template_names", _no_templates):
+        aborted = await flow.async_step_generic_device(None)
+        expect(aborted.get("reason") == "no_templates", aborted)
+        aborted = await flow.async_step_template(None)
+        expect(aborted.get("reason") == "no_templates", aborted)
+        aborted = await flow.async_step_template_pick(None)
+        expect(aborted.get("reason") == "no_templates", aborted)
+        aborted = await flow.async_step_detect(None)
+        expect(aborted.get("reason") == "no_templates", aborted)
+        flow._probe_result = _hit()
+        aborted = await flow.async_step_identify_confirm(None)
+        expect(aborted.get("reason") == "no_templates", aborted)
+
+    with patch.object(flow_mod, "present_categories", return_value=[]):
+        await flow._async_load_templates()
+        aborted = await flow.async_step_template(None)
+        expect(aborted.get("reason") == "no_templates", aborted)
+    with patch.object(flow_mod, "present_categories", return_value=["inverter"]):
+        await flow._async_load_templates()
+        picked = await flow.async_step_template(None)
+        expect(
+            picked.get("step_id") or picked.get("reason") or picked.get("type"), picked
+        )
+    with patch.object(
+        flow_mod, "templates_in_category", return_value={"Only One": "One"}
+    ):
+        flow._template_category = "inverter"
+        chosen = await flow.async_step_template_pick(None)
+        expect(
+            chosen.get("step_id") or chosen.get("reason") or chosen.get("type"), chosen
+        )
+
+    with patch.object(flow, "_get_reconfigure_entry", return_value=None):
+        missing = await flow.async_step_reconfigure(None)
+        expect(missing.get("reason") == "config_error", missing)
+
+    flow._selected_template = flow_mod.GENERIC_TEMPLATE_SENTINEL
+    flow._generic_registers = [
+        {
+            "entity_type": "sensor",
+            "unique_id": "margin_v",
+            "name": "Voltage",
+            "address": 1,
+            "data_type": "uint16",
+        }
+    ]
+    flow._connection_params = _user_input("margin_generic", "10.9.8.2")
+    flow._connection_verified_in_flow = False
+
+    async def _blocked_read(*_args, **_kwargs):
+        return {"type": "form", "step_id": "connection"}
+
+    with patch.object(flow, "_async_connection_read_or_form", _blocked_read):
+        blocked = await flow._async_create_generic_hub_entry()
+        expect(blocked.get("step_id") == "connection", blocked)
+
+    flow._retry_setup = {"prefix": "margin_retry"}
+    flow._selected_template = flow_mod.GENERIC_TEMPLATE_SENTINEL
+    flow._connection_verified_in_flow = True
+    await flow.async_step_connection(
+        {
+            "host": "10.9.8.3",
+            "port": 502,
+            "prefix": "margin_retry",
+            "slave_id": 1,
+            "timeout": 3,
+            "delay": 0,
+            "tls": False,
+        }
+    )
+
+    devices = [{"slave_id": 1, "prefix": "inv", "template": "Line Template"}]
+    flow._templates["Line Template"] = TEMPLATE
+    flow._probe_result = _hit(
+        wallbox_template="Line Template",
+        wallbox_slave_id=1,
+        wallbox_connected="yes",
+    )
+    flow._connection_params = {"wallbox_connected": "yes"}
+    flow._append_probed_wallbox(list(devices))
+    flow._probe_result = _hit(
+        wallbox_template="Absent Wallbox",
+        wallbox_slave_id=9,
+        wallbox_connected="yes",
+    )
+    flow._append_probed_wallbox(list(devices))
+
+    async def _keep_templates():
+        return None
+
+    meter = "Margin Meter"
+    flow._templates = {
+        meter: {
+            "default_prefix": "dev",
+            "dynamic_config": {
+                "valid_models": {"M1": {"phases": 3}},
+                "wallbox_connected": {"default": "no"},
+                "charger_enabled": {"default": False},
+                "connection_type": {"options": ["LAN"], "default": "LAN"},
+            },
+            "sensors": [{"name": "P", "address": 1, "unique_id": "p"}],
+        }
+    }
+    flow._probe_result = _hit(
+        template_name=meter,
+        selected_model="ZZZ",
+        wallbox_connected=None,
+        charger_enabled=None,
+        connection_type="LAN",
+    )
+    flow._connection_params = {"host": "10.9.8.4", "port": 502}
+    with patch.object(flow, "_async_load_templates", _keep_templates):
+        shown = await flow.async_step_identify_confirm(None)
+        expect(shown.get("step_id") == "identify_confirm", shown)
+        await flow.async_step_identify_confirm(
+            {
+                "template": meter,
+                "prefix": "margin_id",
+                "slave_id": 1,
+                "choose_template_instead": False,
+            }
+        )
+
+    flow._inverter_config = {"prefix": "margin_fin", "battery_config": "none"}
+
+    def _boom_filter():
+        raise RuntimeError("filter")
+
+    flow._filter_battery_registers_from_inverter = _boom_filter
+    failed = await flow.async_step_finalize_inverter_without_battery()
+    expect(failed.get("reason") == "finalization_error", failed)
+
+    async def _boom_final(*_args, **_kwargs):
+        raise RuntimeError("final")
+
+    flow._inverter_config = {"prefix": "margin_other"}
+    with patch.object(flow, "async_step_final_config", _boom_final):
+        failed = await flow.async_step_finalize_inverter_with_other_battery()
+        expect(failed.get("reason") == "finalization_error", failed)
+
+    flow._selected_template = "Line Template"
+    flow._templates["Line Template"] = TEMPLATE
+
+    async def _raise_read(*_args, **_kwargs):
+        raise RuntimeError("create")
+
+    with patch.object(flow, "_async_connection_read_or_form", _raise_read):
+        failed = await flow.async_step_final_config(
+            _user_input("margin_create", "10.9.8.5")
+        )
+        expect(failed.get("reason") == "config_error", failed)
+
+    flow._selected_template = "Simple Gap"
+    failed = flow._create_simple_template_entry(
+        {"prefix": "sg_line"},
+        {"default_prefix": "simple", "sensors": [{"name": "P", "address": 1}]},
+        1,
+    )
+    expect(failed.get("reason") == "invalid_simple_config", failed)
+    with patch.object(
+        flow, "_validate_simple_config", side_effect=RuntimeError("simple")
+    ):
+        failed = flow._create_simple_template_entry({"prefix": "margin_simple"}, {}, 1)
+        expect(failed.get("reason") == "simple_config_error", failed)
+
+    options = ModbusManagerOptionsFlow()
+    options.hass = hass
+    options.handler = entry.entry_id
+    options.context = {}
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": [
+                "skip",
+                {
+                    "type": "inverter",
+                    "template": "",
+                    "prefix": "no_tpl",
+                    "slave_id": 1,
+                    "device_entry_id": "no_tpl_1",
+                },
+                {
+                    "type": "custom",
+                    "template": "__generic_device__",
+                    "prefix": "gen_margin",
+                    "slave_id": 4,
+                    "device_entry_id": "gen_margin_4",
+                    CONF_GENERIC_REGISTERS: [
+                        {
+                            "entity_type": "sensor",
+                            "unique_id": "voltage",
+                            "name": "Voltage",
+                            "address": 1,
+                            "data_type": "uint16",
+                        }
+                    ],
+                },
+            ],
+            "connection_type": "WINET",
+            "battery_config": "legacy_pack",
+            "template": "Sungrow SH Series Inverter",
+        },
+    )
+    expect(options._remove_device_choices(), "choices skip blank id")
+    plan = await options._async_build_template_reload_plan()
+    expect(isinstance(plan, list), plan)
+    with patch.object(
+        options, "_process_dynamic_config", side_effect=RuntimeError("dyn")
+    ):
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **dict(entry.data),
+                "devices": [
+                    {
+                        "type": "inverter",
+                        "template": "Sungrow SH Series Inverter",
+                        "prefix": "sg_margin",
+                        "slave_id": 1,
+                        "device_entry_id": "sg_margin_1",
+                    }
+                ],
+            },
+        )
+        plan = await options._async_build_template_reload_plan()
+        expect(plan, plan)
+
+    async def _empty_plan():
+        return []
+
+    options._template_reload_plan = []
+    with patch.object(options, "_async_build_template_reload_plan", _empty_plan):
+        empty = await options.async_step_update_template({})
+    expect(empty.get("reason") == "template_not_found", empty)
+    with patch.object(
+        options, "_async_build_template_reload_plan", side_effect=RuntimeError("plan")
+    ):
+        options._template_reload_plan = None
+        failed = await options.async_step_update_template(None)
+        expect(failed.get("reason") == "update_error", failed)
+
+    await options._remove_hub_devices_from_registry(
+        [{"prefix": "gone", "slave_id": 7, "device_entry_id": "gone_7"}]
+    )
+    form = await options.async_step_battery_options_selection(None)
+    expect(form.get("step_id") or form.get("reason"), form)
+    options._selected_battery_template = "Sungrow SBR Battery"
+    taken = await options.async_step_battery_config(
+        {"battery_prefix": "top_only", "battery_slave_id": 201}
+    )
+    expect(taken.get("reason") == "config_apply_error", taken)
+
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **dict(entry.data),
+            "devices": [
+                {
+                    "type": "inverter",
+                    "template": "Sungrow SH Series Inverter",
+                    "prefix": "sg_margin",
+                    "slave_id": 1,
+                    "device_entry_id": "sg_margin_1",
+                },
+                {
+                    "type": "custom",
+                    "template": "__generic_device__",
+                    "prefix": "gen_margin",
+                    "slave_id": 4,
+                    "device_entry_id": "gen_margin_4",
+                    CONF_GENERIC_REGISTERS: [
+                        {
+                            "entity_type": "sensor",
+                            "unique_id": "voltage",
+                            "name": "Voltage",
+                            "address": 1,
+                            "data_type": "uint16",
+                        }
+                    ],
+                },
+                {
+                    "type": "custom",
+                    "template": "__generic_device__",
+                    "prefix": "gen_two",
+                    "slave_id": 5,
+                    "device_entry_id": "gen_two_5",
+                    CONF_GENERIC_REGISTERS: [],
+                },
+            ],
+        },
+    )
+    options._generic_opt_device = None
+    pick = await options.async_step_generic_registers(None)
+    expect(pick.get("step_id") or pick.get("reason"), pick)
+    unknown = await options.async_step_generic_registers({"device_entry_id": "missing"})
+    expect(unknown.get("reason") == "config_error", unknown)
+    options._bind_generic_option_device(
+        next(
+            device
+            for device in options._generic_option_devices()
+            if device.get("device_entry_id") == "gen_margin_4"
+        )
+    )
+    options._generic_opt_mode = "add"
+    options._generic_entity_type = "sensor"
+    options._generic_entity_core = {
+        "unique_id": "bad",
+        "name": "Bad",
+        "data_type": "uint16",
+    }
+    rejected = await options.async_step_generic_opt_fields({"address": "nope"})
+    expect(rejected.get("errors") or rejected.get("step_id"), rejected)
+    options._generic_opt_rows = [
+        {
+            "entity_type": "sensor",
+            "unique_id": "voltage",
+            "name": "Voltage",
+            "address": 1,
+            "data_type": "uint16",
+        }
+    ]
+    saved = await options._async_finish_generic_options()
+    expect(saved.get("type") or saved.get("reason"), saved)
+
+    options._generic_export_device = None
+    exported = await options.async_step_generic_export_write(None)
+    expect(
+        exported.get("step_id") or exported.get("reason") or exported.get("type"),
+        exported,
+    )
+
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            "host": "10.8.4.1",
+            "port": 502,
+            "prefix": "solo_margin",
+            "template": "Sungrow SH Series Inverter",
+            "devices": [],
+            "hub": {"host": "10.8.4.1", "port": 502},
+            "modbus_type": "tcp",
+        },
+    )
+    only = await options.async_step_init(None)
+    expect(only.get("step_id") or only.get("type"), only)
+    await options.async_step_connection({"host": "10.8.4.1", "port": 502})
+
+    registry = er.async_get(hass)
+    blank = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        " ",
+        config_entry=entry,
+        suggested_object_id="margin_blank",
+    )
+    other = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "margin_other",
+        config_entry=entry,
+        suggested_object_id="margin_other",
+    )
+    sub = ModbusManagerDeviceSubentryFlow()
+    sub.hass = hass
+    sub.handler = (entry.entry_id, "device")
+    await sub._cleanup_stale_subentry_entities(
+        entry, blank.config_subentry_id or "sub", {"keep_me"}
+    )
+    expect(other.entity_id, other.entity_id)
+
+    flow._inverter_config = {"connection_type": "WINET"}
+    await flow.async_step_battery_template_selection(None)
+
+
 def test_config_flow_lines():
     """Cover helper, migration, create, and options branches."""
 
@@ -2096,6 +2525,7 @@ def test_config_flow_lines():
             await _options(hass, hub)
             await _rest(flow, hass, hub)
             await _gaps(flow, hass, hub)
+            await _margin(flow, hass, hub)
         finally:
             await harness.stop()
 
