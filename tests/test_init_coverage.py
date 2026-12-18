@@ -522,6 +522,7 @@ def test_init_setup_unload_and_services() -> None:
             )
 
             expect(await async_setup_entry(hass, hub))
+            expect(hub.unique_id == "10.0.0.8:502")
             await asyncio.sleep(0)
             runtime = hub.runtime_data
             expect(isinstance(runtime, ModbusRuntimeData))

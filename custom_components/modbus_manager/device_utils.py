@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import re
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Optional, cast
@@ -1322,6 +1323,39 @@ async def async_ensure_hub_connected(hub: Any, timeout: float) -> bool:
 def is_coordinator_connected(coordinator: Any) -> bool:
     """Return True if the coordinator hub is connected."""
     return hub_is_connected(getattr(coordinator, "hub", None))
+
+
+def hub_config_unique_id(data: Mapping[str, Any]) -> str:
+    """Return the config-entry unique id for one hub connection.
+
+    TCP and RTU-over-TCP use host and port. Serial uses the port path.
+    Combined Device entries keep their own ``combined_`` id.
+    """
+    hub_raw = data.get("hub")
+    hub = hub_raw if isinstance(hub_raw, dict) else {}
+    modbus_type = (
+        str(data.get("modbus_type") or data.get("type") or hub.get("type") or "tcp")
+        .strip()
+        .lower()
+    )
+    if modbus_type in ("serial", "rtu"):
+        path = (
+            data.get("serial_port")
+            or hub.get("serial_port")
+            or data.get("host")
+            or hub.get("host")
+            or data.get("port")
+            or hub.get("port")
+            or ""
+        )
+        return f"serial:{str(path).strip()}"
+    host = str(data.get("host") or hub.get("host") or "").strip()
+    port_raw = data.get("port", hub.get("port", 502))
+    try:
+        port = int(port_raw)
+    except (TypeError, ValueError):
+        port = 502
+    return f"{host}:{port}"
 
 
 def entry_host_port(entry: ConfigEntry) -> tuple[str, int]:

@@ -300,6 +300,21 @@ def test_device_utils_helpers() -> None:
     expect(du.is_coordinator_connected(SimpleNamespace(hub=None)) is False, "coord")
     entry = SimpleNamespace(data={"hub": "x", "host": "h", "port": "bad"})
     expect(du.entry_host_port(entry) == ("h", 502), du.entry_host_port(entry))
+    expect(
+        du.hub_config_unique_id({"host": "10.0.0.8", "port": 1502}) == "10.0.0.8:1502",
+        "tcp unique id",
+    )
+    expect(
+        du.hub_config_unique_id(
+            {"modbus_type": "serial", "serial_port": "/dev/ttyUSB0"}
+        )
+        == "serial:/dev/ttyUSB0",
+        "serial unique id",
+    )
+    expect(
+        du.hub_config_unique_id({"host": "10.0.0.9", "port": "bad"}) == "10.0.0.9:502",
+        "bad port",
+    )
 
     attrs = du.create_base_extra_state_attributes(
         "UID",

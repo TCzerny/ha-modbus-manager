@@ -63,6 +63,7 @@ from .device_utils import (
     entry_host_port,
     generate_unique_id,
     get_entity_mm_group,
+    hub_config_unique_id,
     hub_device_identifier,
     hub_entry_title_for_new_entry,
     is_hub_endpoint_taken,
@@ -1547,7 +1548,18 @@ class ModbusManagerConfigFlow(
             self.hass.config_entries.async_update_entry(existing_entry, data=new_data)
             await self.hass.config_entries.async_reload(existing_entry.entry_id)
             return self.async_abort(reason="device_added_to_existing_hub")
-        return self.async_create_entry(title=title, data=config_data)
+        return await self._async_create_hub_entry(title, config_data)
+
+    async def _async_create_hub_entry(
+        self,
+        title: str,
+        data: dict[str, Any],
+        identity: Mapping[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Create a hub entry with a unique id from the connection."""
+        await self.async_set_unique_id(hub_config_unique_id(identity or data))
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=title, data=data)
 
     async def async_step_template(
         self, user_input: dict[str, Any] | None = None
@@ -3641,7 +3653,7 @@ class ModbusManagerConfigFlow(
             )
 
             # Handle regular template
-            return self._create_regular_entry(
+            return await self._create_regular_entry(
                 user_input, template_data, template_version
             )
 
@@ -3651,14 +3663,14 @@ class ModbusManagerConfigFlow(
                 reason="config_error", description_placeholders={"error": str(e)}
             )
 
-    def _create_regular_entry(
+    async def _create_regular_entry(
         self, user_input: dict, template_data: dict, template_version: int
     ) -> ConfigFlowResult:
         """Create config entry for regular template."""
         try:
             # Check if this is a simple template
             if template_data.get("is_simple_template"):
-                return self._create_simple_template_entry(
+                return await self._create_simple_template_entry(
                     user_input, template_data, template_version
                 )
 
@@ -4052,10 +4064,7 @@ class ModbusManagerConfigFlow(
                         self._normalize_device_record(d) for d in config_data["devices"]
                     ]
 
-                return self.async_create_entry(
-                    title=title,
-                    data=config_data,
-                )
+                return await self._async_create_hub_entry(title, config_data)
 
         except Exception as e:
             _LOGGER.error("Error creating regular configuration: %s", str(e))
@@ -4064,7 +4073,7 @@ class ModbusManagerConfigFlow(
                 description_placeholders={"error": str(e)},
             )
 
-    def _create_simple_template_entry(
+    async def _create_simple_template_entry(
         self, user_input: dict, template_data: dict, template_version: int
     ) -> ConfigFlowResult:
         """Create config entry for simple template."""
@@ -4108,17 +4117,17 @@ class ModbusManagerConfigFlow(
             )
 
             # Create config entry for simple template
-            return self.async_create_entry(
-                title=title,
-                data={
-                    "template": self._selected_template or "",
-                    "template_version": template_version,
-                    "prefix": user_input["prefix"],
-                    "name": user_input.get("name", user_input["prefix"]),
-                    "template_data": template_data,
-                    "is_simple_template": True,
-                },
-            )
+            data = {
+                "template": self._selected_template or "",
+                "template_version": template_version,
+                "prefix": user_input["prefix"],
+                "name": user_input.get("name", user_input["prefix"]),
+                "template_data": template_data,
+                "is_simple_template": True,
+            }
+            identity = dict(getattr(self, "_connection_data", {}) or {})
+            identity.update(user_input)
+            return await self._async_create_hub_entry(title, data, identity)
 
         except Exception as e:
             _LOGGER.error("Error creating simple template configuration: %s", str(e))
@@ -5902,6 +5911,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                 }
                 if entry_title is not None:
                     update_kwargs["title"] = entry_title
+                update_kwargs["unique_id"] = hub_config_unique_id(new_data)
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
                     **update_kwargs,

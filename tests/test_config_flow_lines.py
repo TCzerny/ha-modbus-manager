@@ -602,21 +602,23 @@ async def _flow_methods(flow, hass):
         await flow._create_battery_subentry()
     except Exception:  # nosec B110
         pass
-    created = flow._create_regular_entry(
+    created = await flow._create_regular_entry(
         _user_input("line_one", "10.8.1.1"), TEMPLATE, 2
     )
     expect(created.get("type") or created.get("reason"), "created")
-    again = flow._create_regular_entry(_user_input("line_two", "10.8.1.1"), TEMPLATE, 2)
+    again = await flow._create_regular_entry(
+        _user_input("line_two", "10.8.1.1"), TEMPLATE, 2
+    )
     expect(again.get("reason") or again.get("type"), "extended")
     simple = dict(TEMPLATE)
     simple["is_simple_template"] = True
     flow._connection_data = {"host": "10.8.1.2", "port": 502}
-    simple_result = flow._create_simple_template_entry(
+    simple_result = await flow._create_simple_template_entry(
         {"prefix": "simple_one", "name": "Simple"}, simple, 1
     )
     expect(simple_result.get("type") or simple_result.get("reason"), "simple")
-    flow._create_simple_template_entry({"prefix": "BAD"}, simple, 1)
-    flow._create_simple_template_entry({"prefix": "line_one"}, simple, 1)
+    await flow._create_simple_template_entry({"prefix": "BAD"}, simple, 1)
+    await flow._create_simple_template_entry({"prefix": "line_one"}, simple, 1)
     expect(flow._validate_config({"prefix": "a"}) is False, "missing host")
     expect(
         flow._validate_config({"prefix": "a", "host": "h", "port": 0}) is False, "port"
@@ -651,12 +653,12 @@ async def _flow_methods(flow, hass):
     expect(flow._validate_simple_config({"prefix": "Bad"}) is False, "simple case")
     flow._validate_config("bad")
     flow._validate_simple_config("bad")
-    flow._create_regular_entry(
+    await flow._create_regular_entry(
         _user_input("line_empty", "10.8.1.3"),
         {"version": 1, "sensors": []},
         1,
     )
-    flow._create_regular_entry(
+    await flow._create_regular_entry(
         _user_input("line_one", "10.8.1.4"),
         {"version": 1, "sensors": [{"name": "P", "address": 1}]},
         1,
@@ -923,7 +925,7 @@ async def _rest(flow, hass, entry):
     flow._templates["Line Template"] = TEMPLATE
     flow._probe_result = None
     flow._connection_params = {}
-    flow._create_regular_entry(_user_input("line_extra", "10.8.9.9"), TEMPLATE, 2)
+    await flow._create_regular_entry(_user_input("line_extra", "10.8.9.9"), TEMPLATE, 2)
     plain = {
         "type": "sensor",
         "version": 1,
@@ -1445,12 +1447,12 @@ async def _gaps(flow, hass, entry):
     )
     flow._selected_template = "Line Template"
     flow._templates["Line Template"] = TEMPLATE
-    flow._create_regular_entry(
+    await flow._create_regular_entry(
         _user_input("gap_simple", "10.9.4.1"),
         {**TEMPLATE, "is_simple_template": True},
         1,
     )
-    flow._create_regular_entry(
+    await flow._create_regular_entry(
         {**_user_input("line_one", "10.9.4.2"), "prefix": "sg_line"},
         TEMPLATE,
         2,
@@ -1461,7 +1463,7 @@ async def _gaps(flow, hass, entry):
         "options": ["yes", "no"],
         "default": "yes",
     }
-    flow._create_regular_entry(
+    await flow._create_regular_entry(
         {**_user_input("gap_ids", "10.9.4.3"), "entity_ids_without_prefix": "yes"},
         ids_template,
         2,
@@ -1490,11 +1492,11 @@ async def _gaps(flow, hass, entry):
         title="match",
     )
     await hass.config_entries.async_add(match_hub)
-    flow._create_regular_entry(_user_input("gap_match", "10.9.4.4"), TEMPLATE, 2)
-    flow._create_regular_entry(None, TEMPLATE, 2)
+    await flow._create_regular_entry(_user_input("gap_match", "10.9.4.4"), TEMPLATE, 2)
+    await flow._create_regular_entry(None, TEMPLATE, 2)
     expect(flow._validate_config(None) is False, "validate crash")
     expect(flow._validate_simple_config({"prefix": 1}) is False, "simple crash")
-    flow._create_simple_template_entry(None, TEMPLATE, 1)
+    await flow._create_simple_template_entry(None, TEMPLATE, 1)
 
     sub = ModbusManagerDeviceSubentryFlow()
     sub.hass = hass
@@ -2239,7 +2241,7 @@ async def _margin(flow, hass, entry):
         expect(failed.get("reason") == "config_error", failed)
 
     flow._selected_template = "Simple Gap"
-    failed = flow._create_simple_template_entry(
+    failed = await flow._create_simple_template_entry(
         {"prefix": "sg_line"},
         {"default_prefix": "simple", "sensors": [{"name": "P", "address": 1}]},
         1,
@@ -2248,7 +2250,9 @@ async def _margin(flow, hass, entry):
     with patch.object(
         flow, "_validate_simple_config", side_effect=RuntimeError("simple")
     ):
-        failed = flow._create_simple_template_entry({"prefix": "margin_simple"}, {}, 1)
+        failed = await flow._create_simple_template_entry(
+            {"prefix": "margin_simple"}, {}, 1
+        )
         expect(failed.get("reason") == "simple_config_error", failed)
 
     options = ModbusManagerOptionsFlow()

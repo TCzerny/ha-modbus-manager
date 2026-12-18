@@ -56,6 +56,7 @@ from .device_utils import (
     device_subentry_ids_for_entry,
     devices_for_config_entry,
     get_entity_mm_group,
+    hub_config_unique_id,
     hub_device_identifier,
     logical_device_for_registry_entry,
     migrate_subentry_device_identifiers,
@@ -523,6 +524,27 @@ async def _normalize_binary_sensor_entity_ids(
         _LOGGER.warning("Failed to normalize binary_sensor entity_ids: %s", str(e))
 
 
+def _assign_missing_hub_unique_id(
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry
+) -> None:
+    """Give an existing hub the connection unique id when it has none."""
+    if entry.unique_id:
+        return
+    unique_id = hub_config_unique_id(entry.data)
+    if unique_id in {"", ":502", "serial:"}:
+        return
+    other = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id)
+    if other is not None and other.entry_id != entry.entry_id:
+        _LOGGER.warning(
+            "Hub %s keeps no unique id because %s already uses %s",
+            entry.entry_id,
+            other.entry_id,
+            unique_id,
+        )
+        return
+    hass.config_entries.async_update_entry(entry, unique_id=unique_id)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ModbusManagerConfigEntry
 ) -> bool:
@@ -582,6 +604,9 @@ async def async_setup_entry(
                     ConfigEntryError, "migration_failed", entry_id=entry.entry_id
                 )
             _LOGGER.info("Fallback migration completed successfully")
+
+        _assign_missing_hub_unique_id(hass, entry)
+        entry = hass.config_entries.async_get_entry(entry.entry_id) or entry
 
         # Keep true config subentries in sync with current devices[] records.
         id_remap = entry.data.get("device_entry_id_remap")

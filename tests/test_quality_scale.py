@@ -184,6 +184,17 @@ def test_exempt_rules_are_not_implemented() -> None:
             expect(not present, f"{name} is exempt and still implemented")
 
 
+def test_unique_config_entry_is_set_on_hubs() -> None:
+    rules = _rules()
+    status, _comment = _status(rules["unique-config-entry"])
+    expect(status == "done", f"unique-config-entry is {status}")
+    flow = _text("config_flow.py")
+    expect("async_set_unique_id" in flow, "async_set_unique_id")
+    expect("_abort_if_unique_id_configured" in flow, "abort unique id")
+    expect("hub_config_unique_id" in flow, "hub unique id")
+    expect("device_added_to_existing_hub" in flow, "attach stays")
+
+
 def test_platinum_rules_match_the_code() -> None:
     rules = _rules()
     for name in PLATINUM:

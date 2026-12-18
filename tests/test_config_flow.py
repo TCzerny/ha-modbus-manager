@@ -325,6 +325,10 @@ async def _add_hub(
     return entry
 
 
+def _hub_unique_id(host: str, port: int = 502) -> str:
+    return f"{host}:{port}"
+
+
 def _assert_entry(result: dict[str, Any], *, unique_id: str | None) -> ConfigEntry:
     expect(_rtype(result) == "create_entry", result)
     entry = result["result"]
@@ -445,7 +449,7 @@ async def _detect_then_meter(h: Harness) -> ConfigEntry:
     result = await h.submit(manager, result, host="10.1.0.21")
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
-    entry = _assert_entry(result, unique_id=None)
+    entry = _assert_entry(result, unique_id=_hub_unique_id("10.1.0.21", 1502))
     expect(entry.data["host"] == "10.1.0.21")
     expect(entry.data["port"] == 1502)
     expect(entry.data["prefix"] == "meter_one")
@@ -468,7 +472,7 @@ async def _keba_model_path(h: Harness) -> None:
     result = await h.submit(manager, result)
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
-    entry = _assert_entry(result, unique_id=None)
+    entry = _assert_entry(result, unique_id=_hub_unique_id("10.1.0.30"))
     expect(entry.data["template"] == KEBA)
     _assert_scans(entry)
 
@@ -499,7 +503,7 @@ async def _sungrow(h: Harness, *, battery: bool, prefix: str, host: str) -> None
         result = await h.submit(manager, result, battery_template="other")
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
-    entry = _assert_entry(result, unique_id=None)
+    entry = _assert_entry(result, unique_id=_hub_unique_id(host))
     expect(entry.data["prefix"] == prefix)
     _assert_scans(entry)
 
@@ -522,7 +526,7 @@ async def _detect_hit(h: Harness) -> None:
     )
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
-    entry = _assert_entry(result, unique_id=None)
+    entry = _assert_entry(result, unique_id=_hub_unique_id("10.1.0.80"))
     expect(entry.data["host"] == "10.1.0.80")
     IDENTIFY["hit"] = None
 
@@ -546,7 +550,7 @@ async def _sungrow_with_battery(h: Harness) -> None:
     result = await h.submit(manager, result, battery_prefix="sbr_pack")
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
-    entry = _assert_entry(result, unique_id=None)
+    entry = _assert_entry(result, unique_id=_hub_unique_id("10.1.0.42"))
     expect(entry.data["prefix"] == "sg_pack")
     _assert_scans(entry)
 
@@ -606,7 +610,7 @@ async def _generic_hub(h: Harness) -> ConfigEntry:
     result = await h.submit(manager, result, action="finish")
     while _rtype(result) == "form":
         result = await h.submit(manager, result)
-    entry = _assert_entry(result, unique_id=None)
+    entry = _assert_entry(result, unique_id=_hub_unique_id("10.1.0.50"))
     _assert_scans(entry)
 
     again = await h.init_user()
@@ -723,7 +727,10 @@ async def _reconfigure(h: Harness, meter: ConfigEntry) -> None:
     expect(result["step_id"] == "reconfigure")
     result = await h.submit(h.user(), result, timeout=4, delay=0)
     expect(result["reason"] == "reconfigure_successful")
-    expect(h.hass.config_entries.async_get_entry(meter.entry_id).unique_id is None)
+    expect(
+        h.hass.config_entries.async_get_entry(meter.entry_id).unique_id
+        == _hub_unique_id("10.1.0.21", 1502)
+    )
 
 
 async def _options_connection_and_device(h: Harness, meter: ConfigEntry) -> None:
@@ -776,6 +783,7 @@ async def _options_connection_and_device(h: Harness, meter: ConfigEntry) -> None
     expect(_rtype(shown) == "create_entry")
     updated = h.hass.config_entries.async_get_entry(meter.entry_id)
     expect(updated.data["host"] == "10.3.0.8")
+    expect(updated.unique_id == _hub_unique_id("10.3.0.8"))
     _assert_scans(updated)
     _expect_options_kept(updated, shown, connection_options)
 
@@ -1107,7 +1115,9 @@ def test_setup_connection_lifetime() -> None:
                     reuse_probe_connection=True,
                     reconnect_delay=90,
                 )
-                entry = _assert_entry(result, unique_id=None)
+                entry = _assert_entry(
+                    result, unique_id=_hub_unique_id("10.1.0.61", 1502)
+                )
                 await h.hass.async_block_till_done()
                 expect(len(connections) == 1)
                 link = connections[0]
@@ -1134,7 +1144,7 @@ def test_setup_connection_lifetime() -> None:
                 await h.hass.async_block_till_done()
                 expect(_rtype(_flow(manager, flow_id).cur_step) == "progress_done")
                 result = await manager.async_configure(flow_id)
-                _assert_entry(result, unique_id=None)
+                _assert_entry(result, unique_id=_hub_unique_id("10.1.0.62"))
                 expect(len(connections) == 3)
 
                 result = await h.submit(
@@ -1162,7 +1172,7 @@ def test_setup_connection_lifetime() -> None:
                 expect(failed["errors"]["base"] == "cannot_connect")
                 connections[-1].close.assert_awaited_once()
                 retry = await h.submit(manager, failed, host="10.1.0.65")
-                entry = _assert_entry(retry, unique_id=None)
+                entry = _assert_entry(retry, unique_id=_hub_unique_id("10.1.0.65"))
                 expect(entry.data["prefix"] == "retry")
                 expect(len(connections) == 6)
                 await h.hass.config_entries.async_unload(entry.entry_id)
