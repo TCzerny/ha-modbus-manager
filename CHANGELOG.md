@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Troubleshooting**: The README walks through unavailable entities, a missed identify, a used host and port, TLS port 516, a serial port conflict, and the log filter.
 - **Examples and troubleshooting**: The long YAML and the troubleshooting paths live in `docs/EXAMPLES.md` and `docs/TROUBLESHOOTING.md`. The README keeps a short summary and the links.
 - **Use cases**: The README says how to read a device, change a template limit, combine two hubs, and map an unlisted device.
+- **Setup and options**: The full setup and options field lists live in `docs/SETUP.md` and `docs/OPTIONS.md`. The README keeps a short summary and the links.
 - **Sungrow SHx**: The device page follows the template. Connection type, protocol version, meter, wallbox, and battery choices stay explained, including the mkaiser entity-id exception.
 - **Sungrow SG**: The device page follows the template. Phase, MPPT, and string counts come from the selected model. WiNet hides registers the dongle does not forward.
 - **Sungrow SBR/SBH**: The device page follows the template. WiNet uses the forwarded unit id. Cell diagnostics from 10756 stay off that path.
