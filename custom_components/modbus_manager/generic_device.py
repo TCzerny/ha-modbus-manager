@@ -199,11 +199,15 @@ def slug_unique_id(value: object) -> str:
 def _optional_int(value: object) -> int | None:
     if value in (None, ""):
         return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
     return int(value)
 
 
 def _optional_float(value: object) -> float | None:
     if value in (None, ""):
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         return None
     return float(value)
 
@@ -744,9 +748,10 @@ async def async_export_generic_device(
     """Render YAML and write the custom-template copy."""
     filename, content = render_generic_template_yaml(device)
     config_dir = str(hass.config.config_dir)
-    result = await hass.async_add_executor_job(
+    written = await hass.async_add_executor_job(
         write_generic_export_files, config_dir, filename, content
     )
+    result = dict(written)
     result["api_url"] = signed_generic_export_url(hass, filename)
     return result
 

@@ -10,7 +10,7 @@ from typing import Any
 class ModbusManagerLogger(logging.Logger):
     """Custom logger for Modbus Manager."""
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         """Initialize the logger.
 
         Args:
@@ -62,27 +62,27 @@ class ModbusManagerLogger(logging.Logger):
         except Exception as e:
             return f"ERROR FORMATTING MESSAGE: {msg} (Error: {str(e)})"
 
-    def debug(self, msg: str, *args: Any, **kwargs: Any) -> None:
+    def debug(self, msg: object, *args: Any, **kwargs: Any) -> None:
         """Log a debug message."""
         if self.isEnabledFor(logging.DEBUG):
-            self.logger.debug(self._format_message(msg, *args, **kwargs))
+            self.logger.debug(self._format_message(str(msg), *args, **kwargs))
 
-    def info(self, msg: str, *args: Any, **kwargs: Any) -> None:
+    def info(self, msg: object, *args: Any, **kwargs: Any) -> None:
         """Log an info message."""
         if self.isEnabledFor(logging.INFO):
-            self.logger.info(self._format_message(msg, *args, **kwargs))
+            self.logger.info(self._format_message(str(msg), *args, **kwargs))
 
-    def warning(self, msg: str, *args: Any, **kwargs: Any) -> None:
+    def warning(self, msg: object, *args: Any, **kwargs: Any) -> None:
         """Log a warning message."""
         if self.isEnabledFor(logging.WARNING):
-            self.logger.warning(self._format_message(msg, *args, **kwargs))
+            self.logger.warning(self._format_message(str(msg), *args, **kwargs))
 
-    def error(self, msg: str, *args: Any, **kwargs: Any) -> None:
+    def error(self, msg: object, *args: Any, **kwargs: Any) -> None:
         """Log an error message."""
         if self.isEnabledFor(logging.ERROR):
-            self.logger.error(self._format_message(msg, *args, **kwargs))
+            self.logger.error(self._format_message(str(msg), *args, **kwargs))
 
-    def exception(self, msg: str, *args: Any, **kwargs: Any) -> None:
+    def exception(self, msg: object, *args: Any, **kwargs: Any) -> None:
         """Log an exception message."""
         if self.isEnabledFor(logging.ERROR):
-            self.logger.exception(self._format_message(msg, *args, **kwargs))
+            self.logger.exception(self._format_message(str(msg), *args, **kwargs))

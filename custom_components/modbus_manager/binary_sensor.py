@@ -5,10 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .combined_entities import (
     CombinedAvailabilityBinarySensor,
@@ -25,7 +24,7 @@ from .device_utils import (
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
 from .modbus_utils import is_valid_modbus_address
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -34,8 +33,10 @@ PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
-):
+    hass: HomeAssistant,
+    entry: ModbusManagerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     """Set up Modbus Manager coordinator binary sensors from a config entry."""
     try:
         # Get coordinator from hass.data
@@ -47,7 +48,7 @@ async def async_setup_entry(
             return
 
         if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
-            combined_binary_entities = [
+            combined_binary_entities: list[Any] = [
                 CombinedAvailabilityBinarySensor(
                     coordinator,
                     entry,
@@ -68,7 +69,7 @@ async def async_setup_entry(
                 ),
             ]
             combination_type = combination_type_for_entry(hass, entry)
-            binary_specs = COMBINED_BINARY_METRIC_SPECS.get(combination_type, {})
+            binary_specs = COMBINED_BINARY_METRIC_SPECS.get(combination_type or "", {})
             for metric_key, metric_spec in binary_specs.items():
                 combined_binary_entities.append(
                     CombinedComputedBinarySensor(
@@ -135,7 +136,7 @@ async def async_setup_entry(
 
                         template_name = device_info.get("model", "unknown")
 
-                        entity = ModbusCalculatedBinarySensor(
+                        calculated_entity = ModbusCalculatedBinarySensor(
                             hass=hass,
                             config=config,
                             template_name=template_name,
@@ -146,7 +147,9 @@ async def async_setup_entry(
                             device_prefix=device_prefix,
                         )
                         subentry_id = config.get("config_subentry_id")
-                        entities_by_subentry.setdefault(subentry_id, []).append(entity)
+                        entities_by_subentry.setdefault(subentry_id, []).append(
+                            calculated_entity
+                        )
                         _LOGGER.debug(
                             "Created calculated binary sensor: %s", config.get("name")
                         )
@@ -161,13 +164,15 @@ async def async_setup_entry(
                             )
                             continue
 
-                        entity = ModbusCoordinatorBinarySensor(
+                        register_entity = ModbusCoordinatorBinarySensor(
                             coordinator=coordinator,
                             register_config=config,
                             device_info=device_info,
                         )
                         subentry_id = config.get("config_subentry_id")
-                        entities_by_subentry.setdefault(subentry_id, []).append(entity)
+                        entities_by_subentry.setdefault(subentry_id, []).append(
+                            register_entity
+                        )
                         _LOGGER.debug(
                             "Created coordinator binary sensor: %s", config.get("name")
                         )

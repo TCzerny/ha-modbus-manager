@@ -2,12 +2,13 @@
 
 import logging
 import re
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Dict
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -87,7 +88,7 @@ def _literal_for_template(value: Any) -> str:
 def _inject_coordinator_states(
     template_str: str,
     *,
-    hass,
+    hass: HomeAssistant,
     entity_ids: set[str],
     coordinator_data: dict | None,
 ) -> str:
@@ -247,14 +248,28 @@ def restored_increasing_time(
 class _CalculatedCoordinatorTemplates:
     """Render Jinja from coordinator data when a source entity has no HA state."""
 
+    hass: HomeAssistant
+    _dependency_entity_ids: set[str]
+    _mm_hass_add_done: bool
+    _unsubscribe_coordinator_listener: Callable[[], None] | None
+
+    def _get_coordinator(self) -> Any:
+        """Get the coordinator for this entity's loaded config entry."""
+        raise NotImplementedError
+
+    def _handle_dependency_state_change(self, event: Any) -> None:
+        """Refresh when a source entity changes."""
+        raise NotImplementedError
+
     def _coordinator_store(self) -> dict | None:
         coordinator = self._get_coordinator()
         if not coordinator:
             return None
         data = getattr(coordinator, "data", None)
-        if data:
+        if isinstance(data, dict):
             return data
-        return getattr(coordinator, "register_data", None)
+        register_data = getattr(coordinator, "register_data", None)
+        return register_data if isinstance(register_data, dict) else None
 
     def _dependency_needs_coordinator(self) -> bool:
         """True when a Jinja source has no live HA state (disabled / not loaded)."""
@@ -291,7 +306,9 @@ class _CalculatedCoordinatorTemplates:
             self._unsubscribe_coordinator_listener()
             self._unsubscribe_coordinator_listener = None
 
-    def _render_template_source(self, compiled: Template | None, raw: str | None):
+    def _render_template_source(
+        self, compiled: Template | None, raw: str | None
+    ) -> Template | None:
         source = raw or ""
         if self._dependency_needs_coordinator():
             source = _inject_coordinator_states(
@@ -312,15 +329,15 @@ class ModbusCalculatedSensor(
 
     def __init__(
         self,
-        hass,
+        hass: HomeAssistant,
         config: Dict[str, Any],
-        template_name: str = None,
-        host: str = None,
+        template_name: str | None = None,
+        host: str | None = None,
         port: int = 502,
         slave_id: int = 1,
-        config_entry_id: str = None,
-        device_prefix: str = None,
-    ):
+        config_entry_id: str | None = None,
+        device_prefix: str | None = None,
+    ) -> None:
         """Initialize the calculated sensor."""
         self.hass = hass
         self._config = config
@@ -385,9 +402,11 @@ class ModbusCalculatedSensor(
         self._raw_state = template_str
         self._raw_availability = config.get("availability")
         self._raw_icon = config.get("icon_template")
+        self._template: Template | None = None
+        self._availability_template: Template | None = None
         # Required before _mm_rebuild_registry_templates (uses _static_icon / _raw_icon)
         self._static_icon = config.get("icon")
-        self._unsubscribe_dependency_listener = None
+        self._unsubscribe_dependency_listener: Callable[[], None] | None = None
         self._unsubscribe_coordinator_listener = None
         if self._raw_icon:
             _LOGGER.debug(
@@ -399,9 +418,9 @@ class ModbusCalculatedSensor(
             self._raw_state, self._raw_availability, self._raw_icon, self._raw_source
         )
         self._mm_hass_add_done = False
-        self._mm_state_res = None
-        self._mm_avail_res = None
-        self._mm_icon_res = None
+        self._mm_state_res: str | None = None
+        self._mm_avail_res: str | None = None
+        self._mm_icon_res: str | None = None
         self._mm_icon_jinja: Template | None = None
         # Step B + build Jinja: repeat until all [[mm:…]] match, then freeze (no more registry I/O)
         self._mm_rebuild_registry_templates()
@@ -474,7 +493,7 @@ class ModbusCalculatedSensor(
             )
             return True  # Default to available if check fails
 
-    def _get_coordinator(self):
+    def _get_coordinator(self) -> Any:
         """Get the coordinator for this entity's loaded config entry."""
         from .runtime_data import coordinator_for_entry_id
 
@@ -724,7 +743,11 @@ class ModbusCalculatedSensor(
             self._attr_native_value = self._increasing_hours
             return
         try:
-            current_value = float(row.get("processed_value"))
+            processed = row.get("processed_value")
+            if processed is None:
+                self._attr_native_value = self._increasing_hours
+                return
+            current_value = float(processed)
         except (TypeError, ValueError):
             self._attr_native_value = self._increasing_hours
             return
@@ -814,6 +837,10 @@ class ModbusCalculatedSensor(
             self._attr_native_value = None
             return
 
+        if state_template is None:
+            self._attr_native_value = None
+            return
+
         try:
             # Handle template rendering with proper async/sync detection
             try:
@@ -829,12 +856,16 @@ class ModbusCalculatedSensor(
                     )
                     # Try to get the value directly
                     try:
-                        rendered_value = self._template.template
-                        if hasattr(rendered_value, "result"):
-                            rendered_value = rendered_value.result()
-                        else:
-                            # If all else fails, set to None
+                        state_template = self._template
+                        if state_template is None:
                             rendered_value = None
+                        else:
+                            rendered_value = state_template.template
+                            if hasattr(rendered_value, "result"):
+                                rendered_value = rendered_value.result()
+                            else:
+                                # If all else fails, set to None
+                                rendered_value = None
                     except Exception:
                         rendered_value = None
                 else:
@@ -941,15 +972,16 @@ class ModbusCalculatedBinarySensor(
 
     def __init__(
         self,
-        hass,
+        hass: HomeAssistant,
         config: Dict[str, Any],
-        template_name: str = None,
-        host: str = None,
+        template_name: str | None = None,
+        host: str | None = None,
         port: int = 502,
         slave_id: int = 1,
-        config_entry_id: str = None,
-        device_prefix: str = None,  # Used for display: extracted from unique_id (e.g., "SG_protocol_version" -> "sg")
-    ):
+        config_entry_id: str | None = None,
+        device_prefix: str
+        | None = None,  # Used for display: extracted from unique_id (e.g., "SG_protocol_version" -> "sg")
+    ) -> None:
         """Initialize the calculated binary sensor.
 
         Args:
@@ -990,8 +1022,10 @@ class ModbusCalculatedBinarySensor(
 
         self._raw_state = template_str
         self._raw_availability = config.get("availability")
-        self._mm_state_res = None
-        self._mm_avail_res = None
+        self._template: Template | None = None
+        self._availability_template: Template | None = None
+        self._mm_state_res: str | None = None
+        self._mm_avail_res: str | None = None
         self._mm_registry_frozen = False
         self._mm_any_markers = _mm_template_fields_have_markers(
             self._raw_state, self._raw_availability
@@ -999,7 +1033,7 @@ class ModbusCalculatedBinarySensor(
         self._mm_hass_add_done = False
         self._mm_rebuild_registry_templates_binary()
 
-        self._unsubscribe_dependency_listener = None
+        self._unsubscribe_dependency_listener: Callable[[], None] | None = None
         self._unsubscribe_coordinator_listener = None
 
         # Entity attributes
@@ -1048,7 +1082,7 @@ class ModbusCalculatedBinarySensor(
             )
             return True
 
-    def _get_coordinator(self):
+    def _get_coordinator(self) -> Any:
         """Get the coordinator for this entity's loaded config entry."""
         from .runtime_data import coordinator_for_entry_id
 
@@ -1241,6 +1275,10 @@ class ModbusCalculatedBinarySensor(
             self._attr_is_on = None
             return
 
+        if state_template is None:
+            self._attr_is_on = None
+            return
+
         try:
             # Handle template rendering
             try:
@@ -1254,7 +1292,11 @@ class ModbusCalculatedBinarySensor(
                         self._log_label,
                     )
                     try:
-                        rendered_value = self._template.template
+                        current_template = self._template
+                        if current_template is None:
+                            rendered_value = None
+                        else:
+                            rendered_value = current_template.template
                         if hasattr(rendered_value, "result"):
                             rendered_value = rendered_value.result()
                         else:

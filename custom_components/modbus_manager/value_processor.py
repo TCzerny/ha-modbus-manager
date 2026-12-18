@@ -60,7 +60,7 @@ def matches_nan_value(decoded: Any, nan_value: Any) -> bool:
     return decoded == sentinel or decoded == -sentinel
 
 
-def apply_bit_operations(value: Any, config: Dict[str, Any]) -> Optional[int]:
+def apply_bit_operations(value: Any, config: Dict[str, Any]) -> Any:
     """Apply bit operations to a value.
 
     Supports:

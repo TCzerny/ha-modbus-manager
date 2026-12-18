@@ -184,6 +184,24 @@ def test_exempt_rules_are_not_implemented() -> None:
             expect(not present, f"{name} is exempt and still implemented")
 
 
+def test_platinum_rules_match_the_code() -> None:
+    rules = _rules()
+    for name in PLATINUM:
+        expect(name in rules, name)
+    status, _comment = _status(rules["async-dependency"])
+    expect(status == "done", f"async-dependency is {status}")
+    status, comment = _status(rules["inject-websession"])
+    expect(status == "exempt", f"inject-websession is {status}")
+    expect(comment, "inject-websession exempt without a comment")
+    status, _comment = _status(rules["strict-typing"])
+    expect(status == "done", f"strict-typing is {status}")
+    workflow = (ROOT / ".github" / "workflows" / "validate.yml").read_text(
+        encoding="utf-8"
+    )
+    expect("mypy custom_components/modbus_manager" in workflow, "mypy job")
+    expect((ROOT / "mypy.ini").is_file(), "mypy.ini")
+
+
 def test_plan_rules_marked_done_still_hold() -> None:
     rules = _rules()
     for name in PLAN_DONE:

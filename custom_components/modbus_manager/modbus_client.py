@@ -73,7 +73,8 @@ def tls_requested(data: dict[str, Any] | None) -> bool:
     """True when the hub entry asked for Modbus TCP inside TLS."""
     if not data:
         return False
-    hub = data.get("hub") if isinstance(data.get("hub"), dict) else {}
+    hub_raw = data.get("hub")
+    hub = hub_raw if isinstance(hub_raw, dict) else {}
     value = data.get(CONF_TLS)
     if value is None:
         value = hub.get(CONF_TLS)
@@ -132,7 +133,8 @@ def connection_params_from_entry(entry: ConfigEntry) -> Any:
     from modbus_connection import ModbusSerialParams, ModbusTcpParams
 
     data = entry.data
-    hub = data.get("hub") if isinstance(data.get("hub"), dict) else {}
+    hub_raw = data.get("hub")
+    hub = hub_raw if isinstance(hub_raw, dict) else {}
     modbus_type = (
         str(data.get("modbus_type") or data.get("type") or hub.get("type") or "tcp")
         .strip()
@@ -307,6 +309,8 @@ class ModbusTransport:
     ) -> Any:
         """Read or write, matching Home Assistant ``ModbusHub.async_pb_call``."""
         if not self.uses_core_units:
+            if self._hub is None:
+                return None
             return await self._hub.async_pb_call(slave_id, address, value, call_type)
         unit = self._unit_for(int(slave_id))
         try:
@@ -382,6 +386,8 @@ class ModbusTransport:
     ) -> list[int] | None:
         """SunSpec helper: return raw register words."""
         if not self.uses_core_units:
+            if self._hub is None:
+                return None
             result = await self._hub.async_pymodbus_call(
                 slave_id, address, count, call_type
             )

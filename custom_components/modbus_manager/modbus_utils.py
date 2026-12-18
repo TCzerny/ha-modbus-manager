@@ -1,7 +1,7 @@
 """Modbus utility functions for function code handling and byte ordering."""
 
 import struct
-from typing import Optional
+from typing import Any, Optional
 
 from homeassistant.components.modbus.const import (
     CALL_TYPE_REGISTER_HOLDING,
@@ -177,7 +177,7 @@ def bytes_to_registers(
 
 
 def encode_register_write_value(
-    value, register_config: dict
+    value: Any, register_config: dict[str, Any]
 ) -> tuple[int | list[int], int]:
     """Encode a value to Modbus register payload based on register config.
 

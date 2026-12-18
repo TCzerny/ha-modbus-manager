@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import ModbusEntity, action_error
 from .keepalive import FloorSetting, GroupState, KeepaliveManager
@@ -20,11 +20,13 @@ from .keepalive import FloorSetting, GroupState, KeepaliveManager
 def _device_info(group: GroupState) -> DeviceInfo | None:
     if not group.device_info:
         return None
-    return DeviceInfo(**group.device_info)
+    return cast(DeviceInfo, group.device_info)
 
 
 def add_keepalive_entities(
-    coordinator: Any, async_add_entities: AddEntitiesCallback, platform: str
+    coordinator: Any,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    platform: str,
 ) -> int:
     """Create the keepalive entities of one platform for all groups of the hub.
 
@@ -67,7 +69,7 @@ class _KeepaliveGroupEntity(ModbusEntity):
         self._manager = manager
         self._group_id = group.group_id
         self.set_device_info(_device_info(group))
-        self._remove_listener = None
+        self._remove_listener: Any = None
 
     async def async_added_to_hass(self) -> None:
         self._remove_listener = self._manager.add_listener(

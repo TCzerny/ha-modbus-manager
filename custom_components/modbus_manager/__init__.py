@@ -11,7 +11,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import (
     ConfigEntryError,
     ConfigEntryNotReady,
@@ -67,7 +67,11 @@ from .logger import ModbusManagerLogger
 from .modbus_client import async_create_modbus_transport
 from .performance_monitor import PerformanceMonitor
 from .register_optimizer import RegisterOptimizer
-from .runtime_data import ModbusRuntimeData, loaded_modbus_entries
+from .runtime_data import (
+    ModbusManagerConfigEntry,
+    ModbusRuntimeData,
+    loaded_modbus_entries,
+)
 from .template_loader import (
     async_ensure_template_name_stems,
     get_template_by_name,
@@ -262,7 +266,9 @@ async def _cleanup_stale_registry_entities(
         _LOGGER.warning("Could not cleanup stale registry entities: %s", str(e))
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_migrate_entry(
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry
+) -> bool:
     """Migrate a config entry to the latest version.
 
     Home Assistant calls this function during setup when entry.version is older.
@@ -277,7 +283,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry.version,
             flow.VERSION,
         )
-        return await flow.async_migrate_entry(hass, entry)
+        migrated = await flow.async_migrate_entry(hass, entry)
+        return bool(migrated)
     except Exception as e:
         _LOGGER.error(
             "Integration migration failed for entry %s: %s", entry.entry_id, str(e)
@@ -391,7 +398,7 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
     coordinator = ModbusCoordinator(
         hass=hass,
         hub=hub,
-        device_config=entry.data,
+        device_config=dict(entry.data),
         entry=entry,
     )
 
@@ -516,7 +523,9 @@ async def _normalize_binary_sensor_entity_ids(
         _LOGGER.warning("Failed to normalize binary_sensor entity_ids: %s", str(e))
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry
+) -> bool:
     """Set up Modbus Manager from a config entry - Coordinator-Only."""
     try:
         entry_type = entry.data.get(CONF_ENTRY_TYPE, ENTRY_TYPE_HUB)
@@ -620,7 +629,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise action_error(ConfigEntryError, "setup_failed") from err
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry
+) -> bool:
     """Unload a config entry."""
     try:
         entry_type = entry.data.get(CONF_ENTRY_TYPE, ENTRY_TYPE_HUB)
@@ -729,7 +740,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup_services(hass: HomeAssistant) -> None:
     """Set up services for Modbus Manager."""
 
-    async def performance_monitor_service(call):
+    async def performance_monitor_service(call: ServiceCall) -> dict[str, Any] | None:
         """Handle performance monitor service."""
         try:
             device_id = call.data.get("device_id") if call.data else None
@@ -910,12 +921,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         },
                     )
                     return {"message": "No performance metrics available"}
+            return None
         except (ServiceValidationError, HomeAssistantError):
             raise
         except Exception as err:
             raise action_error(HomeAssistantError, "service_failed") from err
 
-    async def performance_reset_service(call):
+    async def performance_reset_service(call: ServiceCall) -> None:
         """Handle performance reset service."""
         try:
             device_id = call.data.get("device_id") if call.data else None
@@ -967,7 +979,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
     # register_optimize service removed - register optimization is automatic and handled by the coordinator
 
-    async def add_entity_prefix_service(call):
+    async def add_entity_prefix_service(call: ServiceCall) -> None:
         """Add prefix to entity_ids (after migration from unprefixed entity_ids).
 
         Use after running with entity_id_strategy=legacy_unprefixed to add prefix to entity_ids.
@@ -1064,7 +1076,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         except Exception as err:
             raise action_error(HomeAssistantError, "service_failed") from err
 
-    async def reload_templates_service(call):
+    async def reload_templates_service(call: ServiceCall) -> None:
         """Handle template reload service - reload templates and update entity attributes without restart.
 
         This service is useful when:
@@ -1097,7 +1109,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             if entry_id_filter and entry_id != entry_id_filter:
                 continue
 
-            template_name = config_entry.data.get("template")
+            template_name = str(config_entry.data.get("template") or "")
             prefix = config_entry.data.get("prefix", "unknown")
 
             from .generic_device import is_generic_device_template
@@ -1200,7 +1212,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                         current_extra = entity_entry.original_device_class
 
                         # Build updated attributes
-                        updates = {}
+                        updates: dict[str, Any] = {}
 
                         # Update capabilities with new group/template if changed
                         needs_update = False
@@ -1321,9 +1333,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         else:
             _LOGGER.debug("No templates were updated")
 
-    async def read_device_identification_service(call):
+    async def read_device_identification_service(
+        call: ServiceCall,
+    ) -> dict[str, Any] | None:
         """Read Modbus FC43 via a short-lived connection (TCP/RTU diagnostic)."""
-        data = call.data or {}
+        data: dict[str, Any] = dict(call.data or {})
         notify = bool(data.get("notify", True))
 
         try:
@@ -1403,7 +1417,9 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         except Exception as exc:
             raise action_error(HomeAssistantError, "service_failed") from exc
 
-    async def export_generic_device_service(call):
+    async def export_generic_device_service(
+        call: ServiceCall,
+    ) -> dict[str, Any] | None:
         """Write a Generic Device as a YAML template (custom dir + signed download)."""
         from .device_utils import build_device_entry_id
         from .generic_device import (

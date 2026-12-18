@@ -41,7 +41,8 @@ def scan_group_seconds_from_config(
 ) -> dict[str, int]:
     """Read Fast/Medium/Slow seconds from hub entry data (defaults if absent)."""
     source = data or {}
-    hub = source.get("hub") if isinstance(source.get("hub"), dict) else {}
+    hub_raw = source.get("hub")
+    hub = hub_raw if isinstance(hub_raw, dict) else {}
     options = options or {}
     seconds: dict[str, int] = {}
     for group, conf_key in SCAN_GROUP_CONF_KEYS.items():

@@ -83,8 +83,10 @@ def process_dynamic_config(user_input: dict, template_data: dict) -> dict:
         model_config_exists = (
             isinstance(valid_models, dict) and selected_model in valid_models
         )
-        model_config = valid_models.get(selected_model, {}) if model_config_exists else None
-        if model_config_exists:
+        model_config = (
+            valid_models.get(selected_model, {}) if model_config_exists else None
+        )
+        if model_config_exists and isinstance(model_config, dict):
             # Generic model configuration - extract all fields dynamically
             config_values = {}
             for field_name, field_value in model_config.items():
@@ -174,7 +176,12 @@ def process_dynamic_config(user_input: dict, template_data: dict) -> dict:
     firmware_version = user_input.get(
         "firmware_version", template_data.get("firmware_version", "1.0.0")
     )
-    firmware_version = resolve_firmware_profile_version(firmware_version, template_data)
+    firmware_version = str(
+        resolve_firmware_profile_version(
+            str(firmware_version or "1.0.0"), template_data
+        )
+        or "1.0.0"
+    )
     connection_type = user_input.get("connection_type", "LAN")
     dynamic_config["connection_type"] = connection_type
 
@@ -189,7 +196,7 @@ def process_dynamic_config(user_input: dict, template_data: dict) -> dict:
         battery_config = "sbr_battery"  # Set battery_config for condition filtering
     else:
         battery_enabled = battery_config != "none"
-        battery_type = battery_config
+        battery_type = str(battery_config or "none")
 
     # Add modules to dynamic_config for condition filtering
     if selected_model and model_config:
@@ -264,7 +271,7 @@ def process_dynamic_config(user_input: dict, template_data: dict) -> dict:
         battery_enabled = True
     else:
         battery_config = resolve_battery_config_value(
-            dynamic_config, fallback=battery_config
+            dynamic_config, fallback=str(battery_config or "none")
         )
         battery_type = battery_config
         battery_enabled = battery_config != "none"
@@ -531,7 +538,7 @@ def _should_include_sensor(
 
 
 # REGEX FUNCTIONS
-def _extract_mppt_number(search_text: str) -> int:
+def _extract_mppt_number(search_text: str) -> int | None:
     """Extract MPPT number from sensor name or unique_id."""
 
     if not search_text:
@@ -546,7 +553,7 @@ def _extract_mppt_number(search_text: str) -> int:
     return None
 
 
-def _extract_string_number(search_text: str) -> int:
+def _extract_string_number(search_text: str) -> int | None:
     """Extract string number from sensor name or unique_id."""
 
     if not search_text:
@@ -562,7 +569,7 @@ def _extract_string_number(search_text: str) -> int:
     return None
 
 
-def _extract_module_number(search_text: str) -> int:
+def _extract_module_number(search_text: str) -> int | None:
     """Extract module number from sensor name or unique_id."""
 
     if not search_text:

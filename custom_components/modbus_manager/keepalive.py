@@ -33,13 +33,18 @@ from typing import Any, Callable, Dict, Optional
 
 from .logger import ModbusManagerLogger
 
+_ha_callback: Callable[..., Any]
 try:  # pragma: no cover - exercised with Home Assistant installed
-    from homeassistant.core import callback as _ha_callback
+    from homeassistant.core import callback as _imported_callback
+
+    _ha_callback = _imported_callback
 except ImportError:  # unit tests without Home Assistant
 
-    def _ha_callback(func):
-        func._hass_callback = True
+    def _fallback_callback(func: Callable[..., Any]) -> Callable[..., Any]:
+        setattr(func, "_hass_callback", True)
         return func
+
+    _ha_callback = _fallback_callback
 
 
 _LOGGER = ModbusManagerLogger(__name__)
@@ -782,10 +787,10 @@ class KeepaliveManager:
 
     # -- tasks and timer ----------------------------------------------------
 
-    def _start_task(self, state: GroupState, coro: Any) -> asyncio.Task:
+    def _start_task(self, state: GroupState, coro: Any) -> asyncio.Task[Any]:
         hass = getattr(self._coordinator, "hass", None)
         if hass is not None:
-            task = hass.async_create_background_task(
+            task: asyncio.Task[Any] = hass.async_create_background_task(
                 coro, f"modbus_manager keepalive {state.group_id}"
             )
         else:
@@ -873,7 +878,9 @@ class KeepaliveManager:
         except Exception:  # pragma: no cover - defensive
             return False
 
-    def _round_guard(self, state: GroupState, generation: int, setpoint: Setpoint):
+    def _round_guard(
+        self, state: GroupState, generation: int, setpoint: Setpoint
+    ) -> Callable[[], bool]:
         """Checked under the I/O lock right before a cyclic write is sent."""
 
         def guard() -> bool:
@@ -886,7 +893,7 @@ class KeepaliveManager:
 
         return guard
 
-    def _release_guard(self, state: GroupState, generation: int):
+    def _release_guard(self, state: GroupState, generation: int) -> Callable[[], bool]:
         def guard() -> bool:
             return (
                 state.state != STATE_ACTIVE
@@ -1063,7 +1070,7 @@ class KeepaliveManager:
         for data in self._coordinator.register_data.values():
             config = data.get("register_config") or {}
             if str(config.get("unique_id", "")).lower() == target:
-                return data
+                return data if isinstance(data, dict) else None
         return None
 
     def _clamp_source_value(
@@ -1264,7 +1271,15 @@ def clamp_for_write(
     manager = getattr(coordinator, "keepalive", None)
     if manager is None:
         return None, "keepalive manager unavailable"
-    return manager.clamp_value(register_config, value)
+    clamped = manager.clamp_value(register_config, value)
+    if (
+        isinstance(clamped, tuple)
+        and len(clamped) == 2
+        and (clamped[0] is None or isinstance(clamped[0], (int, float)))
+        and (clamped[1] is None or isinstance(clamped[1], str))
+    ):
+        return clamped[0], clamped[1]
+    return None, "keepalive clamp returned an unexpected value"
 
 
 def _current_task() -> Optional[asyncio.Task]:

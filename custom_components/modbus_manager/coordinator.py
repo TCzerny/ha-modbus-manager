@@ -14,7 +14,6 @@ from homeassistant.components.modbus.const import (
     CALL_TYPE_REGISTER_HOLDING,
     CALL_TYPE_REGISTER_INPUT,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -64,6 +63,7 @@ from .register_optimizer import RegisterOptimizer
 # Maps smaller than this stay on the loop. Larger optimize/decode steps
 # run in the executor so a full inverter poll does not block Home Assistant.
 _EXECUTOR_MIN_REGISTERS = 24
+from .runtime_data import ModbusManagerConfigEntry
 from .scan_groups import (
     SCAN_GROUPS,
     annotate_entity_buckets,
@@ -136,29 +136,29 @@ def filter_by_firmware_version(entities: list, firmware_version: str) -> list:
         return entities
 
 
-class ModbusCoordinator(DataUpdateCoordinator):
+class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Central coordinator for all Modbus data."""
 
     def __init__(
         self,
         hass: HomeAssistant,
-        hub,
-        device_config: Dict[str, Any],
-        entry: ConfigEntry,
-    ):
+        hub: Any,
+        device_config: dict[str, Any],
+        entry: ModbusManagerConfigEntry,
+    ) -> None:
         """Initialize the Modbus coordinator."""
         self.hub = hub
         self.device_config = device_config
         self.entry = entry
-        self.register_data = {}
+        self.register_data: dict[str, Any] = {}
         self.template_processor = None
         self.register_optimizer = RegisterOptimizer()
         self.performance_monitor = PerformanceMonitor()
 
         # Cache for processed entities (loaded once at startup, reused on every update)
         # Structured dict: {"sensors": [...], "controls": [...], "calculated": [...], "binary_sensors": [...]}
-        self._cached_entities = None
-        self._cached_registers_by_scan_group = {}
+        self._cached_entities: dict[str, list[dict[str, Any]]] | None = None
+        self._cached_registers_by_scan_group: dict[str, list[dict[str, Any]]] = {}
         self._poll_cache_ready = False
         self._unsub_registry = None
         self._cache_initialized = False
@@ -171,7 +171,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
         )
 
         # Track when each Fast/Medium/Slow group was last updated
-        self._last_update_time = {}
+        self._last_update_time: dict[str, float] = {}
 
         # Connection retry state (avoid log spam)
         self._next_connect_attempt = 0.0
@@ -223,7 +223,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
         self._cached_registers_by_scan_group = {}
         self._poll_cache_ready = False
 
-    def invalidate_cache(self):
+    def invalidate_cache(self) -> None:
         """Invalidate the entity cache (e.g., when template is reloaded)."""
         _LOGGER.debug("Invalidating entity cache")
         self._cache_generation += 1
@@ -275,7 +275,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
                 for d in (devices if isinstance(devices, list) else [])
                 if isinstance(d, dict)
             ],
-            "device_tunables": (self.entry.options or {}).get("device_tunables"),
+            "device_tunables": dict(self.entry.options or {}).get("device_tunables"),
             "scan_group_fast": self.entry.data.get("scan_group_fast"),
             "scan_group_medium": self.entry.data.get("scan_group_medium"),
             "scan_group_slow": self.entry.data.get("scan_group_slow"),
@@ -300,7 +300,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
             return self.entry.data.get(key), "entry"
         return default, "default"
 
-    def mark_as_unloading(self):
+    def mark_as_unloading(self) -> None:
         """Mark coordinator as unloading to stop further updates."""
         _LOGGER.debug("Marking coordinator as unloading")
         self._is_unloading = True
@@ -723,13 +723,14 @@ class ModbusCoordinator(DataUpdateCoordinator):
                         self.entry.entry_id,
                     )
                 generation = self._cache_generation
-                entities = await self._build_entity_cache_unlocked()
+                built = await self._build_entity_cache_unlocked()
                 if generation != self._cache_generation:
                     continue
-                if entities is None:
+                if built is None:
                     return self._empty_entity_buckets()
 
-                self._cached_entities = entities
+                self._cached_entities = built
+                entities = built
                 self._cache_initialized = True
                 self._cache_signature = current_signature
                 if signature_changed:
@@ -839,7 +840,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
 
                 # Extract configuration from selected model if available
                 model_config = await self._extract_config_from_model(
-                    selected_model, template_name
+                    str(selected_model or ""), str(template_name or "")
                 )
 
                 if not template_name:
@@ -858,6 +859,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
                     device.get("firmware_version", "unknown"),
                 )
 
+                template: dict[str, Any] | None
                 if is_generic_device_template(template_name):
                     try:
                         template = template_from_generic_device(device)
@@ -869,7 +871,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
                         )
                         continue
                 else:
-                    template = await get_template_by_name(template_name)
+                    template = await get_template_by_name(str(template_name))
                     if not template:
                         _LOGGER.error("Template %s not found for device", template_name)
                         continue
@@ -877,7 +879,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
                 # Build dynamic_config dict dynamically from template's dynamic_config section
                 # This automatically includes ALL fields defined in the template (e.g., dual_channel_meter)
                 template_dynamic_config = template.get("dynamic_config", {})
-                dynamic_config = {}
+                dynamic_config: dict[str, Any] = {}
                 dynamic_config_source = {}
 
                 # 1. Load all available field names from template's dynamic_config section
@@ -1663,6 +1665,36 @@ class ModbusCoordinator(DataUpdateCoordinator):
             _LOGGER.error("Error collecting calculated registers: %s", str(e))
             return []
 
+    def _is_entity_for_selected_modules(
+        self, entity: Dict[str, Any], module_count: int
+    ) -> bool:
+        """Keep a battery row when its module number is within the selected count."""
+        entity_name = str(entity.get("name", "")).lower()
+        entity_unique_id = str(entity.get("unique_id", "")).lower()
+        for module_num in range(1, 9):
+            if module_num > module_count and (
+                f"module_{module_num}" in entity_name
+                or f"module_{module_num}" in entity_unique_id
+                or f"module {module_num}" in entity_name
+            ):
+                return False
+        register = entity.get("register", entity.get("address"))
+        if isinstance(register, int):
+            module_register_ranges = {
+                1: (10756, 10763),
+                2: (10764, 10771),
+                3: (10772, 10779),
+                4: (10780, 10787),
+                5: (10788, 10788),
+                6: (10821, 10829),
+                7: (10830, 10838),
+                8: (10839, 10847),
+            }
+            for module_num, (start, end) in module_register_ranges.items():
+                if module_num > module_count and start <= register <= end:
+                    return False
+        return True
+
     def _filter_battery_template_by_modules(
         self, entities: List[Dict[str, Any]], module_count: int
     ) -> List[Dict[str, Any]]:
@@ -2079,33 +2111,34 @@ class ModbusCoordinator(DataUpdateCoordinator):
 
                     actual_value = dynamic_config.get(variable_name)
 
+                    required_ne: Any
                     if required_value_str.lower() in ["true", "false"]:
-                        required_value = required_value_str.lower() == "true"
+                        required_ne = required_value_str.lower() == "true"
                         actual_value = (
                             bool(actual_value) if actual_value is not None else False
                         )
                     else:
                         try:
-                            required_value = int(required_value_str)
+                            required_ne = int(required_value_str)
                             actual_value = (
                                 int(actual_value) if actual_value is not None else 0
                             )
                         except (ValueError, TypeError):
-                            required_value = required_value_str
+                            required_ne = required_value_str
                             actual_value = (
                                 str(actual_value) if actual_value is not None else ""
                             )
 
-                    result = actual_value != required_value
+                    result = actual_value != required_ne
                     _LOGGER.debug(
                         "Evaluating condition '%s': variable=%s, required=%s, actual=%s, result=%s",
                         condition,
                         variable_name,
-                        required_value,
+                        required_ne,
                         actual_value,
                         result,
                     )
-                    return result
+                    return bool(result)
             except (ValueError, IndexError) as e:
                 _LOGGER.warning("Invalid condition '%s': %s", condition, str(e))
                 return False
@@ -2118,33 +2151,34 @@ class ModbusCoordinator(DataUpdateCoordinator):
 
                     actual_value = dynamic_config.get(variable_name)
 
+                    required_eq: Any
                     if required_value_str.lower() in ["true", "false"]:
-                        required_value = required_value_str.lower() == "true"
+                        required_eq = required_value_str.lower() == "true"
                         actual_value = (
                             bool(actual_value) if actual_value is not None else False
                         )
                     else:
                         try:
-                            required_value = int(required_value_str)
+                            required_eq = int(required_value_str)
                             actual_value = (
                                 int(actual_value) if actual_value is not None else 0
                             )
                         except (ValueError, TypeError):
-                            required_value = required_value_str
+                            required_eq = required_value_str
                             actual_value = (
                                 str(actual_value) if actual_value is not None else ""
                             )
 
-                    result = actual_value == required_value
+                    result = actual_value == required_eq
                     _LOGGER.debug(
                         "Evaluating condition '%s': variable=%s, required=%s, actual=%s, result=%s",
                         condition,
                         variable_name,
-                        required_value,
+                        required_eq,
                         actual_value,
                         result,
                     )
-                    return result
+                    return bool(result)
             except (ValueError, IndexError) as e:
                 _LOGGER.warning("Invalid condition '%s': %s", condition, str(e))
                 return False
@@ -2156,11 +2190,11 @@ class ModbusCoordinator(DataUpdateCoordinator):
                     required_value_str = parts[1].strip()
 
                     try:
-                        required_value = int(required_value_str)
-                        actual_value = dynamic_config.get(variable_name, 0)
-                        if isinstance(actual_value, str):
-                            actual_value = int(actual_value)
-                        return actual_value >= required_value
+                        required_ge = int(required_value_str)
+                        actual_ge: Any = dynamic_config.get(variable_name, 0)
+                        if isinstance(actual_ge, str):
+                            actual_ge = int(actual_ge)
+                        return bool(actual_ge >= required_ge)
                     except ValueError:
                         return False
             except (ValueError, IndexError) as e:
@@ -2170,7 +2204,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
         _LOGGER.warning("Unknown condition format '%s', including entity", condition)
         return True
 
-    def _get_register_range_debug_info(self, range_obj) -> str:
+    def _get_register_range_debug_info(self, range_obj: Any) -> str:
         """Build debug string with entity names/ids for a register range."""
         names = []
         for reg in range_obj.registers:
@@ -2190,7 +2224,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
             return f"Modbus error ({exc_name})"
         return f"{exc_name}: {str(e)}"
 
-    async def _read_register_range(self, range_obj) -> Optional[List[int]]:
+    async def _read_register_range(self, range_obj: Any) -> Optional[List[int]]:
         """Read a range of registers from Modbus."""
         register_type = "unknown"
         slave_id = 1
@@ -2296,7 +2330,10 @@ class ModbusCoordinator(DataUpdateCoordinator):
                     )
                 return None
 
-            return result.registers
+            registers = result.registers
+            if not isinstance(registers, list):
+                return None
+            return [int(value) for value in registers]
 
         except Exception as e:
             entity_list = self._get_register_range_debug_info(range_obj)
@@ -2352,7 +2389,9 @@ class ModbusCoordinator(DataUpdateCoordinator):
         total = sum(len(registers) for registers in grouped.values())
         if total < _EXECUTOR_MIN_REGISTERS:
             return self._optimize_due_groups(grouped)
-        return await self._run_register_work(self._optimize_due_groups, grouped)
+        optimized = await self._run_register_work(self._optimize_due_groups, grouped)
+        registers_to_read, optimized_ranges = optimized
+        return registers_to_read, optimized_ranges
 
     async def _async_optimize_registers(
         self, registers: List[Dict[str, Any]]
@@ -2360,9 +2399,10 @@ class ModbusCoordinator(DataUpdateCoordinator):
         """Optimize one register list. Large lists leave the event loop."""
         if len(registers) < _EXECUTOR_MIN_REGISTERS:
             return self.register_optimizer.optimize_registers(registers)
-        return await self._run_register_work(
+        optimized = await self._run_register_work(
             self.register_optimizer.optimize_registers, registers
         )
+        return list(optimized)
 
     def _register_updates_from_range(
         self, raw_data: List[int], range_obj: Any, timestamp: float
@@ -2455,7 +2495,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
     ) -> None:
         """Resolve a control's keepalive block to a per-device group id."""
         keepalive = dict(register.get(KEEPALIVE_KEY) or {})
-        group_key = keepalive.get("group")
+        group_key = str(keepalive.get("group") or "")
         group_cfg = template_groups.get(group_key)
         if not group_cfg:
             _LOGGER.error(
@@ -2513,7 +2553,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
 
             # Apply data type conversion
             data_type = register.get("data_type", "uint16")
-            processed_value = None
+            processed_value: Any = None
 
             # Handle all data types
             if isinstance(raw_value, list):

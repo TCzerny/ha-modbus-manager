@@ -50,3 +50,16 @@ jobs:
         run: pytest tests --cov=custom_components.modbus_manager --cov-report=json:coverage.json --cov-report=term
       - name: Require more than 95 percent on every module
         run: python3 scripts/check_module_coverage.py coverage.json
+
+  mypy:
+    name: mypy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install type-check dependencies
+        run: pip install -r requirements_dev.txt
+      - name: Run strict mypy
+        run: mypy custom_components/modbus_manager

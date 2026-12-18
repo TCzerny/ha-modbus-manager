@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -21,7 +21,7 @@ from .combined_specs import (
 )
 from .device_utils import entry_device_type_set
 from .logger import ModbusManagerLogger
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -31,7 +31,7 @@ _CONSUMED_FORMULA = "pv - export + import - battery_charge + battery_discharge"
 class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Cache-only coordinator that aggregates data from two source entries."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ModbusManagerConfigEntry) -> None:
         """Initialize combined device coordinator."""
         self.entry = entry
         self._is_unloading = False
@@ -138,6 +138,8 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             value = register_data.get(
                 "numeric_value", register_data.get("processed_value")
             )
+            if value is None:
+                continue
             try:
                 numeric_value = float(value)
             except (TypeError, ValueError):
@@ -596,8 +598,8 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         binary_metrics: dict[str, Any] = {}
 
         combination_type = combination_type_for_entry(self.hass, self.entry)
-        metric_specs = COMBINED_SENSOR_METRIC_SPECS.get(combination_type, {})
-        binary_specs = COMBINED_BINARY_METRIC_SPECS.get(combination_type, {})
+        metric_specs = COMBINED_SENSOR_METRIC_SPECS.get(combination_type or "", {})
+        binary_specs = COMBINED_BINARY_METRIC_SPECS.get(combination_type or "", {})
         source_a_data = (
             source_a.get("data", {}) if isinstance(source_a.get("data"), dict) else {}
         )
@@ -660,7 +662,7 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 elif aggregation in {"sum", "avg", "max", "min"} and isinstance(
                     candidates, list
                 ):
-                    source_role = metric_spec.get("source")
+                    source_role = str(metric_spec.get("source") or "")
                     if source_role:
                         combined_value, combined_meta = self._single_metric(
                             role_data,
@@ -700,7 +702,7 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     continue
 
                 candidate_list = [str(candidate) for candidate in candidates]
-                source_role = metric_spec.get("source")
+                source_role = str(metric_spec.get("source") or "")
                 if source_role == SOURCE_ROLE_INVERTER:
                     inverter_entry_id = self._entry_id_for_role(
                         source_a_id, source_b_id, SOURCE_ROLE_INVERTER

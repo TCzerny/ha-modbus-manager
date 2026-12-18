@@ -6,13 +6,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_HUB
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 from .scan_groups import scan_group_seconds_from_config
 
 TO_REDACT = {
@@ -132,7 +131,9 @@ def _register_states(coordinator: Any) -> dict[str, Any]:
     return states
 
 
-def _entry_payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+def _entry_payload(
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry
+) -> dict[str, Any]:
     data = _plain(entry.data)
     options = _plain(entry.options)
     runtime = runtime_from_entry(entry)
@@ -169,18 +170,19 @@ def _redact_payload(payload: dict[str, Any]) -> dict[str, Any]:
     secrets: set[str] = set()
     _collect_secrets(payload, secrets)
     redacted = async_redact_data(payload, TO_REDACT)
-    return _scrub(redacted, secrets)
+    scrubbed = _scrub(redacted, secrets)
+    return scrubbed if isinstance(scrubbed, dict) else {}
 
 
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant, entry: ConfigEntry
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     return _redact_payload(_entry_payload(hass, entry))
 
 
 async def async_get_device_diagnostics(
-    hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry
+    hass: HomeAssistant, entry: ModbusManagerConfigEntry, device: dr.DeviceEntry
 ) -> dict[str, Any]:
     """Return diagnostics for one device on a config entry."""
     payload = _entry_payload(hass, entry)

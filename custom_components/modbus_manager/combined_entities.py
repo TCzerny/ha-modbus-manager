@@ -203,12 +203,12 @@ class CombinedSumSensor(
         )
 
     @property
-    def device_class(self) -> str | None:
+    def device_class(self) -> Any:
         """Use device class from source template metadata."""
         return self._metric_meta().get("device_class")
 
     @property
-    def state_class(self) -> str | None:
+    def state_class(self) -> Any:
         """Use state class from source template metadata."""
         return self._metric_meta().get("state_class")
 

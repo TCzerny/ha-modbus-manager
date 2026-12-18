@@ -497,7 +497,7 @@ def validate_custom_control(ctrl: Dict[str, Any], template_name: str) -> bool:
 
 
 async def load_single_template(
-    template_path: str, base_templates: Dict[str, Dict[str, Any]] = None
+    template_path: str, base_templates: Dict[str, Dict[str, Any]] | None = None
 ) -> Optional[Dict[str, Any]]:
     """Load a single template file asynchronously with caching."""
     try:
@@ -794,7 +794,8 @@ def _read_template_file(template_path: str) -> Optional[Dict[str, Any]]:
     """Read template file synchronously (called in executor)."""
     try:
         with open(template_path, "r", encoding="utf-8") as f:
-            return yaml.safe_load(f)
+            loaded = yaml.safe_load(f)
+            return loaded if isinstance(loaded, dict) else None
     except Exception as e:
         _LOGGER.error("Error reading template %s: %s", template_path, str(e))
         return None
@@ -861,7 +862,12 @@ def _should_include_sensor(
     # This handles old conditions that don't use the new _evaluate_single_condition function
     # Can be removed once all templates are migrated
     condition_legacy = sensor.get("condition")
-    if condition_legacy and " or " not in condition_legacy:
+    if (
+        isinstance(condition_legacy, str)
+        and condition_legacy
+        and " or " not in condition_legacy
+    ):
+        condition = condition_legacy
         # Parse condition like "modules >= 5", "phases == 3", or "dual_channel_meter == true"
         # Extract variable name and operator
         if "==" in condition_legacy:
@@ -875,6 +881,7 @@ def _should_include_sensor(
                     actual_value = dynamic_config.get(variable_name)
 
                     # Try to convert to bool first (for true/false)
+                    required_value: Any
                     if required_value_str.lower() in ["true", "false"]:
                         required_value = required_value_str.lower() == "true"
                         actual_value = (
@@ -926,33 +933,35 @@ def _should_include_sensor(
                     required_value_str = parts[1].strip()
 
                     # Try to convert to int first, if that fails try as string
+                    required_ge: Any
+                    actual_ge: Any
                     try:
-                        required_value = int(required_value_str)
-                        actual_value = dynamic_config.get(variable_name, 0)
+                        required_ge = int(required_value_str)
+                        actual_ge = dynamic_config.get(variable_name, 0)
                         # Ensure actual_value is also int for comparison
-                        if isinstance(actual_value, str):
-                            actual_value = int(actual_value)
+                        if isinstance(actual_ge, str):
+                            actual_ge = int(actual_ge)
                     except ValueError:
                         # If conversion to int fails, treat as string comparison
-                        required_value = required_value_str
-                        actual_value = str(dynamic_config.get(variable_name, ""))
+                        required_ge = required_value_str
+                        actual_ge = str(dynamic_config.get(variable_name, ""))
 
                     _LOGGER.debug(
                         "Checking condition '%s' for sensor %s: required=%s, actual=%s",
                         condition,
                         sensor.get("name", "unknown"),
-                        required_value,
-                        actual_value,
+                        required_ge,
+                        actual_ge,
                     )
 
-                    if actual_value < required_value:
+                    if actual_ge < required_ge:
                         _LOGGER.debug(
                             "Excluding sensor due to condition '%s': %s (unique_id: %s, required: %s, actual: %s)",
                             condition,
                             sensor.get("name", "unknown"),
                             sensor.get("unique_id", "unknown"),
-                            required_value,
-                            actual_value,
+                            required_ge,
+                            actual_ge,
                         )
                         return False
             except (ValueError, IndexError) as e:
@@ -1284,6 +1293,7 @@ def _evaluate_single_condition(condition: str, dynamic_config: dict) -> bool:
                 actual_value = dynamic_config.get(variable_name)
 
                 # Try to convert to bool first (for true/false)
+                required_value: Any
                 if required_value_str.lower() in ["true", "false"]:
                     required_value = required_value_str.lower() == "true"
                     actual_value = (
@@ -1311,7 +1321,7 @@ def _evaluate_single_condition(condition: str, dynamic_config: dict) -> bool:
                     actual_value,
                     result,
                 )
-                return result
+                return bool(result)
         except (ValueError, IndexError) as e:
             _LOGGER.warning("Invalid condition '%s': %s", condition, str(e))
             return False
@@ -1326,34 +1336,35 @@ def _evaluate_single_condition(condition: str, dynamic_config: dict) -> bool:
                 actual_value = dynamic_config.get(variable_name)
 
                 # Try to convert to bool first (for true/false)
+                required_eq: Any
                 if required_value_str.lower() in ["true", "false"]:
-                    required_value = required_value_str.lower() == "true"
+                    required_eq = required_value_str.lower() == "true"
                     actual_value = (
                         bool(actual_value) if actual_value is not None else False
                     )
                 else:
                     # Try to convert to int, then string
                     try:
-                        required_value = int(required_value_str)
+                        required_eq = int(required_value_str)
                         actual_value = (
                             int(actual_value) if actual_value is not None else 0
                         )
                     except (ValueError, TypeError):
-                        required_value = required_value_str
+                        required_eq = required_value_str
                         actual_value = (
                             str(actual_value) if actual_value is not None else ""
                         )
 
-                result = actual_value == required_value
+                result = actual_value == required_eq
                 _LOGGER.debug(
                     "Evaluating condition '%s': variable=%s, required=%s, actual=%s, result=%s",
                     condition,
                     variable_name,
-                    required_value,
+                    required_eq,
                     actual_value,
                     result,
                 )
-                return result
+                return bool(result)
         except (ValueError, IndexError) as e:
             _LOGGER.warning("Invalid condition '%s': %s", condition, str(e))
             return False
@@ -1367,10 +1378,10 @@ def _evaluate_single_condition(condition: str, dynamic_config: dict) -> bool:
 
                 try:
                     required_value = int(required_value_str)
-                    actual_value = dynamic_config.get(variable_name, 0)
-                    if isinstance(actual_value, str):
-                        actual_value = int(actual_value)
-                    return actual_value >= required_value
+                    actual_ge = dynamic_config.get(variable_name, 0)
+                    if isinstance(actual_ge, str):
+                        actual_ge = int(actual_ge)
+                    return bool(int(actual_ge) >= required_value)
                 except ValueError:
                     return False
         except (ValueError, IndexError) as e:
@@ -1385,10 +1396,10 @@ def _evaluate_single_condition(condition: str, dynamic_config: dict) -> bool:
 
                 try:
                     required_value = int(required_value_str)
-                    actual_value = dynamic_config.get(variable_name, 0)
-                    if isinstance(actual_value, str):
-                        actual_value = int(actual_value)
-                    return actual_value > required_value
+                    actual_gt = dynamic_config.get(variable_name, 0)
+                    if isinstance(actual_gt, str):
+                        actual_gt = int(actual_gt)
+                    return bool(int(actual_gt) > required_value)
                 except ValueError:
                     return False
         except (ValueError, IndexError) as e:
@@ -1400,7 +1411,7 @@ def _evaluate_single_condition(condition: str, dynamic_config: dict) -> bool:
     return True
 
 
-def _extract_mppt_number(search_text: str) -> int:
+def _extract_mppt_number(search_text: str) -> int | None:
     """Extract MPPT number from sensor name or unique_id."""
     import re
 
@@ -1408,7 +1419,7 @@ def _extract_mppt_number(search_text: str) -> int:
     return int(match.group(1)) if match else None
 
 
-def _extract_string_number(search_text: str) -> int:
+def _extract_string_number(search_text: str) -> int | None:
     """Extract string number from sensor name or unique_id."""
     import re
 
@@ -1418,7 +1429,7 @@ def _extract_string_number(search_text: str) -> int:
 
 def validate_and_process_register(
     reg: Dict[str, Any], template_name: str
-) -> Dict[str, Any]:
+) -> Dict[str, Any] | None:
     """Validate and process a single register definition."""
     try:
         # Check required fields
@@ -1729,9 +1740,9 @@ async def get_template_by_name(template_name: str) -> Optional[Dict[str, Any]]:
             ):
                 _LOGGER.debug("Using cached template: %s", template_name)
                 return _template_cache[cached_path]
-            template_data = await load_single_template(cached_path, base_templates)
-            if template_data and template_data.get("name") == template_name:
-                return template_data
+            loaded_cached = await load_single_template(cached_path, base_templates)
+            if loaded_cached and loaded_cached.get("name") == template_name:
+                return loaded_cached
 
         if await loop.run_in_executor(None, os.path.exists, TEMPLATE_DIR):
             yaml_paths = await loop.run_in_executor(
@@ -1739,10 +1750,11 @@ async def get_template_by_name(template_name: str) -> Optional[Dict[str, Any]]:
             )
 
             for template_path in yaml_paths:
-                template_data = await load_single_template(
+                loaded_builtin = await load_single_template(
                     template_path, base_templates
                 )
-                if template_data and template_data.get("name") == template_name:
+                if loaded_builtin and loaded_builtin.get("name") == template_name:
+                    template_data = loaded_builtin
                     _LOGGER.debug(
                         "Loaded specific built-in template: %s", template_name
                     )

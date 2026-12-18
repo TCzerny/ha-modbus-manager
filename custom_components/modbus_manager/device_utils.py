@@ -6,7 +6,7 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -68,8 +68,10 @@ def async_get_registry_device(
     ident = (DOMAIN, identifier)
     getter = getattr(device_registry, "async_get_device_by_identifier", None)
     if getter is not None:
-        return getter(ident, config_entry_id)
-    return device_registry.async_get_device(identifiers={ident})
+        found = getter(ident, config_entry_id)
+        return cast(dr.DeviceEntry | None, found)
+    found = device_registry.async_get_device(identifiers={ident})
+    return cast(dr.DeviceEntry | None, found)
 
 
 def devices_for_config_entry(
@@ -89,7 +91,8 @@ def resolve_via_device_id(
     if getter is None:
         return None
     try:
-        return getter(hass, identifier, config_entry_id=config_entry_id)
+        found = getter(hass, identifier, config_entry_id=config_entry_id)
+        return cast(str | None, found)
     except (TypeError, ValueError):
         return None
 
@@ -199,7 +202,7 @@ def resolve_entity_id_strategy(dynamic_config: Optional[dict[str, Any]]) -> str:
         EntityIdStrategy.LEGACY_UNPREFIXED,
         EntityIdStrategy.LEGACY_PREFIXED,
     ):
-        return raw
+        return str(raw)
     if raw is not None and str(raw).strip() != "":
         _LOGGER.warning(
             "Unknown entity_id_strategy %r; using legacy_prefixed. Valid: %s",
@@ -366,7 +369,7 @@ def resolve_firmware_profile_version(
     return fallback
 
 
-def _parse_version_loose(value: Optional[str]):
+def _parse_version_loose(value: Optional[str]) -> Any:
     """Parse a version string; return None if it is not a semantic version."""
     if value is None:
         return None
@@ -560,7 +563,7 @@ def is_register_dependency_met(
 
 
 def generate_unique_id(
-    prefix: str, template_unique_id: str = None, name: str = None
+    prefix: str, template_unique_id: str | None = None, name: str | None = None
 ) -> str:
     """Generate consistent unique_id across all platforms.
 
@@ -939,7 +942,7 @@ def _logical_device_id(device: dict[str, Any]) -> str:
 
 
 def logical_device_for_registry_entry(
-    entry: ConfigEntry, device_entry: dr.DeviceEntry | None
+    entry: ConfigEntry, device_entry: dr.DeviceEntry | dr.ChildDeviceEntry | None
 ) -> dict[str, Any] | None:
     """Match a device-registry entry to one ``devices[]`` record on this hub."""
     if device_entry is None:
@@ -1029,8 +1032,8 @@ def create_device_info_dict(
     prefix: str,
     template_name: str,
     device_entry_id: str,
-    firmware_version: str = None,
-    config_entry_id: str = None,
+    firmware_version: str | None = None,
+    config_entry_id: str | None = None,
     *,
     manufacturer: str | None = None,
     model: str | None = None,
@@ -1165,10 +1168,10 @@ async def async_register_entry_devices(hass: HomeAssistant, entry: ConfigEntry) 
 
 
 def create_base_extra_state_attributes(
-    unique_id: str,
+    unique_id: str | None,
     register_config: Dict[str, Any],
     scan_interval: Any = None,
-    additional_attributes: Dict[str, Any] = None,
+    additional_attributes: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     """Create base extra_state_attributes dict with common attributes for all entities.
 
@@ -1187,7 +1190,7 @@ def create_base_extra_state_attributes(
     # Ensure unique_id is lowercase in attributes
     unique_id_lower = unique_id.lower() if isinstance(unique_id, str) else unique_id
 
-    base_attributes = {
+    base_attributes: dict[str, Any] = {
         "unique_id": unique_id_lower,
     }
 

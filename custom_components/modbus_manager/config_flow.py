@@ -1,17 +1,20 @@
 """Config Flow for Modbus Manager."""
 
+from __future__ import annotations
+
 import asyncio
 import copy
 import json
 import os
+from collections.abc import Callable
 from contextlib import AsyncExitStack
 from signal import default_int_handler
-from typing import Any, List, Mapping
+from typing import Any, List, Mapping, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult, SubentryFlowResult
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -92,6 +95,7 @@ from .generic_device import (
 from .hub_identify import IdentifyHit, async_identify_hub, probe_read_from_template
 from .logger import ModbusManagerLogger
 from .modbus_client import async_one_register_read_succeeds, core_units_available
+from .runtime_data import ModbusManagerConfigEntry
 from .scan_groups import (
     CONNECTION_OPTION_KEYS,
     DEVICE_OPTION_KEYS,
@@ -183,7 +187,7 @@ def _vol_in_from_dynamic_options(
 _WINET_BATTERY_CONFIGS = frozenset({"none", "standard_battery", "sbr_battery", "other"})
 
 
-def _entry_post_write_settle_ms(entry_data: dict[str, Any]) -> int:
+def _entry_post_write_settle_ms(entry_data: Mapping[str, Any]) -> int:
     """Read configured post-write settle delay from hub entry data."""
     if "post_write_settle_milliseconds" in entry_data:
         return int(entry_data["post_write_settle_milliseconds"])
@@ -204,8 +208,8 @@ def _apply_post_write_settle_to_entry_data(
 
 
 def _scan_group_schema_fields(
-    source: dict[str, Any] | None = None,
-    options: dict[str, Any] | None = None,
+    source: Mapping[str, Any] | None = None,
+    options: Mapping[str, Any] | None = None,
 ) -> dict[Any, Any]:
     """Hub Fast / Medium / Slow poll intervals (seconds)."""
     seconds = scan_group_seconds_from_config(source, options)
@@ -242,9 +246,10 @@ _MODBUS_TYPE_LABELS = {
 }
 
 
-def _stored_modbus_type(entry_data: dict[str, Any]) -> str:
+def _stored_modbus_type(entry_data: Mapping[str, Any]) -> str:
     """Hub transport: tcp, rtuovertcp, or serial (not LAN/WiNet)."""
-    hub = entry_data.get("hub") if isinstance(entry_data.get("hub"), dict) else {}
+    hub_raw = entry_data.get("hub")
+    hub = hub_raw if isinstance(hub_raw, dict) else {}
     raw = (
         str(
             entry_data.get("modbus_type")
@@ -301,12 +306,13 @@ def _probe_schema_fields(stored: dict[str, Any]) -> dict[Any, Any]:
     return fields
 
 
-def _tls_schema_field(stored: dict[str, Any] | None) -> dict[Any, Any]:
+def _tls_schema_field(stored: Mapping[str, Any] | None) -> dict[Any, Any]:
     """Optional TLS checkbox, only on cores that can open ModbusTlsParams."""
     if not _core_tls_available():
         return {}
     stored = stored or {}
-    hub = stored.get("hub") if isinstance(stored.get("hub"), dict) else {}
+    hub_raw = stored.get("hub")
+    hub = hub_raw if isinstance(hub_raw, dict) else {}
     default = bool(stored.get(CONF_TLS, hub.get(CONF_TLS, False)))
     return {vol.Optional(CONF_TLS, default=default): bool}
 
@@ -526,7 +532,7 @@ _ENTRY_LEVEL_DEVICE_FIELD_FALLBACKS = (
 
 
 def _apply_entry_data_fallbacks_to_device(
-    device: dict[str, Any], entry_data: dict[str, Any]
+    device: dict[str, Any], entry_data: Mapping[str, Any]
 ) -> dict[str, Any]:
     """Merge hub-level dynamic fields into a device record when missing per-device."""
     merged = dict(device)
@@ -646,7 +652,7 @@ def _device_reconfigure_schema(
 
 
 def _apply_device_reconfigure(
-    entry_data: dict[str, Any],
+    entry_data: Mapping[str, Any],
     selected_device_id: str,
     user_input: dict[str, Any],
     template_data: dict[str, Any] | None,
@@ -811,7 +817,7 @@ def _park_option_tunables(
 def _dynamic_input_for_device(
     device: dict[str, Any],
     template_data: dict[str, Any],
-    entry_data: dict[str, Any] | None = None,
+    entry_data: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build _process_dynamic_config input from one devices[] record."""
     merged = _apply_entry_data_fallbacks_to_device(device, entry_data or {})
@@ -875,7 +881,7 @@ def _format_template_reload_summary(rows: list[dict[str, Any]], language: str) -
 def _backfill_devices_from_entry_data(
     devices: list[dict[str, Any]],
     entry_data: dict[str, Any],
-    normalize_fn,
+    normalize_fn: Callable[[dict[str, Any]], dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Backfill missing per-device dynamic fields from legacy hub-level entry.data."""
     backfilled: list[dict[str, Any]] = []
@@ -982,21 +988,30 @@ def _connection_type_form_field(
 class _GenericEntityLoopMixin:
     """Add-entity loop shared by hub setup and Add device on an existing hub."""
 
+    hass: HomeAssistant
+    _generic_entity_core: dict[str, Any]
+    _generic_registers: list[dict[str, Any]]
+    _generic_entity_type: str
+
+    def _show_form(self, **kwargs: Any) -> Any:
+        """Call the flow form helper without tying the mixin to one result type."""
+        return getattr(self, "async_show_form")(**kwargs)
+
     def _generic_confirm_actions(self) -> dict[str, str]:
         return generic_confirm_actions(getattr(self, "hass", None), attach=False)
 
-    async def _async_finish_generic_entity_loop(self) -> FlowResult:
+    async def _async_finish_generic_entity_loop(self) -> Any:
         """Persist the collected generic registers (hub create or attach)."""
         raise NotImplementedError
 
     async def async_step_generic_entity(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> Any:
         """Pick entity platform, then type-specific fields."""
         if user_input is not None:
             self._generic_entity_type = user_input.get("entity_type", "sensor")
             return await self.async_step_generic_entity_core()
-        return self.async_show_form(
+        return self._show_form(
             step_id="generic_entity",
             data_schema=generic_entity_type_schema(hass=self.hass),
             description_placeholders={
@@ -1005,8 +1020,8 @@ class _GenericEntityLoopMixin:
         )
 
     async def async_step_generic_entity_core(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> Any:
         """Identity, YAML address, and data type (drives extra fields)."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -1015,7 +1030,7 @@ class _GenericEntityLoopMixin:
                 self, "_generic_entity_type", "sensor"
             )
             return await self.async_step_generic_entity_fields()
-        return self.async_show_form(
+        return self._show_form(
             step_id="generic_entity_core",
             data_schema=generic_entity_core_schema(hass=self.hass),
             errors=errors,
@@ -1027,8 +1042,8 @@ class _GenericEntityLoopMixin:
         )
 
     async def async_step_generic_entity_fields(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> Any:
         """Type-specific extras after identity and data_type are known."""
         errors: dict[str, str] = {}
         entity_type = getattr(self, "_generic_entity_type", "sensor")
@@ -1049,7 +1064,7 @@ class _GenericEntityLoopMixin:
                 errors["base"] = "invalid_generic_register"
             except ValueError:
                 errors["base"] = "invalid_generic_register"
-        return self.async_show_form(
+        return self._show_form(
             step_id="generic_entity_fields",
             data_schema=generic_entity_extras_schema(
                 entity_type, data_type, hass=self.hass
@@ -1062,15 +1077,15 @@ class _GenericEntityLoopMixin:
         )
 
     async def async_step_generic_entity_confirm(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> Any:
         """Add another entity or finish (create hub / attach device)."""
         if user_input is not None:
             if user_input.get("action") == "add":
                 return await self.async_step_generic_entity()
             return await self._async_finish_generic_entity_loop()
         count = len(getattr(self, "_generic_registers", []) or [])
-        return self.async_show_form(
+        return self._show_form(
             step_id="generic_entity_confirm",
             data_schema=vol.Schema(
                 {
@@ -1090,11 +1105,12 @@ class ModbusManagerConfigFlow(
 
     VERSION = 7
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the config flow."""
         super().__init__()
-        self._templates = {}
-        self._selected_template = None
+        self._templates: dict[str, Any] = {}
+        self._selected_template: str | None = None
+        self._connection_data: dict[str, Any] = {}
         self._connection_params: dict[str, Any] = {}
         self._probe_result: IdentifyHit | None = None
         self._connection_verified_in_flow = False
@@ -1102,6 +1118,10 @@ class ModbusManagerConfigFlow(
         self._reconnect_task: asyncio.Task | None = None
         self._pending_setup: dict[str, Any] = {}
         self._retry_setup: dict[str, Any] | None = None
+        self._selected_model: str | None = None
+        self._selected_battery_template: str | None = None
+        self._inverter_config: dict[str, Any] | None = None
+        self._battery_config: dict[str, Any] = {}
 
     @callback
     def async_remove(self) -> None:
@@ -1170,7 +1190,7 @@ class ModbusManagerConfigFlow(
 
     async def async_migrate_entry(
         self, hass: HomeAssistant, config_entry: config_entries.ConfigEntry
-    ):
+    ) -> bool:
         """Migrate old config entries to new devices array structure."""
         _LOGGER.info(
             "Migration handler called for entry %s (version %d -> %d)",
@@ -1335,7 +1355,7 @@ class ModbusManagerConfigFlow(
 
         return True
 
-    async def _async_load_templates(self) -> FlowResult | None:
+    async def _async_load_templates(self) -> ConfigFlowResult | None:
         """Load YAML templates. Return an abort result when none are available."""
         set_hass_instance(self.hass)
         template_names = await get_template_names()
@@ -1368,7 +1388,9 @@ class ModbusManagerConfigFlow(
         """Categories that currently have at least one YAML template."""
         return present_categories(self._templates)
 
-    async def _continue_after_template_choice(self, template_name: str) -> FlowResult:
+    async def _continue_after_template_choice(
+        self, template_name: str
+    ) -> ConfigFlowResult:
         """Route a chosen template into connection or simple device config."""
         self._selected_template = template_name
         if template_name == COMBINED_TEMPLATE_SENTINEL:
@@ -1381,7 +1403,9 @@ class ModbusManagerConfigFlow(
         return await self.async_step_device_config()
 
     # Step 1: Detect on a known host, pick a template, or Combined Device.
-    async def async_step_user(self, user_input: dict = None) -> FlowResult:
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Choose detect, manual template, or Combined Device."""
         try:
             abort = await self._async_load_templates()
@@ -1407,8 +1431,8 @@ class ModbusManagerConfigFlow(
             )
 
     async def async_step_generic_device(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Start a generic device hub: connection first, then entity loop."""
         abort = await self._async_load_templates()
         if abort is not None:
@@ -1418,11 +1442,11 @@ class ModbusManagerConfigFlow(
             self._generic_registers = []
         return await self.async_step_connection()
 
-    async def _async_finish_generic_entity_loop(self) -> FlowResult:
+    async def _async_finish_generic_entity_loop(self) -> ConfigFlowResult:
         """Create a new hub (or attach if host:port already exists)."""
         return await self._async_create_generic_hub_entry()
 
-    async def _async_create_generic_hub_entry(self) -> FlowResult:
+    async def _async_create_generic_hub_entry(self) -> ConfigFlowResult:
         """Persist hub + one generic devices[] row and finish the flow."""
         try:
             rows = normalize_generic_registers(
@@ -1525,7 +1549,9 @@ class ModbusManagerConfigFlow(
             return self.async_abort(reason="device_added_to_existing_hub")
         return self.async_create_entry(title=title, data=config_data)
 
-    async def async_step_template(self, user_input: dict | None = None) -> FlowResult:
+    async def async_step_template(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Pick a device category, then a template (probe miss or manual)."""
         abort = await self._async_load_templates()
         if abort is not None:
@@ -1553,8 +1579,8 @@ class ModbusManagerConfigFlow(
         )
 
     async def async_step_template_pick(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Pick a template inside the chosen category."""
         abort = await self._async_load_templates()
         if abort is not None:
@@ -1582,7 +1608,9 @@ class ModbusManagerConfigFlow(
             },
         )
 
-    async def async_step_detect(self, user_input: dict | None = None) -> FlowResult:
+    async def async_step_detect(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Host/port first, then two-step identify (type-code, then bus extras)."""
         abort = await self._async_load_templates()
         if abort is not None:
@@ -1663,8 +1691,8 @@ class ModbusManagerConfigFlow(
         )
 
     async def async_step_identify_confirm(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Confirm probed template/model/slave; never applied until Submit."""
         hit = self._probe_result
         if hit is None:
@@ -1691,7 +1719,7 @@ class ModbusManagerConfigFlow(
             selected_model = user_input.get("selected_model") or hit.selected_model
             if selected_model:
                 self._selected_model = selected_model
-                self.context["selected_model"] = selected_model
+                cast(dict[str, Any], self.context)["selected_model"] = selected_model
             chosen_data = self._templates.get(chosen, {})
             connection_type = (
                 user_input.get("connection_type")
@@ -1699,7 +1727,7 @@ class ModbusManagerConfigFlow(
                 or _template_default_connection_type(chosen_data)
             )
             if connection_type:
-                self.context["connection_type"] = connection_type
+                cast(dict[str, Any], self.context)["connection_type"] = connection_type
             stored = dict(self._connection_params)
             stored["prefix"] = str(user_input.get("prefix") or default_prefix).strip()
             stored["slave_id"] = int(user_input.get("slave_id") or hit.slave_id)
@@ -1809,8 +1837,8 @@ class ModbusManagerConfigFlow(
         )
 
     async def async_step_combined_device(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Create a virtual cross-hub combined-device entry."""
         source_choices = self._combined_source_candidates()
         if len(source_choices) < 2:
@@ -1852,7 +1880,7 @@ class ModbusManagerConfigFlow(
                     elif not _is_prefix_unique_across_hubs(self.hass, combined_prefix):
                         errors["combined_prefix"] = "already_configured"
                     else:
-                        source_ids_sorted = sorted([source_a_id, source_b_id])
+                        source_ids_sorted = sorted([str(source_a_id), str(source_b_id)])
                         await self.async_set_unique_id(
                             f"combined_{source_ids_sorted[0]}_{source_ids_sorted[1]}"
                         )
@@ -1894,8 +1922,8 @@ class ModbusManagerConfigFlow(
         )
 
     async def async_step_reconfigure(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle hub-level reconfigure flow (no device edit here)."""
         config_entry = self._get_reconfigure_entry()
         if config_entry is None:
@@ -1979,7 +2007,7 @@ class ModbusManagerConfigFlow(
             },
         )
 
-    def _setup_probe_for_selected_template(self):
+    def _setup_probe_for_selected_template(self) -> Any:
         """Type-code register, or the first register, of the template being created."""
         if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
             try:
@@ -1990,12 +2018,12 @@ class ModbusManagerConfigFlow(
                 return None
             template_data = {"sensors": rows}
         else:
-            template_data = self._templates.get(self._selected_template) or {}
+            template_data = self._templates.get(self._selected_template or "") or {}
         return probe_read_from_template(template_data)
 
     async def _async_connection_read_or_form(
         self, setup_input: dict[str, Any] | None = None
-    ) -> FlowResult | None:
+    ) -> ConfigFlowResult | None:
         """Block a new hub until the template register answers.
 
         Does not write model or slave. An identify miss can still open the
@@ -2026,7 +2054,9 @@ class ModbusManagerConfigFlow(
             return await self.async_step_reconnect_wait()
         return None
 
-    async def async_step_reconnect_wait(self, user_input=None) -> FlowResult:
+    async def async_step_reconnect_wait(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Show a cancellable wait after the test socket has closed."""
         task = self._reconnect_task
         if task is None or task.cancelled():
@@ -2044,7 +2074,9 @@ class ModbusManagerConfigFlow(
         self._reconnect_task = None
         return self.async_show_progress_done(next_step_id="finish_reconnect")
 
-    async def async_step_finish_reconnect(self, user_input=None) -> FlowResult:
+    async def async_step_finish_reconnect(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Resume entry creation without opening another test connection."""
         self._connection_verified_in_flow = True
         if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
@@ -2053,7 +2085,9 @@ class ModbusManagerConfigFlow(
 
     # Step 2a: User selected a template with dynamic config
     # show the connection step for the modbus connection setup
-    async def async_step_connection(self, user_input: dict = None) -> FlowResult:
+    async def async_step_connection(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle connection parameters step for dynamic templates."""
         if user_input is not None:
             # Backward-compatible normalization: older flow used "request_delay".
@@ -2086,9 +2120,11 @@ class ModbusManagerConfigFlow(
 
         return self._connection_form("connection")
 
-    def _connection_form(self, step_id: str, error: str | None = None) -> FlowResult:
+    def _connection_form(
+        self, step_id: str, error: str | None = None
+    ) -> ConfigFlowResult:
         """Fill the original form from the last attempt, including zero values."""
-        template_data = self._templates.get(self._selected_template, {})
+        template_data = self._templates.get(self._selected_template or "", {})
         stored = getattr(self, "_connection_params", {}) or {}
         default_prefix = stored.get("prefix") or template_data.get(
             "default_prefix", "device" if step_id == "device_config" else "SG"
@@ -2150,16 +2186,18 @@ class ModbusManagerConfigFlow(
             ),
             errors={"base": error} if error else {},
             description_placeholders=(
-                {"template": self._selected_template}
+                {"template": self._selected_template or ""}
                 if step_id == "device_config"
                 else {
-                    "template_name": self._selected_template,
+                    "template_name": self._selected_template or "",
                     "config_flow_note": config_flow_note,
                 }
             ),
         )
 
-    async def async_step_rtu_parameters(self, user_input: dict = None) -> FlowResult:
+    async def async_step_rtu_parameters(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle RTU-specific parameters step (for dynamic config flow)."""
         if user_input is not None:
             # Merge RTU parameters with connection parameters
@@ -2182,13 +2220,13 @@ class ModbusManagerConfigFlow(
                 }
             ),
             description_placeholders={
-                "template_name": self._selected_template,
+                "template_name": self._selected_template or "",
             },
         )
 
     async def async_step_rtu_parameters_device(
-        self, user_input: dict = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle RTU-specific parameters step (for device config flow)."""
         if user_input is not None:
             # Merge RTU parameters with device config input
@@ -2215,13 +2253,15 @@ class ModbusManagerConfigFlow(
                 }
             ),
             description_placeholders={
-                "template_name": self._selected_template,
+                "template_name": self._selected_template or "",
             },
         )
 
     # Step 3: User selected a template with dynamic config
     # show the dynamic config step for the template
-    async def async_step_dynamic_config(self, user_input: dict = None) -> FlowResult:
+    async def async_step_dynamic_config(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle dynamic configuration step for templates with dynamic config."""
 
         if user_input is not None:
@@ -2240,7 +2280,7 @@ class ModbusManagerConfigFlow(
             }
 
             # Check if this is a PV inverter template - if so, ask about battery
-            template_data = self._templates.get(self._selected_template, {})
+            template_data = self._templates.get(self._selected_template or "", {})
             template_type = template_data.get("type", "")
 
             _LOGGER.debug("=== BATTERY DETECTION DEBUG ===")
@@ -2288,9 +2328,9 @@ class ModbusManagerConfigFlow(
                 # Store the inverter config and ask about battery
                 self._inverter_config = combined_input
                 # Persist connection_type in flow context (survives flow restoration between steps)
-                self.context["connection_type"] = combined_input.get(
-                    "connection_type", "LAN"
-                )
+                cast(dict[str, Any], self.context)[
+                    "connection_type"
+                ] = combined_input.get("connection_type", "LAN")
                 if self._probe_found_battery():
                     _LOGGER.debug(
                         "Identify already found the battery — skip battery UI"
@@ -2304,7 +2344,7 @@ class ModbusManagerConfigFlow(
                 return await self.async_step_final_config(combined_input)
 
         # Get template data
-        template_data = self._templates.get(self._selected_template, {})
+        template_data = self._templates.get(self._selected_template or "", {})
 
         # Generate schema for dynamic config using the helper function
         include_model_selection = not self._template_has_model_selection(template_data)
@@ -2319,7 +2359,7 @@ class ModbusManagerConfigFlow(
             return await self.async_step_dynamic_config({})
 
         description_placeholders = {
-            "template_name": self._selected_template,
+            "template_name": self._selected_template or "",
             "model_note": "",
         }
         selected_model = getattr(self, "_selected_model", None) or self.context.get(
@@ -2331,11 +2371,15 @@ class ModbusManagerConfigFlow(
         return self.async_show_form(
             step_id="dynamic_config",
             data_schema=vol.Schema(schema_fields),
-            description_placeholders=description_placeholders,
+            description_placeholders={
+                key: str(value or "") for key, value in description_placeholders.items()
+            },
         )
 
     # Step 3b: User selected a template without dynamic config
-    async def async_step_device_config(self, user_input: dict = None) -> FlowResult:
+    async def async_step_device_config(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle device configuration step."""
         if user_input is not None:
             # Static templates go straight here, bypassing async_step_connection.
@@ -2353,7 +2397,7 @@ class ModbusManagerConfigFlow(
             return await self.async_step_final_config(user_input)
 
         # Check if this is a simple template
-        template_data = self._templates.get(self._selected_template, {})
+        template_data = self._templates.get(self._selected_template or "", {})
         if template_data.get("is_simple_template"):
             # Simple template - only requires prefix and name
             default_prefix = template_data.get("default_prefix", "device")
@@ -2366,7 +2410,7 @@ class ModbusManagerConfigFlow(
                     }
                 ),
                 description_placeholders={
-                    "template": self._selected_template,
+                    "template": self._selected_template or "",
                     "description": template_data.get(
                         "description", "Simplified Template"
                     ),
@@ -2502,7 +2546,7 @@ class ModbusManagerConfigFlow(
             and bool(probe.battery_config)
         )
 
-    async def _async_apply_probed_battery(self) -> FlowResult:
+    async def _async_apply_probed_battery(self) -> ConfigFlowResult:
         """Attach the identified SBR/SBH pack and skip battery setup forms."""
         hit = self._probe_result
         if hit is None or hit.battery_slave_id is None:
@@ -2601,11 +2645,11 @@ class ModbusManagerConfigFlow(
         )
         return devices
 
-    async def _route_after_connection_setup(self) -> FlowResult:
+    async def _route_after_connection_setup(self) -> ConfigFlowResult:
         """Proceed to model selection or dynamic params after connection step."""
         if self._selected_template == GENERIC_TEMPLATE_SENTINEL:
-            return await self.async_step_generic_entity()
-        template_data = self._templates.get(self._selected_template, {})
+            return cast(ConfigFlowResult, await self.async_step_generic_entity())
+        template_data = self._templates.get(self._selected_template or "", {})
         if self._template_has_model_selection(template_data):
             if getattr(self, "_selected_model", None) or self.context.get(
                 "selected_model"
@@ -2615,38 +2659,42 @@ class ModbusManagerConfigFlow(
         return await self.async_step_dynamic_config()
 
     async def async_step_model_selection(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle dedicated model selection step before other dynamic parameters."""
-        template_data = self._templates.get(self._selected_template, {})
+        template_data = self._templates.get(self._selected_template or "", {})
         if not self._template_has_model_selection(template_data):
             return await self.async_step_dynamic_config()
 
         if user_input is not None:
             self._selected_model = user_input["selected_model"]
-            self.context["selected_model"] = user_input["selected_model"]
+            cast(dict[str, Any], self.context)["selected_model"] = user_input[
+                "selected_model"
+            ]
             return await self.async_step_dynamic_config()
 
         stored_model = getattr(self, "_selected_model", None) or self.context.get(
             "selected_model"
         )
-        schema_fields = self._get_model_selection_schema(template_data, stored_model)
+        schema_fields = self._get_model_selection_schema(
+            template_data, str(stored_model) if stored_model else None
+        )
         return self.async_show_form(
             step_id="model_selection",
             data_schema=vol.Schema(schema_fields),
-            description_placeholders={"template_name": self._selected_template},
+            description_placeholders={"template_name": self._selected_template or ""},
         )
 
     def _get_dynamic_config_schema(
         self,
         template_data: dict,
-        user_input: dict = None,
+        user_input: dict[str, Any] | None = None,
         *,
         include_model_selection: bool = True,
     ) -> dict:
         """Generate dynamic configuration schema based on template."""
         dynamic_config = template_data.get("dynamic_config", {})
-        schema_fields = {}
+        schema_fields: dict[Any, Any] = {}
 
         valid_models = self._get_valid_models(template_data)
 
@@ -2780,7 +2828,7 @@ class ModbusManagerConfigFlow(
                     max_value = field_config.get("max")
                     if min_value is not None or max_value is not None:
                         # Apply range validation for integer fields
-                        validators = [vol.Coerce(int)]
+                        validators: list[Any] = [vol.Coerce(int)]
                         if min_value is not None or max_value is not None:
                             validators.append(
                                 vol.Range(
@@ -2859,7 +2907,9 @@ class ModbusManagerConfigFlow(
         return process_dynamic_config(user_input, template_data)
 
     # Step 4: Battery detection for PV inverters
-    async def async_step_battery_detection(self, user_input: dict = None) -> FlowResult:
+    async def async_step_battery_detection(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask if battery is available for PV inverter."""
         _LOGGER.debug("=== BATTERY DETECTION STEP CALLED ===")
         _LOGGER.debug("User input: %s", user_input)
@@ -2877,8 +2927,8 @@ class ModbusManagerConfigFlow(
                     .upper()
                 )
                 if conn == "WINET" and not (
-                    getattr(self, "_probe_result", None) is not None
-                    and self._probe_result.battery_config == "sbr_battery"
+                    (probe := getattr(self, "_probe_result", None)) is not None
+                    and probe.battery_config == "sbr_battery"
                 ):
                     if self._inverter_config is not None:
                         self._inverter_config["battery_config"] = "standard_battery"
@@ -2888,7 +2938,9 @@ class ModbusManagerConfigFlow(
                                 self.context.get("connection_type") or "WINET"
                             )
                     self._keep_inverter_battery_entities = True
-                    return await self.async_step_final_config(self._inverter_config)
+                    return await self.async_step_final_config(
+                        self._inverter_config or {}
+                    )
                 return await self.async_step_battery_template_selection()
             else:
                 if self._inverter_config is not None:
@@ -2899,8 +2951,9 @@ class ModbusManagerConfigFlow(
                 return await self.async_step_finalize_inverter_without_battery()
 
         # Get inverter info for display
-        inverter_prefix = self._inverter_config.get("prefix", "SG")
-        inverter_host = self._inverter_config.get("host", "unknown")
+        inverter_config = self._inverter_config or {}
+        inverter_prefix = inverter_config.get("prefix", "SG")
+        inverter_host = inverter_config.get("host", "unknown")
 
         _LOGGER.debug(
             "Showing battery detection form for inverter: %s (%s)",
@@ -2915,8 +2968,8 @@ class ModbusManagerConfigFlow(
                     vol.Required(
                         "battery_available",
                         default=bool(
-                            getattr(self, "_probe_result", None) is not None
-                            and self._probe_result.battery_slave_id is not None
+                            (probe := getattr(self, "_probe_result", None)) is not None
+                            and probe.battery_slave_id is not None
                         ),
                     ): bool,
                 }
@@ -2924,15 +2977,15 @@ class ModbusManagerConfigFlow(
             description_placeholders={
                 "inverter_prefix": inverter_prefix,
                 "inverter_host": inverter_host,
-                "template_name": self._selected_template,
+                "template_name": self._selected_template or "",
                 "config_flow_note": "",
             },
         )
 
     # Step 5: Battery template selection
     async def async_step_battery_template_selection(
-        self, user_input: dict = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Select battery template."""
         if user_input is not None:
             selected_template = user_input["battery_template"]
@@ -2952,7 +3005,7 @@ class ModbusManagerConfigFlow(
             return await self.async_step_battery_config()
 
         # Get available battery templates
-        battery_templates = {}
+        battery_templates: dict[str, str] = {}
         template_names = await get_template_names()
         # Read connection_type from inverter_config; fallback to flow context
         # (context persists when flow is serialized between steps, _inverter_config may not)
@@ -2960,7 +3013,7 @@ class ModbusManagerConfigFlow(
         if self._inverter_config and "connection_type" in self._inverter_config:
             connection_type = self._inverter_config["connection_type"]
         elif self.context.get("connection_type"):
-            connection_type = self.context["connection_type"]
+            connection_type = str(cast(dict[str, Any], self.context)["connection_type"])
         # Normalize for comparison (WINET/Winet/LAN etc.)
         connection_type_norm = (
             str(connection_type).strip().upper() if connection_type else "LAN"
@@ -3029,17 +3082,19 @@ class ModbusManagerConfigFlow(
                 }
             ),
             description_placeholders={
-                "inverter_prefix": self._inverter_config.get("prefix", "SG"),
+                "inverter_prefix": (self._inverter_config or {}).get("prefix", "SG"),
                 "available_templates": ", ".join(battery_templates.values()),
                 "config_flow_note": config_flow_note,
             },
         )
 
     # Step 6: Battery configuration
-    async def async_step_battery_config(self, user_input: dict = None) -> FlowResult:
+    async def async_step_battery_config(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Configure battery settings."""
         if user_input is not None:
-            battery_prefix = user_input.get("battery_prefix")
+            battery_prefix = str(user_input.get("battery_prefix") or "")
             if not _is_prefix_unique_across_hubs(self.hass, battery_prefix):
                 return self.async_abort(
                     reason="invalid_config",
@@ -3063,7 +3118,7 @@ class ModbusManagerConfigFlow(
 
             # Extract module count from selected model if available
             battery_template_data = await get_template_by_name(
-                self._selected_battery_template
+                str(self._selected_battery_template or "")
             )
             if isinstance(battery_template_data, dict) and battery_template_data.get(
                 "dynamic_config", {}
@@ -3087,7 +3142,7 @@ class ModbusManagerConfigFlow(
 
         # Get battery template data for defaults and model selection
         battery_template_data = await get_template_by_name(
-            self._selected_battery_template
+            str(self._selected_battery_template or "")
         )
         default_slave_id = 200  # Standard battery slave ID
         default_prefix = "SBR"  # Default battery prefix
@@ -3108,7 +3163,7 @@ class ModbusManagerConfigFlow(
         )
 
         # Build schema based on battery template
-        schema_fields = {
+        schema_fields: dict[Any, Any] = {
             vol.Required("battery_prefix", default=default_prefix): str,
             vol.Required("battery_slave_id", default=default_slave_id): int,
         }
@@ -3137,20 +3192,20 @@ class ModbusManagerConfigFlow(
             )
 
         # Get inverter prefix for display
-        inverter_prefix = self._inverter_config.get("prefix", "SG")
+        inverter_prefix = (self._inverter_config or {}).get("prefix", "SG")
 
         return self.async_show_form(
             step_id="battery_config",
             data_schema=vol.Schema(schema_fields),
             description_placeholders={
                 "inverter_prefix": inverter_prefix,
-                "battery_template": self._selected_battery_template,
+                "battery_template": self._selected_battery_template or "",
                 "config_flow_note": config_flow_note,
             },
         )
 
     # Step 7: Finalize inverter without battery
-    async def async_step_finalize_inverter_without_battery(self) -> FlowResult:
+    async def async_step_finalize_inverter_without_battery(self) -> ConfigFlowResult:
         """Create inverter entry without battery, filtering out battery registers."""
         try:
             if self._inverter_config is not None:
@@ -3165,13 +3220,13 @@ class ModbusManagerConfigFlow(
                 reason="finalization_error", description_placeholders={"error": str(e)}
             )
 
-    async def async_step_finalize_inverter_with_other_battery(self) -> FlowResult:
+    async def async_step_finalize_inverter_with_other_battery(self) -> ConfigFlowResult:
         """Create inverter entry with inverter-only battery entities (no template)."""
         try:
             if self._inverter_config is not None:
                 self._inverter_config["battery_config"] = "other"
                 self._inverter_config["battery_template"] = "other"
-            return await self.async_step_final_config(self._inverter_config)
+            return await self.async_step_final_config(self._inverter_config or {})
         except Exception as e:
             _LOGGER.error("Error finalizing inverter with other battery: %s", str(e))
             return self.async_abort(
@@ -3179,7 +3234,7 @@ class ModbusManagerConfigFlow(
             )
 
     # Step 8: Finalize inverter with battery
-    async def async_step_finalize_inverter_with_battery(self) -> FlowResult:
+    async def async_step_finalize_inverter_with_battery(self) -> ConfigFlowResult:
         """Create both inverter and battery entries."""
         try:
             # Then create the devices array structure with both inverter and battery
@@ -3188,7 +3243,7 @@ class ModbusManagerConfigFlow(
 
             # Now create the config entry using self._inverter_config which has the devices array
             inverter_result = await self.async_step_final_config(
-                self._inverter_config  # Use self._inverter_config which has devices array!
+                self._inverter_config or {}
             )
 
             return inverter_result
@@ -3202,10 +3257,12 @@ class ModbusManagerConfigFlow(
         """Filter battery-related registers from inverter config based on template groups."""
         try:
             # Get the inverter template data
-            inverter_template_data = self._templates.get(self._selected_template, {})
+            inverter_template_data = self._templates.get(
+                self._selected_template or "", {}
+            )
 
             # Create a filtered config
-            filtered_config = self._inverter_config.copy()
+            filtered_config = dict(self._inverter_config or {})
 
             # Define battery-specific groups that should be filtered out
             battery_groups = [
@@ -3274,7 +3331,7 @@ class ModbusManagerConfigFlow(
 
         except Exception as e:
             _LOGGER.error("Error filtering battery registers: %s", str(e))
-            return self._inverter_config
+            return self._inverter_config or {}
 
     def _is_battery_group_sensor(self, sensor: dict, battery_groups: list) -> bool:
         """Check if a sensor belongs to a battery-specific group."""
@@ -3416,12 +3473,12 @@ class ModbusManagerConfigFlow(
             _LOGGER.error("Error checking sensor for selected modules: %s", str(e))
             return True  # Keep sensor if there's an error
 
-    async def _create_battery_subentry(self):
+    async def _create_battery_subentry(self) -> None:
         """Create devices array structure with inverter and battery configurations."""
         try:
             # Get battery template data
             battery_template_data = await get_template_by_name(
-                self._selected_battery_template
+                str(self._selected_battery_template or "")
             )
 
             # Store module count for runtime filtering
@@ -3432,15 +3489,18 @@ class ModbusManagerConfigFlow(
             devices = []
 
             # Get inverter template data for version info
-            inverter_template_data = await get_template_by_name(self._selected_template)
+            inverter_template_data = await get_template_by_name(
+                str(self._selected_template or "")
+            )
 
+            inverter_config = self._inverter_config or {}
             # Add inverter device - copy all dynamic_config fields from _inverter_config
             inverter_device = {
                 "type": "inverter",
-                "template": self._selected_template,
-                "prefix": self._inverter_config.get("prefix"),
-                "slave_id": self._inverter_config.get("slave_id"),
-                "selected_model": self._inverter_config.get("selected_model"),
+                "template": self._selected_template or "",
+                "prefix": inverter_config.get("prefix"),
+                "slave_id": inverter_config.get("slave_id"),
+                "selected_model": inverter_config.get("selected_model"),
                 "template_version": (
                     inverter_template_data.get("version", 1)
                     if inverter_template_data
@@ -3453,7 +3513,11 @@ class ModbusManagerConfigFlow(
                 ),
             }
             # Copy all dynamic_config fields (entity_ids_without_prefix, meter_type, etc.)
-            inverter_dynamic_config = inverter_template_data.get("dynamic_config", {})
+            inverter_dynamic_config = (
+                inverter_template_data.get("dynamic_config", {})
+                if isinstance(inverter_template_data, dict)
+                else {}
+            )
             if isinstance(inverter_dynamic_config, dict):
                 for field_name in inverter_dynamic_config.keys():
                     if field_name in (
@@ -3462,13 +3526,13 @@ class ModbusManagerConfigFlow(
                         "battery_slave_id",
                     ):
                         continue
-                    if field_name in self._inverter_config:
-                        inverter_device[field_name] = self._inverter_config[field_name]
+                    if field_name in inverter_config:
+                        inverter_device[field_name] = inverter_config[field_name]
 
             # Add battery device
             battery_device = {
                 "type": "battery",
-                "template": self._selected_battery_template,
+                "template": self._selected_battery_template or "",
                 "prefix": self._battery_config.get("battery_prefix"),
                 "slave_id": self._battery_config.get("battery_slave_id"),
                 "selected_model": self._battery_config.get(
@@ -3491,24 +3555,24 @@ class ModbusManagerConfigFlow(
             devices = self._append_probed_wallbox(devices)
 
             # Update config with new structure
-            self._inverter_config.update(
+            inverter_config.update(
                 {
                     "hub": {
-                        "host": self._inverter_config.get("host"),
-                        "port": self._inverter_config.get("port"),
-                        "timeout": self._inverter_config.get("timeout"),
-                        "delay": self._inverter_config.get("delay"),
-                        "message_wait_milliseconds": self._inverter_config.get(
+                        "host": inverter_config.get("host"),
+                        "port": inverter_config.get("port"),
+                        "timeout": inverter_config.get("timeout"),
+                        "delay": inverter_config.get("delay"),
+                        "message_wait_milliseconds": inverter_config.get(
                             "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
                         ),
-                        "post_write_settle_milliseconds": self._inverter_config.get(
+                        "post_write_settle_milliseconds": inverter_config.get(
                             "post_write_settle_milliseconds",
                             DEFAULT_POST_WRITE_SETTLE_MS,
                         ),
                     },
                     "devices": devices,
                     # Keep legacy fields for backward compatibility during transition
-                    "battery_template": self._selected_battery_template,
+                    "battery_template": self._selected_battery_template or "",
                     "battery_prefix": self._battery_config.get("battery_prefix"),
                     "battery_slave_id": self._battery_config.get("battery_slave_id"),
                     "battery_modules": module_count,
@@ -3517,7 +3581,7 @@ class ModbusManagerConfigFlow(
 
             # Add battery template metadata
             if battery_template_data and isinstance(battery_template_data, dict):
-                self._inverter_config.update(
+                inverter_config.update(
                     {
                         "battery_template_version": battery_template_data.get(
                             "version", 1
@@ -3530,9 +3594,9 @@ class ModbusManagerConfigFlow(
 
             # Add battery dynamic config if available
             if self._battery_config.get("battery_model"):
-                self._inverter_config[
-                    "battery_selected_model"
-                ] = self._battery_config.get("battery_model")
+                inverter_config["battery_selected_model"] = self._battery_config.get(
+                    "battery_model"
+                )
 
             _LOGGER.debug("Devices array structure created:")
             _LOGGER.debug(
@@ -3552,21 +3616,24 @@ class ModbusManagerConfigFlow(
                 battery_device["firmware_version"],
             )
 
-            return True
+            self._inverter_config = inverter_config
+            return
 
         except Exception as e:
             _LOGGER.error("Error creating devices array structure: %s", str(e))
             raise
 
     # Final Step to create the config entry
-    async def async_step_final_config(self, user_input: dict) -> FlowResult:
+    async def async_step_final_config(
+        self, user_input: dict[str, Any]
+    ) -> ConfigFlowResult:
         """Handle final configuration and create entry."""
         try:
             blocked = await self._async_connection_read_or_form(user_input)
             if blocked is not None:
                 return blocked
             # Get template data
-            template_data = self._templates[self._selected_template]
+            template_data = self._templates[str(self._selected_template or "")]
             template_version = (
                 template_data.get("version", 1)
                 if isinstance(template_data, dict)
@@ -3586,7 +3653,7 @@ class ModbusManagerConfigFlow(
 
     def _create_regular_entry(
         self, user_input: dict, template_data: dict, template_version: int
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Create config entry for regular template."""
         try:
             # Check if this is a simple template
@@ -3703,7 +3770,7 @@ class ModbusManagerConfigFlow(
                 # Create single device entry
                 device = {
                     "type": template_data.get("type", "inverter"),
-                    "template": self._selected_template,
+                    "template": self._selected_template or "",
                     "prefix": user_input["prefix"],
                     "slave_id": user_input.get("slave_id", DEFAULT_SLAVE),
                     "selected_model": user_input.get(
@@ -3747,7 +3814,7 @@ class ModbusManagerConfigFlow(
                 },
                 "devices": devices,
                 # Keep legacy fields for backward compatibility
-                "template": self._selected_template,
+                "template": self._selected_template or "",
                 "prefix": user_input["prefix"],
                 "modbus_type": user_input.get("modbus_type", "tcp"),
                 "host": user_input["host"],
@@ -3999,7 +4066,7 @@ class ModbusManagerConfigFlow(
 
     def _create_simple_template_entry(
         self, user_input: dict, template_data: dict, template_version: int
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Create config entry for simple template."""
         try:
             _LOGGER.debug("Creating simple template entry: %s", self._selected_template)
@@ -4031,7 +4098,7 @@ class ModbusManagerConfigFlow(
                 [
                     {
                         "type": template_data.get("type"),
-                        "template": self._selected_template,
+                        "template": self._selected_template or "",
                         "prefix": user_input["prefix"],
                         "selected_model": user_input.get("selected_model"),
                     }
@@ -4044,7 +4111,7 @@ class ModbusManagerConfigFlow(
             return self.async_create_entry(
                 title=title,
                 data={
-                    "template": self._selected_template,
+                    "template": self._selected_template or "",
                     "template_version": template_version,
                     "prefix": user_input["prefix"],
                     "name": user_input.get("name", user_input["prefix"]),
@@ -4118,7 +4185,7 @@ class ModbusManagerConfigFlow(
     @staticmethod
     @callback
     def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
+        config_entry: ModbusManagerConfigEntry,
     ) -> config_entries.OptionsFlow:
         """Get the options flow for this handler."""
         return ModbusManagerOptionsFlow()
@@ -4126,7 +4193,7 @@ class ModbusManagerConfigFlow(
     @classmethod
     @callback
     def async_get_supported_subentry_types(
-        cls, config_entry: config_entries.ConfigEntry
+        cls, config_entry: ModbusManagerConfigEntry
     ) -> dict[str, type[config_entries.ConfigSubentryFlow]]:
         """Return supported config subentry types for this integration."""
         if config_entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
@@ -4157,7 +4224,7 @@ class ModbusManagerDeviceSubentryFlow(
         selected_template: str,
         prefix_default: str | None = None,
         slave_id_default: int | None = None,
-    ) -> FlowResult:
+    ) -> SubentryFlowResult:
         """Render add-device form with template-aware defaults."""
         template_names = sorted(await get_template_names())
         is_generic = is_generic_device_template(selected_template)
@@ -4176,9 +4243,9 @@ class ModbusManagerDeviceSubentryFlow(
             if slave_id_default is None:
                 slave_id_default = resolved_slave_id
 
-        self._add_form_template_name = selected_template
-        self._add_form_prefix_default = prefix_default
-        self._add_form_slave_default = slave_id_default
+        self._add_form_template_name: str | None = selected_template
+        self._add_form_prefix_default: str | None = prefix_default
+        self._add_form_slave_default: int | None = slave_id_default
 
         template_data = (
             None
@@ -4231,9 +4298,12 @@ class ModbusManagerDeviceSubentryFlow(
                 else:
                     schema_fields[vol.Optional(field_name, default=str(default))] = str
 
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(schema_fields),
+        return cast(
+            SubentryFlowResult,
+            self.async_show_form(
+                step_id="user",
+                data_schema=vol.Schema(schema_fields),
+            ),
         )
 
     async def _add_device_templates(self) -> dict[str, dict]:
@@ -4245,49 +4315,55 @@ class ModbusManagerDeviceSubentryFlow(
                 loaded[name] = data
         return loaded
 
-    async def _show_add_template_select_form(self) -> FlowResult:
+    async def _show_add_template_select_form(self) -> SubentryFlowResult:
         """First add-device step: device category (then a short model list)."""
         templates = await self._add_device_templates()
         categories = add_device_categories(templates)
         self._add_form_template_name = None
-        self._add_template_candidate = None
+        self._add_template_candidate: str | None = None
         self._add_form_prefix_default = None
         self._add_form_slave_default = None
-        self._add_template_category = None
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        "template_category", default=DEVICE_CATEGORY_GENERIC
-                    ): _device_category_selector(categories)
-                }
+        self._add_template_category: str | None = None
+        return cast(
+            SubentryFlowResult,
+            self.async_show_form(
+                step_id="user",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required(
+                            "template_category", default=DEVICE_CATEGORY_GENERIC
+                        ): _device_category_selector(categories)
+                    }
+                ),
             ),
         )
 
     async def _show_add_template_pick_form(
         self, template_choices: dict[str, str]
-    ) -> FlowResult:
+    ) -> SubentryFlowResult:
         """Second add-device step: templates in the chosen category."""
         category = getattr(self, "_add_template_category", "") or ""
-        return self.async_show_form(
-            step_id="template_pick",
-            data_schema=vol.Schema(
-                {vol.Required("template"): vol.In(template_choices)}
+        return cast(
+            SubentryFlowResult,
+            self.async_show_form(
+                step_id="template_pick",
+                data_schema=vol.Schema(
+                    {vol.Required("template"): vol.In(template_choices)}
+                ),
+                description_placeholders={
+                    "category": await async_category_option_label(self.hass, category),
+                },
             ),
-            description_placeholders={
-                "category": await async_category_option_label(self.hass, category),
-            },
         )
 
     def _generic_confirm_actions(self) -> dict[str, str]:
         return generic_confirm_actions(self.hass, attach=True)
 
-    async def _async_finish_generic_entity_loop(self) -> FlowResult:
+    async def _async_finish_generic_entity_loop(self) -> SubentryFlowResult:
         """Attach a generic devices[] row to this hub."""
         return await self._async_attach_generic_device()
 
-    async def _async_attach_generic_device(self) -> FlowResult:
+    async def _async_attach_generic_device(self) -> SubentryFlowResult:
         """Persist generic_registers on a new devices[] row and reload."""
         entry = self._get_entry()
         try:
@@ -4498,7 +4574,9 @@ class ModbusManagerDeviceSubentryFlow(
                 subentry_id,
             )
 
-    async def async_step_user(self, user_input: dict | None = None) -> FlowResult:
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
         """Add a new device to the selected hub (stored in devices[], no extra row)."""
         entry = self._get_entry()
         if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
@@ -4555,8 +4633,11 @@ class ModbusManagerDeviceSubentryFlow(
                     slave_id_default=default_slave_id,
                 )
 
-            template_name = user_input.get(
-                "template", getattr(self, "_add_template_candidate", None)
+            template_name = str(
+                user_input.get(
+                    "template", getattr(self, "_add_template_candidate", None)
+                )
+                or ""
             )
             prefix = str(user_input.get("prefix", "")).strip()
             slave_id = int(user_input.get("slave_id", 1))
@@ -4599,7 +4680,7 @@ class ModbusManagerDeviceSubentryFlow(
                 self._generic_add_prefix = prefix
                 self._generic_add_slave = slave_id
                 self._generic_registers = []
-                return await self.async_step_generic_entity()
+                return cast(SubentryFlowResult, await self.async_step_generic_entity())
 
             template_data = await get_template_by_name(template_name)
             if not template_data or not isinstance(template_data, dict):
@@ -4672,8 +4753,8 @@ class ModbusManagerDeviceSubentryFlow(
         return await self._show_add_template_select_form()
 
     async def async_step_template_pick(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
         """Add-device model list after a category was chosen."""
         if user_input is not None:
             return await self.async_step_user(user_input)
@@ -4687,8 +4768,8 @@ class ModbusManagerDeviceSubentryFlow(
         return await self._show_add_template_pick_form(template_choices)
 
     async def async_step_reconfigure(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
         """Reconfigure one device subentry."""
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
@@ -4728,7 +4809,7 @@ class ModbusManagerDeviceSubentryFlow(
 
             new_data, _tunables = _apply_device_reconfigure(
                 entry.data,
-                selected_device_id,
+                str(selected_device_id or ""),
                 user_input,
                 template_data,
             )
@@ -4803,14 +4884,17 @@ class ModbusManagerDeviceSubentryFlow(
             await self.hass.config_entries.async_reload(entry.entry_id)
             return self.async_abort(reason="reconfigure_successful")
 
-        return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=_device_reconfigure_schema(
-                selected_device, template_data, hass=self.hass, devices=devices
+        return cast(
+            SubentryFlowResult,
+            self.async_show_form(
+                step_id="reconfigure",
+                data_schema=_device_reconfigure_schema(
+                    selected_device, template_data, hass=self.hass, devices=devices
+                ),
+                description_placeholders={
+                    "device": _device_display_title(selected_device),
+                },
             ),
-            description_placeholders={
-                "device": _device_display_title(selected_device),
-            },
         )
 
 
@@ -4881,6 +4965,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
     def __init__(self) -> None:
         """Initialize options flow state."""
         super().__init__()
+        self._pending_options_update: dict[str, Any] | None = None
+        self._template_reload_plan: list[dict[str, Any]] | None = None
+        self._battery_options_base: dict[str, Any] | None = None
 
     def _build_device_entry_id(self, device: dict[str, Any]) -> str:
         """Build stable logical device id."""
@@ -5035,7 +5122,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             for option_id in option_ids
         }
 
-    def _options_finish(self, options: Mapping[str, Any] | None = None) -> FlowResult:
+    def _options_finish(
+        self, options: Mapping[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Finish an options step and keep the stored options.
 
         Home Assistant replaces ``entry.options`` with the create-entry data.
@@ -5044,7 +5133,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         stored = self.config_entry.options if options is None else options
         return self.async_create_entry(title="", data=dict(stored))
 
-    async def async_step_init(self, user_input: dict = None) -> FlowResult:
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Show an options menu, or the connection form when it is the only item."""
         if (
             self.config_entry.data.get(CONF_ENTRY_TYPE, ENTRY_TYPE_HUB)
@@ -5063,9 +5154,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
     async def _async_device_options(
         self,
         selected_device: dict[str, Any],
-        user_input: dict | None,
+        user_input: dict[str, Any] | None,
         step_id: str,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show or save the former subentry reconfigure form for one device."""
         selected_device = _apply_entry_data_fallbacks_to_device(
             selected_device, self.config_entry.data
@@ -5094,7 +5185,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                 try:
                     new_data, tunables = _apply_device_reconfigure(
                         self.config_entry.data,
-                        selected_device.get("device_entry_id"),
+                        str(selected_device.get("device_entry_id") or ""),
                         user_input,
                         template_data,
                         keep_dynamic_in_data=False,
@@ -5135,8 +5226,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         *,
         state_attr: str,
         step_id: str,
-        user_input: dict | None,
-    ) -> FlowResult:
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
         """Pick among several devices, then show the device options form."""
         if not devices:
             return self.async_abort(reason="config_error")
@@ -5154,11 +5245,11 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                     device
                     for device in devices
                     if device.get("device_entry_id")
-                    == user_input.get("device_entry_id")
+                    == (user_input or {}).get("device_entry_id")
                 ),
                 None,
             )
-            if not chosen:
+            if chosen is None:
                 return self.async_abort(reason="config_error")
             setattr(self, state_attr, chosen)
             return await self._async_device_options(chosen, None, step_id)
@@ -5178,7 +5269,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         device = stored or devices[0]
         return await self._async_device_options(device, user_input, step_id)
 
-    async def async_step_inverter(self, user_input: dict = None) -> FlowResult:
+    async def async_step_inverter(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Edit inverter prefix, slave, model, and template dynamic_config."""
         return await self._async_pick_or_edit_device(
             self._devices_with_role("inverter"),
@@ -5187,7 +5280,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             user_input=user_input,
         )
 
-    async def async_step_device(self, user_input: dict = None) -> FlowResult:
+    async def async_step_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Edit heating / wallbox / energy-manager device options."""
         return await self._async_pick_or_edit_device(
             self._other_option_devices(),
@@ -5196,7 +5291,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             user_input=user_input,
         )
 
-    async def async_step_battery(self, user_input: dict = None) -> FlowResult:
+    async def async_step_battery(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Edit the configured battery device (prefix, slave, model, modules)."""
         batteries = self._devices_with_role("battery")
         if batteries:
@@ -5208,7 +5305,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             )
         return await self.async_step_battery_options_selection()
 
-    async def async_step_battery_template(self, user_input: dict = None) -> FlowResult:
+    async def async_step_battery_template(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Add, replace, or remove the battery template on this hub."""
         return await self.async_step_battery_options_selection()
 
@@ -5225,8 +5324,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         return choices
 
     async def async_step_remove_device(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Pick a hub device to drop from devices[]."""
         devices = self._get_editable_devices()
         if len(devices) < 2:
@@ -5249,8 +5348,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_remove_device_confirm(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Confirm drop from devices[]; then purge that registry device."""
         devices = self._get_editable_devices()
         if len(devices) < 2:
@@ -5309,7 +5408,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             },
         )
 
-    async def async_step_reload_template(self, user_input: dict = None) -> FlowResult:
+    async def async_step_reload_template(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Reload YAML register templates for this hub."""
         return await self.async_step_update_template()
 
@@ -5334,7 +5435,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         except GenericRegisterError:
             self._generic_opt_rows = [dict(row) for row in raw if isinstance(row, dict)]
 
-    async def _async_finish_generic_options(self) -> FlowResult:
+    async def _async_finish_generic_options(self) -> ConfigFlowResult:
         """Persist working rows onto the hub device and reload."""
         device = getattr(self, "_generic_opt_device", None)
         if not isinstance(device, dict):
@@ -5364,8 +5465,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         return self._options_finish()
 
     async def async_step_generic_registers(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Pick a generic device (if needed), then add / edit / remove / save."""
         devices = self._generic_option_devices()
         if not devices:
@@ -5406,7 +5507,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             action = user_input.get("action")
             if action == "add":
                 self._generic_opt_mode = "add"
-                self._generic_opt_edit_uid = None
+                self._generic_opt_edit_uid: str | None = None
                 return await self.async_step_generic_opt_entity()
             if action == "edit":
                 self._generic_opt_mode = "edit"
@@ -5435,8 +5536,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_opt_pick(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Choose unique_id to edit or remove."""
         choices = self._generic_row_choices()
         if not choices:
@@ -5478,8 +5579,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_opt_remove(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Confirm drop from generic_registers; do not purge the entity registry."""
         uid = str(getattr(self, "_generic_opt_edit_uid", "") or "")
         if user_input is not None:
@@ -5497,12 +5598,12 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_opt_entity(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Pick platform when adding a generic register in options."""
         if user_input is not None:
             self._generic_entity_type = user_input.get("entity_type", "sensor")
-            self._generic_entity_core = {}
+            self._generic_entity_core: dict[str, Any] = {}
             return await self.async_step_generic_opt_core()
         return self.async_show_form(
             step_id="generic_opt_entity",
@@ -5513,13 +5614,13 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_opt_core(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Identity + address; unique_id is locked when editing."""
         errors: dict[str, str] = {}
         editing = getattr(self, "_generic_opt_mode", "") == "edit"
         edit_uid = str(getattr(self, "_generic_opt_edit_uid", "") or "")
-        existing = {}
+        existing: dict[str, Any] = {}
         if editing:
             existing = next(
                 (
@@ -5565,8 +5666,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_opt_fields(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Type-specific extras for add/edit in options."""
         errors: dict[str, str] = {}
         entity_type = getattr(self, "_generic_entity_type", "sensor")
@@ -5574,7 +5675,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         data_type = str(core.get("data_type") or "uint16")
         editing = getattr(self, "_generic_opt_mode", "") == "edit"
         edit_uid = str(getattr(self, "_generic_opt_edit_uid", "") or "")
-        existing = {}
+        existing: dict[str, Any] = {}
         if editing:
             existing = next(
                 (
@@ -5621,8 +5722,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_export(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Write YAML to custom templates and www; notify with a download link."""
         devices = self._generic_option_devices()
         if not devices:
@@ -5666,8 +5767,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def async_step_generic_export_write(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Write YAML files and notify with a signed download link."""
         device = getattr(self, "_generic_export_device", None)
         if not isinstance(device, dict):
@@ -5689,18 +5790,20 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             return self.async_abort(reason="generic_export_failed")
 
     async def async_step_generic_export_close(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Return to the options menu after a successful export."""
         return await self.async_step_init()
 
     async def async_step_generic_export_cancel(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Return to the options menu without exporting."""
         return await self.async_step_init()
 
-    async def async_step_connection(self, user_input: dict = None) -> FlowResult:
+    async def async_step_connection(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Manage hub-level connection options."""
         if (
             self.config_entry.data.get(CONF_ENTRY_TYPE, ENTRY_TYPE_HUB)
@@ -5953,7 +6056,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             )
         return rows
 
-    async def async_step_update_template(self, user_input: dict = None) -> FlowResult:
+    async def async_step_update_template(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Reload YAML register maps for every device on this hub."""
         try:
             plan = getattr(self, "_template_reload_plan", None)
@@ -6070,8 +6175,8 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             )
 
     async def async_step_battery_options_selection(
-        self, user_input: dict = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Select battery setup for options flow."""
         if user_input is not None:
             selection = user_input["battery_selection"]
@@ -6151,7 +6256,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             ),
         )
 
-    async def async_step_battery_config(self, user_input: dict = None) -> FlowResult:
+    async def async_step_battery_config(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle battery configuration step for options flow."""
         if user_input is not None:
             battery_devices = self._devices_with_role("battery")
@@ -6261,7 +6368,7 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             default_slave_id = self.config_entry.data.get("battery_slave_id", 200)
             default_prefix = self.config_entry.data.get("battery_prefix", "SBR")
 
-        schema_fields = {
+        schema_fields: dict[Any, Any] = {
             vol.Required("battery_prefix", default=default_prefix): str,
             vol.Required("battery_slave_id", default=default_slave_id): int,
         }
@@ -6295,7 +6402,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             },
         )
 
-    async def async_step_apply_config_changes(self, user_input: dict) -> FlowResult:
+    async def async_step_apply_config_changes(
+        self, user_input: dict[str, Any]
+    ) -> ConfigFlowResult:
         """Apply configuration changes and reload integration if needed."""
         try:
             original_keys = set(user_input)
@@ -6464,7 +6573,9 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
                         )
                 elif _is_pack_template_selection(battery_selection):
                     pack_template = battery_selection
-                    battery_template_data = await get_template_by_name(pack_template)
+                    battery_template_data = await get_template_by_name(
+                        str(pack_template)
+                    )
                     previous = battery_devices[0] if battery_devices else {}
                     battery_prefix = new_data.get("battery_prefix") or previous.get(
                         "prefix", "SBR"

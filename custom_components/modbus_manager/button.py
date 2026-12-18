@@ -5,17 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import create_base_extra_state_attributes, is_coordinator_connected
 from .entity import ModbusEntity, action_error
 from .logger import ModbusManagerLogger
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -36,8 +35,10 @@ def button_write_value(register_config: dict[str, Any]) -> Any:
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
-):
+    hass: HomeAssistant,
+    entry: ModbusManagerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     """Set up Modbus Manager coordinator button entities from a config entry."""
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
         return

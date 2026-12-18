@@ -485,6 +485,17 @@ def test_firmware_filter_and_conditions() -> None:
         coord._filter_battery_template_by_modules([{"unique_id": "m"}], 2)
         == [{"unique_id": "m"}]
     )
+    kept = coord._filter_battery_template_by_modules(
+        [
+            {"unique_id": "module_1_soc", "name": "Module 1 SoC", "register": 10756},
+            {"unique_id": "module_2_soc", "name": "Module 2 SoC", "register": 10764},
+            {"unique_id": "pack_soc", "name": "Pack SoC", "register": 13022},
+        ],
+        1,
+    )
+    kept_ids = [item["unique_id"] for item in kept]
+    expect("module_1_soc" in kept_ids and "pack_soc" in kept_ids)
+    expect("module_2_soc" not in kept_ids)
 
 
 def test_value_decode_and_small_helpers() -> None:

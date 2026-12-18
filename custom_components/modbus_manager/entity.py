@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo, Entity, EntityCategory
@@ -64,7 +64,7 @@ class ModbusEntity(Entity):
 
     def set_device_info_from_mapping(self, device_info: dict[str, Any]) -> None:
         """Attach device info from the coordinator mapping."""
-        self._attr_device_info = DeviceInfo(**device_info)
+        self._attr_device_info = cast(DeviceInfo, device_info)
 
     def assign_fixed_identity(
         self,

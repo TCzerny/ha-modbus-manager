@@ -25,7 +25,7 @@ SUNSPEC_INPUT_REGISTER_START = 30000  # Common default for Input Registers
 
 
 async def find_sunspec_model_start_address(
-    hub,
+    hub: Any,
     slave_id: int,
     model_id: int,
     start_address: int = SUNSPEC_DEFAULT_START_ADDRESS,
@@ -213,7 +213,7 @@ def calculate_sunspec_register_address(
 
 
 async def detect_sunspec_model_addresses(
-    hub,
+    hub: Any,
     slave_id: int,
     sunspec_models: Dict[int, Dict[str, Any]],
     user_config: Optional[Dict[int, int]] = None,

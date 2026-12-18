@@ -7,10 +7,9 @@ import math
 from typing import Any, Optional
 
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_ENTRY_TYPE, DOMAIN, ENTRY_TYPE_COMBINED_DEVICE
@@ -24,7 +23,7 @@ from .device_utils import (
 from .entity import ModbusEntity
 from .keepalive import clamp_for_write, readback_capped_ok, store_keepalive_setpoint
 from .logger import ModbusManagerLogger
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -34,6 +33,8 @@ PARALLEL_UPDATES = 0
 
 class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
     """Coordinator-based Number entity."""
+
+    coordinator: ModbusCoordinator
 
     def _coerce_numeric(self, value: Any, default: float, field_name: str) -> float:
         """Coerce config values to float with a safe fallback."""
@@ -181,7 +182,7 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
             register_unique_id = config
             fallback = None
         elif isinstance(config, dict):
-            register_unique_id = config.get("register_unique_id")
+            register_unique_id = str(config.get("register_unique_id") or "")
             fallback = config.get("fallback")
             if not register_unique_id:
                 return None
@@ -342,6 +343,9 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
         failed_placeholders = {"name": name, "value": str(requested)}
         try:
             address = self.register_config.get("address")
+            if address is None:
+                raise self._write_error("number_write_failed", failed_placeholders)
+            address = int(address)
             slave_id = self.register_config.get("slave_id", 1)
 
             # Convert value based on scaling
@@ -468,8 +472,8 @@ class ModbusCoordinatorNumber(ModbusEntity, CoordinatorEntity, NumberEntity):
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: ModbusManagerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up coordinator-based numbers."""
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:

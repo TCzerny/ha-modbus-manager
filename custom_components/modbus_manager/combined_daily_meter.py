@@ -140,7 +140,7 @@ class CombinedDailyMeterPair:
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         self._hass = hass
         self._entry_id = entry_id
-        self._store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._import_meter = _DailyEnergyMeter("import")
         self._export_meter = _DailyEnergyMeter("export")
         self._loaded = False

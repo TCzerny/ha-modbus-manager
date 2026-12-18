@@ -5,10 +5,9 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .combined_entities import CombinedPairTypeSensor, CombinedSumSensor
@@ -22,7 +21,7 @@ from .device_utils import (
 )
 from .entity import ModbusEntity
 from .logger import ModbusManagerLogger
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 from .template_loader import load_templates
 from .value_processor import resolve_flags_sensor_values
 
@@ -95,6 +94,8 @@ async def _handle_group_assignments(
 
 class ModbusCoordinatorSensor(ModbusEntity, CoordinatorEntity, SensorEntity):
     """Simplified sensor that gets data from coordinator."""
+
+    coordinator: ModbusCoordinator
 
     def __init__(
         self,
@@ -299,8 +300,8 @@ class ModbusCoordinatorSensor(ModbusEntity, CoordinatorEntity, SensorEntity):
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: ModbusManagerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Modbus Sensors from a config entry."""
     try:
@@ -313,11 +314,11 @@ async def async_setup_entry(
             return
 
         if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
-            combined_entities = [
+            combined_entities: list[Any] = [
                 CombinedPairTypeSensor(coordinator, entry, "Combination Type")
             ]
             combination_type = combination_type_for_entry(hass, entry)
-            metric_specs = COMBINED_SENSOR_METRIC_SPECS.get(combination_type, {})
+            metric_specs = COMBINED_SENSOR_METRIC_SPECS.get(combination_type or "", {})
             supported_aggregations = {
                 "sum",
                 "avg",

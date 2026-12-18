@@ -5,10 +5,9 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from homeassistant.components.select import SelectEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
@@ -24,7 +23,7 @@ from .device_utils import (
 from .entity import ModbusEntity, action_error
 from .keepalive import store_keepalive_setpoint
 from .logger import ModbusManagerLogger
-from .runtime_data import runtime_from_entry
+from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 
 _LOGGER = ModbusManagerLogger(__name__)
 
@@ -34,6 +33,8 @@ PARALLEL_UPDATES = 0
 
 class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
     """Coordinator-based Select entity."""
+
+    coordinator: ModbusCoordinator
 
     def __init__(
         self,
@@ -296,6 +297,14 @@ class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
         try:
             # Get register configuration
             address = self.register_config.get("address")
+            if address is None:
+                raise action_error(
+                    ServiceValidationError,
+                    "invalid_option",
+                    option=option,
+                    name=self._log_label,
+                )
+            address = int(address)
             slave_id = self.register_config.get("slave_id", 1)
             options = self.register_config.get("options", {})
 
@@ -384,8 +393,8 @@ class ModbusCoordinatorSelect(ModbusEntity, CoordinatorEntity, SelectEntity):
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: ModbusManagerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up coordinator-based selects."""
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:

@@ -1,5 +1,5 @@
 # Self-assessed Home Assistant integration quality scale.
-# Status describes the code. Platinum rules stay out until that step.
+# Status describes the code.
 rules:
   # Bronze
   action-setup: done
@@ -75,3 +75,10 @@ rules:
   stale-devices:
     status: todo
     comment: A device is removed from the options flow. The device page has no remove hook.
+
+  # Platinum
+  async-dependency: done
+  inject-websession:
+    status: exempt
+    comment: This integration speaks Modbus and makes no outbound HTTP request.
+  strict-typing: done

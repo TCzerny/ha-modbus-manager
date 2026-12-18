@@ -9,7 +9,7 @@ are never rewritten here.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -134,7 +134,7 @@ def _is_type_code_unique_id(unique_id: str) -> bool:
     return uid == "device_type_code" or uid.endswith("_device_type_code")
 
 
-def _iter_entities(template_data: dict[str, Any]):
+def _iter_entities(template_data: dict[str, Any]) -> Iterator[dict[str, Any]]:
     for key in ("sensors", "binary_sensors", "controls"):
         rows = template_data.get(key) or []
         if not isinstance(rows, list):
@@ -152,14 +152,14 @@ def _entity_by_unique_id(
         return None
     for row in _iter_entities(template_data):
         if str(row.get("unique_id") or "").strip() == wanted:
-            return row
+            return dict(row)
     return None
 
 
 def _type_code_entity(template_data: dict[str, Any]) -> dict[str, Any] | None:
     for row in _iter_entities(template_data):
         if _is_type_code_unique_id(str(row.get("unique_id") or "")):
-            return row
+            return dict(row)
     return None
 
 
@@ -222,8 +222,8 @@ class EntrySetupProbe:
 
 def resolve_setup_slave_id(
     template_data: dict[str, Any],
-    entry_data: dict[str, Any],
-    device: dict[str, Any] | None = None,
+    entry_data: Mapping[str, Any],
+    device: Mapping[str, Any] | None = None,
     *,
     multi_device_hub: bool,
 ) -> int:
@@ -274,7 +274,7 @@ async def async_collect_entry_setup_probes(
         return []
 
     async def _template_data(
-        template_name: str, device: dict[str, Any] | None
+        template_name: str, device: Mapping[str, Any] | None
     ) -> dict[str, Any]:
         if not is_generic_device_template(template_name):
             template = await get_template_by_name(template_name)
@@ -299,7 +299,7 @@ async def async_collect_entry_setup_probes(
     collected: list[EntrySetupProbe] = []
 
     async def _append_for_device(
-        template_name: str, device: dict[str, Any] | None
+        template_name: str, device: Mapping[str, Any] | None
     ) -> None:
         name = str(template_name or "").strip()
         if not name:

@@ -133,7 +133,7 @@ class PerformanceMonitor:
         device_id: str,
         operation_id: str,
         success: bool,
-        error_message: str = None,
+        error_message: str | None = None,
     ) -> None:
         """End monitoring an operation."""
         try:
@@ -193,7 +193,7 @@ class PerformanceMonitor:
     def get_performance_summary(self) -> Dict[str, Any]:
         """Get a summary of all performance metrics."""
         try:
-            summary = {
+            summary: dict[str, Any] = {
                 "global": {
                     "total_operations": self.global_metrics.total_operations,
                     "success_rate": round(self.global_metrics.success_rate, 2),
@@ -230,7 +230,7 @@ class PerformanceMonitor:
             return {}
 
     def get_recent_operations(
-        self, device_id: str = None, limit: int = 10
+        self, device_id: str | None = None, limit: int = 10
     ) -> List[Dict[str, Any]]:
         """Get recent operations for a device or globally."""
         try:
@@ -245,7 +245,7 @@ class PerformanceMonitor:
             # Latest operations first
             recent_operations = sorted(
                 [op for op in operations if op.end_time is not None],
-                key=lambda x: x.end_time,
+                key=lambda x: x.end_time or 0.0,
                 reverse=True,
             )[:limit]
 
@@ -282,7 +282,7 @@ class PerformanceMonitor:
                 -self.max_history :
             ]
 
-    def reset_metrics(self, device_id: str = None) -> None:
+    def reset_metrics(self, device_id: str | None = None) -> None:
         """Reset metrics for a device or globally."""
         try:
             if device_id:
