@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- **Combined source**: A combined value with `required_sources: any` still updates when only the second source has data. The missing first source is no longer read.
 - **Sensor registry**: A sensor is attached to this config entry only when it already belongs to Modbus Manager. Entities from other integrations stay where they are. Calculated sensors use the same entity-registry update.
 - **Growatt identity (template v1.0.2)**: Firmware (address 9), control firmware (address 12), and serial number (address 3001) are sensors. They no longer write a typed value into those holding registers. Reload the device or hub. The previous text entities stay in the registry without a new value.
 - **Button press ([#164](https://github.com/TCzerny/ha-modbus-manager/issues/164))**: A button writes `button_press_value`, including 0. Without that key it writes 1. `write_value` stays on switches. AEFA start and stop (address 95) send 1 and 2. Sungrow AC011E start still sends 0.

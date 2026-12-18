@@ -197,9 +197,9 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             return None, None
 
-        output_unit = record_a.get("unit_of_measurement") or record_b.get(
-            "unit_of_measurement"
-        )
+        unit_from_a = record_a.get("unit_of_measurement") if record_a else None
+        unit_from_b = record_b.get("unit_of_measurement") if record_b else None
+        output_unit = unit_from_a or unit_from_b
         value_a = float(record_a["value"]) if record_a else 0.0
         value_b = float(record_b["value"]) if record_b else 0.0
 
