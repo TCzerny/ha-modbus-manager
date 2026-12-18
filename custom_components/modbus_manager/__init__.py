@@ -5,6 +5,7 @@ import os
 from datetime import datetime
 from typing import Any
 
+import voluptuous as vol
 import yaml
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
@@ -20,6 +21,7 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.service import async_register_admin_service
 
 from .combined_coordinator import CombinedDeviceCoordinator
 from .const import (
@@ -1448,23 +1450,33 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         except Exception as exc:
             raise action_error(HomeAssistantError, "service_failed") from exc
 
-    # Register services
-    hass.services.async_register(
-        DOMAIN, "performance_monitor", performance_monitor_service
+    # services.yaml lists the fields. The helper's default schema rejects them.
+    admin_schema = vol.Schema({}, extra=vol.ALLOW_EXTRA)
+    async_register_admin_service(
+        hass, DOMAIN, "performance_monitor", performance_monitor_service, admin_schema
     )
-    hass.services.async_register(DOMAIN, "performance_reset", performance_reset_service)
-    # register_optimize removed - optimization is automatic
-    hass.services.async_register(DOMAIN, "add_entity_prefix", add_entity_prefix_service)
-    hass.services.async_register(DOMAIN, "reload_templates", reload_templates_service)
-    hass.services.async_register(
+    async_register_admin_service(
+        hass, DOMAIN, "performance_reset", performance_reset_service, admin_schema
+    )
+    async_register_admin_service(
+        hass, DOMAIN, "add_entity_prefix", add_entity_prefix_service, admin_schema
+    )
+    async_register_admin_service(
+        hass, DOMAIN, "reload_templates", reload_templates_service, admin_schema
+    )
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_READ_DEVICE_IDENTIFICATION,
         read_device_identification_service,
+        admin_schema,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_EXPORT_GENERIC_DEVICE,
         export_generic_device_service,
+        admin_schema,
     )
 
     _LOGGER.debug("Modbus Manager services registered successfully")

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
+- **Admin services**: Performance monitor, performance reset, add entity prefix, reload templates, read device identification, and export generic device require an admin user. A call with no user, such as an automation, still runs.
 - **Combined source**: A combined value with `required_sources: any` still updates when only the second source has data. The missing first source is no longer read.
 - **Sensor registry**: A sensor is attached to this config entry only when it already belongs to Modbus Manager. Entities from other integrations stay where they are. Calculated sensors use the same entity-registry update.
 - **Growatt identity (template v1.0.2)**: Firmware (address 9), control firmware (address 12), and serial number (address 3001) are sensors. They no longer write a typed value into those holding registers. Reload the device or hub. The previous text entities stay in the registry without a new value.
