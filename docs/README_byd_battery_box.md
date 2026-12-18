@@ -1,195 +1,92 @@
-# BYD Battery Box Template
+# BYD Battery Box
 
 > **General documentation (Wiki):** [User Guide](https://github.com/TCzerny/ha-modbus-manager/wiki/User-Guide) · [Template reference](https://github.com/TCzerny/ha-modbus-manager/wiki/Template-Reference) · [Capabilities and limits](https://github.com/TCzerny/ha-modbus-manager/wiki/Capabilities-and-Limits) · [Local customization](https://github.com/TCzerny/ha-modbus-manager/wiki/Local-Customization)
 
-## Overview
+## Template Overview
 
-This template provides support for **BYD Battery-Box** energy storage systems via Modbus RTU over TCP communication. The template supports multiple BYD Battery-Box series including HVS, HVM, HVL, and LVS models.
+- **Name**: BYD Battery Box
+- **Manufacturer**: BYD
+- **Model**: HVS / HVM
+- **Type**: battery
+- **Default prefix**: BYD
+- **Default slave ID**: 1
+- **Firmware**: 3.16
+- **Template version**: 1.0.1
+- **Description**: Template for BYD Battery-Box systems (HVS, HVM, HVL, LVS series). Supports Modbus RTU over TCP communication.
 
-## BETA Status
+## Dynamic Configuration
 
-⚠️ **This template is in BETA status** - It has been created based on community reverse-engineered Modbus protocol documentation and may require adjustments for specific firmware versions or battery configurations.
+| Option | Description | Choices | Default |
+| --- | --- | --- | --- |
+| firmware_version | BMU Firmware version | 3.16, 3.24 | 3.16 |
 
-## Supported Models
+### valid models
 
-### High Voltage Series (P3 - Modules in Serial)
-- **HVS Series**: 5.1, 7.7, 10.2, 12.8 kWh
-- **HVM Series**: 8.3, 11.0, 13.8, 16.5, 19.3, 22.1 kWh
-- **HVL Series**: Various capacities
+| Model | modules | capacity_kwh | battery_type |
+| --- | --- | --- | --- |
+| HVS-5.1 | 1 | 5.1 | HVS |
+| HVS-7.7 | 1 | 7.7 | HVS |
+| HVS-10.2 | 1 | 10.2 | HVS |
+| HVS-12.8 | 1 | 12.8 | HVS |
+| HVM-8.3 | 1 | 8.3 | HVM |
+| HVM-11.0 | 1 | 11.0 | HVM |
+| HVM-13.8 | 1 | 13.8 | HVM |
+| HVM-16.5 | 1 | 16.5 | HVM |
+| HVM-19.3 | 1 | 19.3 | HVM |
+| HVM-22.1 | 1 | 22.1 | HVM |
 
-### Low Voltage Series (P2 - Modules in Parallel)
-- **LVS/LVS Lite**: Various capacities
-- **LVL**: Various capacities
-- **LVFlex(Lite)**: Various capacities
+<!-- mm-info:byd_battery_box.yaml start -->
+Modbus RTU over TCP, port 8080. The protocol default address is 192.168.16.254. Use a LAN cable. A wireless link disables after a timeout. Later firmware can use DHCP. Another application on the battery at the same time can disturb the reads.
 
-## Connection Details
+The model picker is the HVS and HVM sizes in the table. HVL and the low-voltage series are named in the template description and are not selectable rows.
+<!-- mm-info:byd_battery_box.yaml end -->
 
-### Network Configuration
-- **Protocol**: Modbus RTU over TCP
-- **Default IP Address**: `192.168.16.254`
-- **Port**: `8080`
-- **Default Slave ID**: `1`
-- **Connection Type**: LAN cable required (wireless connection disables after timeout)
+## Registers
 
-### Important Notes
-- The battery must be connected via LAN cable as wireless connections timeout
-- Later firmware versions support DHCP - check your network for assigned IP
-- You can test connectivity by accessing `http://192.168.16.254` in a browser
-- Using other applications simultaneously may cause unexpected results
+Address is the protocol address stored in the template.
 
-## Template Configuration
+### Sensors
 
-### Required Settings
-- **Template**: Select "BYD Battery Box"
-- **Host**: Battery IP address (default: `192.168.16.254`)
-- **Port**: `8080`
-- **Slave ID**: `1` (default)
-- **Connection Type**: TCP (Modbus RTU over TCP)
-- **Prefix**: `BYD` (default, can be customized)
+| Name | Unique ID | Address | Input | Data | Unit | Scale | Condition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| State of Charge | battery_soc | 1280 | holding | uint16 | % | 1 |  |
+| Max Cell Voltage | battery_max_cell_voltage | 1281 | holding | uint16 | V | 0.01 |  |
+| Min Cell Voltage | battery_min_cell_voltage | 1282 | holding | uint16 | V | 0.01 |  |
+| State of Health | battery_soh | 1283 | holding | uint16 | % | 1 |  |
+| Battery Current | battery_current | 1284 | holding | int16 | A | 0.1 |  |
+| Battery Voltage | battery_voltage | 1285 | holding | uint16 | V | 0.01 |  |
+| Max Cell Temperature | battery_max_cell_temp | 1286 | holding | uint16 | °C | 1 |  |
+| Min Cell Temperature | battery_min_cell_temp | 1287 | holding | uint16 | °C | 1 |  |
+| BMU Temperature | battery_bmu_temp | 1288 | holding | uint16 | °C | 1 |  |
+| Output Voltage | battery_output_voltage | 1296 | holding | uint16 | V | 0.01 |  |
+| Charge Cycles | battery_charge_cycles | 1297 | holding | uint16 | cycles | 1 |  |
+| Discharge Cycles | battery_discharge_cycles | 1299 | holding | uint16 | cycles | 1 |  |
+| Module Count | battery_module_count | 16 | holding | uint16 |  | 1 |  |
+| BMS Count | battery_bms_count | 16 | holding | uint16 |  | 1 |  |
 
-### Dynamic Configuration
-- **Model Selection**: Choose your specific battery model (HVS-5.1, HVM-11.0, etc.)
-- **Firmware Version**: Select BMU firmware version (3.16 or 3.24)
+### Binary sensors
 
-## Available Sensors
+| Name | Unique ID | Address | Input | Data | Unit | Scale | Condition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Battery Error | battery_error | 1293 | holding | uint16 |  |  |  |
 
-### Battery Status
-- **State of Charge (SOC)**: Battery charge level in %
-- **State of Health (SOH)**: Battery health indicator in %
-- **Battery Voltage**: Total battery voltage in V
-- **Battery Current**: Current flow in A (positive = charging, negative = discharging)
-- **Output Voltage**: Battery output voltage in V
-- **Battery Power**: Calculated power in W (Current × Output Voltage)
+### Calculated sensors
 
-### Cell Monitoring
-- **Max Cell Voltage**: Highest individual cell voltage in V
-- **Min Cell Voltage**: Lowest individual cell voltage in V
-- **Max Cell Temperature**: Highest cell temperature in °C
-- **Min Cell Temperature**: Lowest cell temperature in °C
-- **BMU Temperature**: Battery Management Unit temperature in °C
+| Name | Unique ID | Unit | Condition |
+| --- | --- | --- | --- |
+| Battery Power | battery_power | W |  |
+| Battery Energy Capacity | battery_energy_capacity | kWh |  |
 
-### Diagnostics
-- **Charge Cycles**: Total number of charge cycles
-- **Discharge Cycles**: Total number of discharge cycles
-- **Module Count**: Number of battery modules
-- **BMS Count**: Number of Battery Management Systems
+## Additional information
 
-### Alarms
-- **Battery Error**: Binary sensor indicating if any error is present (Error bitmask non-zero)
+<!-- mm-kept start -->
+This template is beta. The map comes from community protocol notes and may need changes for a firmware or a battery the table does not list.
 
-## Register Map
+Battery current is signed. Positive is charging, negative is discharging. Battery power is current times output voltage. Module count is the low 4 bits of address 16. BMS count is bits 4–7 of the same register. Battery Error is on when the bitmask at address 1293 is not zero. The named error and warning bits are not decoded.
 
-### Main Battery Status Registers (0x0500-0x0513)
-- `0x0500` (1280): State of Charge (%)
-- `0x0501` (1281): Max Cell Voltage (0.01V)
-- `0x0502` (1282): Min Cell Voltage (0.01V)
-- `0x0503` (1283): State of Health (%)
-- `0x0504` (1284): Battery Current (0.1A, signed)
-- `0x0505` (1285): Battery Voltage (0.01V)
-- `0x0506` (1286): Max Cell Temperature (°C)
-- `0x0507` (1287): Min Cell Temperature (°C)
-- `0x0508` (1288): BMU Temperature (°C)
-- `0x0510` (1296): Output Voltage (0.01V)
-- `0x0511` (1297): Charge Cycles
-- `0x0513` (1299): Discharge Cycles
+Not in this template: per-cell BMS data from 0x0550, history from 0x05A0, and write controls. The inverter talks to the battery. This template only reads.
 
-### BMU Configuration Registers (0x0000-0x0065)
-- `0x0010` (16): Module Count (lower 4 bits) and BMS Count (bits 4-7)
-- `0x050D` (1293): Error Bitmask
+Open the battery IP in a browser. A login page means the device answers. The link is Modbus RTU over TCP. A normal Modbus TCP frame does not read this box.
 
-## Error and Warning Codes
-
-The template includes basic error detection via the error bitmask register. Detailed error and warning decoding would require additional calculated sensors. Common error codes include:
-
-- Cells Voltage Sensor Failure
-- Temperature Sensor Failure
-- BIC Communication Failure
-- Pack Voltage Sensor Failure
-- Current Sensor Failure
-- Charging/Discharging Mos Failure
-- Main Relay Failure
-- And more...
-
-Warning codes include:
-- Battery Over/Under Voltage
-- Cells Over/Under Voltage
-- Cells Imbalance
-- High/Low Temperature (Charging/Discharging)
-- Over Current (Charging/Discharging)
-- Short Circuit
-- And more...
-
-## Compatible Inverters
-
-BYD Battery-Box systems are compatible with various inverter manufacturers:
-
-### High Voltage Batteries (HVS/HVM/HVL)
-- Fronius HV
-- Goodwe HV/Viessmann HV
-- KOSTAL HV
-- SMA SBS3.7/5.0/6.0 HV, SMA SBS2.5 HV, SMA STP 5.0-10.0 SE HV
-- Sungrow HV
-- KACO_HV, KACO_NH
-- Solis HV
-- GE HV
-- Deye HV
-- Solplanet
-- Western HV
-- SOSEN
-- Hoymiles HV
-- SAJ HV
-
-### Low Voltage Batteries (LVS/LVL/LVFlex)
-- Goodwe LV/Viessmann LV
-- Selectronic LV
-- SMA LV
-- Victron LV
-- Studer LV
-- SolarEdge LV
-- Sungrow LV
-- Schneider LV
-- Solis LV
-- Deye LV
-- Phocos LV
-- Raion LV
-- Hoymiles LV
-
-## Limitations
-
-1. **BMS Detailed Data**: Detailed BMS cell-level data requires special Modbus commands (0x0550+) that are not currently implemented in this template
-2. **History Data**: Battery history/log data requires special read commands (0x05A0+) that are not currently implemented
-3. **Write Controls**: BYD Battery Box typically doesn't expose write controls via Modbus - battery control is handled by the inverter/BMS communication
-4. **Warning Decoding**: Full warning bitmask decoding is not implemented - only basic error detection
-
-## References
-
-- [BYD Battery-Box Infos - Read_Modbus.py](https://github.com/sarnau/BYD-Battery-Box-Infos/blob/main/Read_Modbus.py)
-- [BYD Battery Box HA Integration](https://github.com/redpomodoro/byd_battery_box)
-- [BYD Battery-Box Official Website](https://www.bydbatterybox.com/)
-- [BYD Battery-Box Downloads](https://www.bydbatterybox.com/downloads)
-
-## Troubleshooting
-
-### Connection Issues
-- Verify battery is connected via LAN cable
-- Check IP address (default: `192.168.16.254` or DHCP-assigned)
-- Test connectivity: `http://[battery-ip]` should show login page
-- Ensure port 8080 is accessible
-- Verify Modbus RTU over TCP framer is used (not standard Modbus TCP)
-
-### Data Issues
-- Check firmware version matches template configuration
-- Verify slave ID is set to 1
-- Ensure no other applications are accessing the battery simultaneously
-- Check Modbus register addresses match your firmware version
-
-### Missing Data
-- Some advanced features (BMS details, history) require special Modbus commands not implemented in this template
-- Consider using the dedicated BYD Battery Box Home Assistant integration for full feature support
-
-## Support
-
-For issues or questions:
-- Check the [BYD Battery-Box community integrations](https://github.com/redpomodoro/byd_battery_box)
-- Review the [Modbus protocol reference](https://github.com/sarnau/BYD-Battery-Box-Infos)
-- Contact BYD support: bboxservice@byd.com
+References: [Read_Modbus.py](https://github.com/sarnau/BYD-Battery-Box-Infos/blob/main/Read_Modbus.py), [byd_battery_box](https://github.com/redpomodoro/byd_battery_box), [BYD downloads](https://www.bydbatterybox.com/downloads).
+<!-- mm-kept end -->

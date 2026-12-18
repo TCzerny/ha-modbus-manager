@@ -1,99 +1,104 @@
-# Sungrow AC011E Wallbox Template
+# Sungrow AC011E Wallbox
 
 > **General documentation (Wiki):** [User Guide](https://github.com/TCzerny/ha-modbus-manager/wiki/User-Guide) · [Template reference](https://github.com/TCzerny/ha-modbus-manager/wiki/Template-Reference) · [Capabilities and limits](https://github.com/TCzerny/ha-modbus-manager/wiki/Capabilities-and-Limits) · [Local customization](https://github.com/TCzerny/ha-modbus-manager/wiki/Local-Customization)
 
-## 📋 Overview
+## Template Overview
 
-The **Sungrow AC011E Wallbox Template** provides integration for Sungrow EV wallboxes. It is based on the [Sungrow-Wallbox-Modbus-HomeAssistant](https://github.com/Louisbertelsmann/Sungrow-Wallbox-Modbus-HomeAssistant) project by Louis Bertelsmann.
+- **Name**: Sungrow AC011E Wallbox
+- **Manufacturer**: Sungrow
+- **Model**: AC007 / AC011 / AC22
+- **Type**: ev_charger
+- **Default prefix**: WB
+- **Default slave ID**: 3
+- **Template version**: 1.1.6
+- **Detect slave IDs**: [3, 2, 4, 5]
+- **Description**: Sungrow AC011E-01 EV wallbox (L1). Supports AC007-00, AC011E-01, AC22E-01.
 
-## 🏭 Supported Models
+## Dynamic Configuration
 
-- **AC007-00** – Device type code 0x20ED
-- **AC011E-01** – Device type code 0x20DA (primary model)
-- **AC22E-01** – Device type code 0x3F80
+### valid models
 
-## 🔌 Connection
+| Model | type_code | min_current | max_current | phases | max_power_w |
+| --- | --- | --- | --- | --- | --- |
+| AC007-00 | 0x20ED | 6 | 32 | 1 | 7400 |
+| AC011E-01 | 0x20DA | 6 | 16 | 3 | 11000 |
+| AC22E-01 | 0x3F80 | 6 | 32 | 3 | 22000 |
 
-Full wiring, ports, and slaves: **[Sungrow AC wallbox connection topologies](README_sungrow_wallbox_connection.md)**.
+WiNet-S: host = dongle IP, slave = Forwarding Modbus ID (often 2 or 3, check Device List). Not inverter LAN. Dedicated charger Ethernet: enable TLS, port 516, slave 248 (HA 2026.9+). Do not use TLS if iHomeManager already holds charger :516.
 
-1. **RS485 to hybrid** — SHx on **inverter LAN** only sees proxy **`33540–33549`**. Full `21xxx` (this template): hub host = **WiNet-S IP**, slave = WiNet **Forwarding Modbus ID** (often **2** or **3**, not inverter LAN, not 248). [#127](https://github.com/TCzerny/ha-modbus-manager/issues/127).
-2. **Direct LAN TLS** — charger Ethernet, no iHM. **Own** hub, charger IP, **TLS**, port **516**, slave **248** (HA 2026.9+).
-3. **iHomeManager** — do **not** use this template. [iHomeManager](README_iHomeManager.md) hub, **`charger_enabled`**. iHM already holds charger `:516`.
+<!-- mm-info:sungrow_ac011e_wallbox.yaml start -->
+Wiring, ports, and slaves: [Sungrow AC wallbox connection topologies](README_sungrow_wallbox_connection.md).
 
-## ⚙️ Configuration
+Inverter LAN only exposes proxy registers `33540–33549` on the SHx. This template is the full `21xxx` map: hub host is the WiNet-S IP and the slave is the dongle forwarding Modbus ID, or a dedicated charger LAN hub with TLS. Do not add this template while iHomeManager holds charger port 516. Use the [iHomeManager](README_iHomeManager.md) template with `charger_enabled` instead ([#127](https://github.com/TCzerny/ha-modbus-manager/issues/127)).
 
-### Required Parameters
+Plug and Play, Offline Charging Current, and Power Limit exist only when the connection type is not WiNet. A WiNet-S forwards holding registers only below 21250. Those three are off by default.
+<!-- mm-info:sungrow_ac011e_wallbox.yaml end -->
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| **Model** | Select | AC011E-01 | Wallbox model (Output Current limits from datasheet) |
-| **Prefix** | String | WB | Unique prefix for all entities |
-| **Slave ID** | Integer | 3 | WiNet forwarding ID (confirm in dongle Device List; often 2 or 3) or **248** on TLS |
+## Registers
 
-### Model Selection (config flow / options flow)
-
-During setup you select your wallbox model. Min/max values for **Output Current** are taken from the datasheet:
-
-| Model | Min | Max | Phases | Power |
-|-------|-----|-----|--------|-------|
-| AC007-00 | 6 A | 32 A | 1 | 7.4 kW |
-| AC011E-01 | 6 A | 16 A | 3 | 11 kW |
-| AC22E-01 | 6 A | 32 A | 3 | 22 kW |
-
-### Example
-
-Add as a Modbus Manager device with:
-
-- **Template:** Sungrow AC011E Wallbox
-- **Model:** AC011E-01 (or your model)
-- **Host:** **WiNet-S IP** for forwarded `21xxx`, or **charger LAN IP** for TLS — not the inverter Ethernet jack
-- **Port:** 502 (WiNet) or 516 (TLS)
-- **Slave ID:** WiNet forwarding ID (**2** or **3**, confirm in the dongle list), or **248** on charger TLS / USB-RS485 (see [connection topologies](README_sungrow_wallbox_connection.md))
-
-## 📊 Available Entities
+Address is the protocol address stored in the template.
 
 ### Sensors
 
-| Entity | Description |
-|--------|-------------|
-| Device Type Code | Model identification (AC007-00, AC011E-01, AC22E-01) |
-| Power Phases | Number of power phases |
-| Rated Voltage | Rated voltage (V) |
-| Phase Switching Status | Three phase / Single phase |
-| Minimum / Maximum Charging Power | Power limits (W) |
-| Total Energy | Lifetime energy delivered (Wh) |
-| Phase A/B/C Voltage & Current | Per-phase measurements |
-| Charging Power / Energy | Current session power (W) and energy (Wh) |
-| Charging Status | Idle, Standby, Charging, Completed, etc. |
-| Charging Start / End Time | Session timestamps |
-| Start Mode | Stopped, EMS, Swipe |
-| Plug and Play | Off or On. Not on connection type WiNet. Disabled by default |
-| Offline Charging Current | 0.1 A. Not on connection type WiNet. Disabled by default |
-| Power Limit | 0.1 kW. Not on connection type WiNet. Disabled by default |
+| Name | Unique ID | Address | Input | Data | Unit | Scale | Condition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Device Type Code | device_type_code | 21223 | input | uint16 |  |  |  |
+| Power Phases | power_phases | 21224 | input | uint16 |  |  |  |
+| Rated Voltage | rated_voltage | 21261 | input | uint16 | V |  |  |
+| Phase Switching Status | phase_switching_status_raw | 21269 | input | uint16 |  |  |  |
+| Minimum Charging Power | minimum_charging_power | 21271 | input | uint16 | W | 1 |  |
+| Maximum Charging Power | maximum_charging_power | 21272 | input | uint16 | W | 1 |  |
+| Total Energy | total_energy | 21299 | input | uint32 | Wh | 1 |  |
+| Phase A Charging Voltage | phase_a_charging_voltage | 21301 | input | uint16 | V | 0.1 |  |
+| Phase A Charging Current | phase_a_charging_current | 21302 | input | uint16 | A | 0.1 |  |
+| Phase B Charging Voltage | phase_b_charging_voltage | 21303 | input | uint16 | V | 0.1 |  |
+| Phase B Charging Current | phase_b_charging_current | 21304 | input | uint16 | A | 0.1 |  |
+| Phase C Charging Voltage | phase_c_charging_voltage | 21305 | input | uint16 | V | 0.1 |  |
+| Phase C Charging Current | phase_c_charging_current | 21306 | input | uint16 | A | 0.1 |  |
+| Charging Power | charging_power | 21307 | input | uint32 | W |  |  |
+| Charging Energy | charging_energy | 21309 | input | uint32 | Wh | 1 |  |
+| Charging Status | charging_status_raw | 21316 | input | uint16 |  |  |  |
+| Charging Start Time | charging_start_time_raw | 21317 | input | uint32 |  |  |  |
+| Charging End Time | charging_end_time_raw | 21319 | input | uint32 |  |  |  |
+| Start Mode | start_mode_raw | 21313 | input | uint16 |  |  |  |
+| Remote Control | remote_control | 21211 | holding | uint16 |  |  |  |
+| Plug and Play | plug_and_play | 21297 | holding | uint16 |  |  | connection_type != 'WINET' |
+| Offline Charging Current | offline_charging_current | 21298 | holding | uint16 | A | 0.1 | connection_type != 'WINET' |
+| Power Limit | power_limit | 21312 | holding | uint16 | kW | 0.1 | connection_type != 'WINET' |
 
 ### Controls
 
-| Entity | Type | Description |
-|--------|------|-------------|
-| Output Current | Number | Max charging current (model-dependent: 6–16 A or 6–32 A) |
-| Phase Mode | Select | Three phase / Single phase |
-| Charger Enable | Switch | Enable / Disable wallbox |
-| Mileage per kWh | Number | km/kWh for range calculation (1–500) |
-| Working Mode | Select | Network, Plug and Play, EMS |
-| Start Charging | Button | Remote start |
-| Stop Charging | Button | Remote stop |
+| Name | Unique ID | Type | Address | Input | Data | Unit | Scale | Condition |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Output Current | output_current | number | 21202 | holding | uint16 | A | 0.1 |  |
+| Phase Mode | phase_mode | select | 21203 | holding | uint16 |  |  |  |
+| Charger Enable | charger_enable | switch | 21210 | holding | uint16 |  |  |  |
+| Mileage per kWh | mileage_per_kwh_set | number | 21231 | holding | uint16 | km/kWh | 0.1 |  |
+| Working Mode | working_mode | select | 21262 | holding | uint16 |  |  |  |
+| Start Charging | start_charging | button | 21211 | holding | uint16 |  |  |  |
+| Stop Charging | stop_charging | button | 21211 | holding | uint16 |  |  |  |
 
-### Calculated Sensors
+### Binary sensors
 
-| Entity | Description |
-|--------|-------------|
-| Charging Start Time | Formatted timestamp (dd.mm.yyyy HH:mm) |
-| Charging End Time | Formatted timestamp |
-| Charging Duration | Session duration (H:MM) |
-| Charged Range | Estimated km from energy × mileage/kWh |
+| Name | Unique ID | Type | Condition |
+| --- | --- | --- | --- |
+| Charging Active | charging_active | binary_sensor |  |
 
-### Binary Sensors
+### Calculated sensors
 
-| Entity | Description |
-|--------|-------------|
-| Charging Active | True when status is Charging |
+| Name | Unique ID | Type | Unit | Condition |
+| --- | --- | --- | --- | --- |
+| Charging Start Time | charging_start_time | sensor |  |  |
+| Charging End Time | charging_end_time | sensor |  |  |
+| Charging Duration | charging_duration | sensor |  |  |
+| Charged Range | charged_range | sensor | km |  |
+
+## Additional information
+
+<!-- mm-kept start -->
+The Address column is the protocol address stored in the template. The Sungrow document register is that address plus 1.
+
+Start Charging writes 0. Stop Charging writes 1. Both use address 21211.
+
+Register map source: [Sungrow-Wallbox-Modbus-HomeAssistant](https://github.com/Louisbertelsmann/Sungrow-Wallbox-Modbus-HomeAssistant) by Louis Bertelsmann.
+<!-- mm-kept end -->

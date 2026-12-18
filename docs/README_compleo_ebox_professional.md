@@ -1,265 +1,110 @@
-# Compleo eBox Professional Template
+# Compleo eBox Professional
 
 > **General documentation (Wiki):** [User Guide](https://github.com/TCzerny/ha-modbus-manager/wiki/User-Guide) · [Template reference](https://github.com/TCzerny/ha-modbus-manager/wiki/Template-Reference) · [Capabilities and limits](https://github.com/TCzerny/ha-modbus-manager/wiki/Capabilities-and-Limits) · [Local customization](https://github.com/TCzerny/ha-modbus-manager/wiki/Local-Customization)
 
-## 📋 Overview
+## Template Overview
 
-The **Compleo eBox Professional Template** provides complete integration for Compleo eBox Professional EV charging stations. This template supports 3-phase charging control, current monitoring, and comprehensive status tracking.
+- **Name**: Compleo eBox Professional
+- **Manufacturer**: Compleo
+- **Model**: eBox Professional
+- **Type**: ev_charger
+- **Default prefix**: eBox
+- **Default slave ID**: 1
+- **Firmware**: 1.3.38
+- **Template version**: 3.4.1
+- **Description**: Compleo eBox Professional EV Charger (Innogy eBox)
 
-## 🏭 Supported Models
+## Dynamic Configuration
 
-- **Compleo eBox Professional** - 3-phase wallbox
-- **Compleo eBox Professional Plus** - Enhanced version with additional features
+| Option | Description | Choices | Default |
+| --- | --- | --- | --- |
+| phases | Number of phases | 1, 3 | 3 |
+| max_current | Maximum current per phase | 6, 10, 16, 20, 32 | 16 |
+| connectors | Number of connectors | 1, 2 | 1 |
+| connection_type | Connection type | LAN, WiFi | LAN |
+| firmware_version | Firmware version | 1.3.38, 2.0.35 | 1.3.38 |
 
-## 🔧 Configuration
+<!-- mm-info:compleo_ebox_professional.yaml start -->
+Firmware 2.0.35 or newer adds the three phase voltages, the energy meter reading, average voltage, and voltage imbalance. Firmware 1.3.38 does not create those entities. The register table does not show this firmware gate.
 
-### Required Parameters
+`phases`, `connectors`, and `connection_type` are stored choices. They do not hide entities. `max_current` is the upper limit of the phase current numbers.
+<!-- mm-info:compleo_ebox_professional.yaml end -->
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| **Prefix** | String | Required | Unique prefix for all entities from this device (**must be unique among all Modbus Manager devices in Home Assistant**, including other hubs) |
-| **Name** | String | Required | Display name for the device |
-| **Firmware Version** | String | 1.3.38 | Firmware version of your device |
+## Registers
 
-### Available Firmware Versions
+Address is the protocol address stored in the template.
 
-| Version | Description | Features |
-|---------|-------------|----------|
-| **1.3.38** | Basic functionality | All core features (current, status, controls) |
-| **2.0.35** | Enhanced features | Includes voltage sensors and energy meter reading |
+### Sensors
 
-**Important:** Voltage sensors and energy meter reading are only available with firmware version **2.0.35** or higher. If you select firmware version 1.3.38, these sensors will be automatically filtered out.
+| Name | Unique ID | Address | Input | Data | Unit | Scale | Condition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ID | id | 0 | input | string |  |  |  |
+| Serial Number | serial_number | 25 | input | string |  |  |  |
+| Active Protocol | active_protocol | 50 | input | string |  |  |  |
+| Manufacturer | manufacturer | 100 | input | string |  |  |  |
+| Platform Type | platform_type | 125 | input | string |  |  |  |
+| Product Type | product_type | 150 | input | string |  |  |  |
+| Modbus Table Version | modbus_table_version | 175 | input | uint16 |  |  |  |
+| Firmware | firmware | 200 | input | string |  |  |  |
+| Number Of Sockets | number_of_sockets | 225 | input | uint16 |  |  |  |
+| Ocpp State | ocpp_state | 250 | input | uint16 |  |  |  |
+| Status | status | 275 | input | string |  |  |  |
+| Cable Status | cable_status | 300 | input | uint16 |  |  |  |
+| Voltage Phase 1 | voltage_phase_1 | 301 | input | float32 | V |  |  |
+| Voltage Phase 2 | voltage_phase_2 | 303 | input | float32 | V |  |  |
+| Voltage Phase 3 | voltage_phase_3 | 305 | input | float32 | V |  |  |
+| Energy Meter Reading | energy_meter_reading | 307 | input | float32 | kWh | 1 |  |
+| Actual Max Current Phase 1 | actual_max_current_phase_1 | 1000 | input | float32 | A |  |  |
+| Actual Max Current Phase 2 | actual_max_current_phase_2 | 1002 | input | float32 | A |  |  |
+| Actual Max Current Phase 3 | actual_max_current_phase_3 | 1004 | input | float32 | A |  |  |
+| Current Phase 1 | current_phase_1 | 1006 | input | float32 | A |  |  |
+| Current Phase 2 | current_phase_2 | 1008 | input | float32 | A |  |  |
+| Current Phase 3 | current_phase_3 | 1010 | input | float32 | A |  |  |
+| Max Current Phase 1 | max_current_phase_1 | 1012 | holding | float32 | A |  |  |
+| Max Current Phase 2 | max_current_phase_2 | 1014 | holding | float32 | A |  |  |
+| Max Current Phase 3 | max_current_phase_3 | 1016 | holding | float32 | A |  |  |
+| Fallback Max Current Phase 1 | fallback_max_current_phase_1 | 1018 | holding | float32 | A |  |  |
+| Fallback Max Current Phase 2 | fallback_max_current_phase_2 | 1020 | holding | float32 | A |  |  |
+| Fallback Max Current Phase 3 | fallback_max_current_phase_3 | 1022 | holding | float32 | A |  |  |
+| Remaining Time Before Fallback | remaining_time_before_fallback | 1024 | holding | uint16 | s | 1 |  |
+| Station Phase Setup L1 | station_phase_setup_l1 | 1025 | holding | uint16 |  |  |  |
+| Station Phase Setup L2 | station_phase_setup_l2 | 1026 | holding | uint16 |  |  |  |
+| Station Phase Setup L3 | station_phase_setup_l3 | 1027 | holding | uint16 |  |  |  |
+| Availability | availability | 1028 | holding | uint16 |  |  |  |
 
-### Example Configuration
+### Controls
 
-```yaml
-# Basic Configuration
-prefix: "compleo_ebox"
-name: "Compleo eBox Professional"
+| Name | Unique ID | Type | Address | Input | Data | Unit | Scale | Condition |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Max Current Phase 1 | max_current_phase_1 | number | 1012 | holding | float32 | A |  |  |
+| Max Current Phase 2 | max_current_phase_2 | number | 1014 | holding | float32 | A |  |  |
+| Max Current Phase 3 | max_current_phase_3 | number | 1016 | holding | float32 | A |  |  |
 
-# Modbus Configuration
-host: "192.168.1.100"
-port: 502
-unit_id: 1
-```
+### Binary sensors
 
-## 📊 Features
+| Name | Unique ID | Type | Condition |
+| --- | --- | --- | --- |
+| Charging Active | charging_active | binary_sensor |  |
+| Cable Connected | cable_connected | binary_sensor |  |
 
-### ✅ Available Sensors
+### Calculated sensors
 
-#### 🔌 Charging Control
-- **Charging Status**: Active, paused, stopped, error
-- **Charging Current**: Real-time current draw (A)
-- **Charging Power**: Active power consumption (W)
-- **Charging Energy**: Total energy delivered (kWh)
+| Name | Unique ID | Type | Unit | Condition |
+| --- | --- | --- | --- | --- |
+| Total Current | total_current | sensor | A |  |
+| Charging Power | charging_power | sensor | W |  |
+| Max Total Current | max_total_current | sensor | A |  |
+| Max Charging Power | max_charging_power | sensor | W |  |
+| Charging Efficiency | charging_efficiency | sensor | % |  |
+| Average Voltage | average_voltage | sensor | V |  |
+| Voltage Imbalance | voltage_imbalance | sensor | % |  |
 
-#### ⚡ Electrical Parameters
-- **Phase A Current**: Current on phase A (A)
-- **Phase B Current**: Current on phase B (A)
-- **Phase C Current**: Current on phase C (A)
-- **Phase A Voltage**: Voltage on phase A (V) ⚠️ *Requires firmware 2.0.34+*
-- **Phase B Voltage**: Voltage on phase B (V) ⚠️ *Requires firmware 2.0.34+*
-- **Phase C Voltage**: Voltage on phase C (V) ⚠️ *Requires firmware 2.0.34+*
-- **Energy Meter Reading**: Total energy meter reading (kWh) ⚠️ *Requires firmware 2.0.35+*
-- **Grid Frequency**: AC frequency (Hz)
+## Additional information
 
-#### 🔋 Battery Information
-- **Battery Level**: Connected vehicle battery level (%)
-- **Battery Temperature**: Battery temperature (°C)
-- **Remaining Time**: Estimated time to full charge (min)
+<!-- mm-kept start -->
+Voltage imbalance stays unavailable when a phase voltage is outside 150–280 V, or when the spread between phases is above 50%. A bad read then does not enter history.
 
-#### 📊 Energy Statistics
-- **Daily Energy**: Energy delivered today (kWh)
-- **Total Energy**: Total energy delivered (kWh)
-- **Session Energy**: Current session energy (kWh)
+Phase current limits are float32 values.
 
-#### 🛡️ Safety & Status
-- **Error Status**: Current error state
-- **Temperature**: Wallbox temperature (°C)
-- **Communication Status**: Modbus connection status
-
-### 🔧 Controls
-
-#### ⚡ Charging Control
-- **Start Charging**: Initiate charging session
-- **Stop Charging**: Stop current charging session
-- **Pause Charging**: Pause charging temporarily
-
-#### 🔌 Current Settings
-- **Max Current**: Set maximum charging current (A)
-- **Fallback Current**: Set fallback current limit (A)
-- **Dynamic Current**: Enable/disable dynamic current adjustment
-
-#### ⚙️ Operating Modes
-- **Operating Mode**: Auto, manual, scheduled
-- **Load Management**: Enable/disable load balancing
-- **Grid Protection**: Enable/disable grid protection
-
-### 📈 Calculated Sensors
-
-#### ⚡ Power Calculations
-- **Total Power**: Sum of all phase powers (W)
-- **Power Factor**: Overall power factor
-- **Efficiency**: Charging efficiency (%)
-
-#### 🔋 Battery Calculations
-- **Charging Rate**: Energy per hour (kWh/h)
-- **Time to Full**: Estimated completion time
-- **Cost Calculation**: Charging cost based on tariff
-
-## 📋 Complete Entity Reference
-
-This section contains all entities that will be created by this template, including Modbus register addresses and unique IDs.
-
-### Sensors (Read-only)
-
-| Address | Name | Unique ID | Firmware Requirement |
-|---------|------|-----------|----------------------|
-| 0 | ID | id | All versions |
-| 25 | Serial Number | serial_number | All versions |
-| 50 | Active Protocol | active_protocol | All versions |
-| 100 | Manufacturer | manufacturer | All versions |
-| 200 | Firmware | firmware | All versions |
-| 275 | Status | status | All versions |
-| 300 | Cable Status | cable_status | All versions |
-| 301 | Voltage Phase 1 | voltage_phase_1 | **2.0.35+** |
-| 303 | Voltage Phase 2 | voltage_phase_2 | **2.0.35+** |
-| 305 | Voltage Phase 3 | voltage_phase_3 | **2.0.35+** |
-| 307 | Energy Meter Reading | energy_meter_reading | **2.0.35+** |
-| 1000 | Actual Max Current Phase 1 | actual_max_current_phase_1 | All versions |
-| 1002 | Actual Max Current Phase 2 | actual_max_current_phase_2 | All versions |
-| 1004 | Actual Max Current Phase 3 | actual_max_current_phase_3 | All versions |
-| 1006 | Current Phase 1 | current_phase_1 | All versions |
-| 1008 | Current Phase 2 | current_phase_2 | All versions |
-| 1010 | Current Phase 3 | current_phase_3 | All versions |
-
-### Controls (Read/Write)
-
-| Address | Name | Unique ID |
-|---------|------|-----------|
-| 1012 | Max Current Phase 1 | max_current_phase_1 |
-| 1014 | Max Current Phase 2 | max_current_phase_2 |
-| 1016 | Max Current Phase 3 | max_current_phase_3 |
-
-**Tip (Option B):** Use `Max Current Phase 1` as your master value and mirror it to phase 2/3 with an automation.
-
-### Calculated Sensors
-
-| Address | Name | Unique ID | Firmware Requirement |
-|---------|------|-----------|----------------------|
-| - | Total Current | total_current | All versions |
-| - | Charging Power | charging_power | All versions |
-| - | Max Total Current | max_total_current | All versions |
-| - | Max Charging Power | max_charging_power | All versions |
-| - | Charging Efficiency | charging_efficiency | All versions |
-| - | Average Voltage | average_voltage | **2.0.34+** |
-| - | Voltage Imbalance | voltage_imbalance | **2.0.34+** |
-
-### Binary Sensors
-
-| Address | Name | Unique ID |
-|---------|------|-----------|
-| - | Charging Active | charging_active |
-| - | Cable Connected | cable_connected |
-
-**Note:** Address "-" indicates that the entity is calculated or derived from other entities and does not have a direct Modbus register address.
-
-## 🔧 Installation
-
-### 1. Template Selection
-1. Open Home Assistant
-2. Go to **Settings** → **Devices & Services**
-3. Click **Add Integration**
-4. Search for **Modbus Manager**
-5. Select **Compleo eBox Professional** template
-
-### 2. Configuration
-1. Enter device **prefix** (e.g., "compleo_ebox")
-2. Enter device **name** (e.g., "Compleo eBox Professional")
-3. Configure **Modbus connection**:
-   - Host: IP address of wallbox
-   - Port: 502 (default)
-   - Unit ID: 1 (default)
-
-### 3. Verification
-1. Check all sensors are created
-2. Verify charging control works
-3. Test current limit adjustments
-
-### 4. Optional: Sync all phase current limits from one control
-
-If you want a single "master" current setting without adding new template entities, you can use `number.{PREFIX}_max_current_phase_1` as source and mirror the same value to phase 2 and phase 3.
-
-```yaml
-alias: "Compleo eBox - Sync max current to all phases"
-description: "Use max_current_phase_1 as master and mirror to phase 2/3 via number.set_value"
-trigger:
-  - platform: state
-    entity_id: number.{PREFIX}_max_current_phase_1
-    for: "00:00:01"
-condition:
-  - condition: template
-    value_template: "{{ trigger.to_state is not none and trigger.to_state.state not in ['unknown', 'unavailable'] }}"
-action:
-  - variables:
-      target_current: "{{ trigger.to_state.state | float(0) }}"
-  - service: number.set_value
-    target:
-      entity_id: number.{PREFIX}_max_current_phase_2
-    data:
-      value: "{{ target_current }}"
-  - service: number.set_value
-    target:
-      entity_id: number.{PREFIX}_max_current_phase_3
-    data:
-      value: "{{ target_current }}"
-mode: restart
-```
-
-**Notes:**
-- Replace `{PREFIX}` with your configured entity prefix (usually lowercase in Home Assistant entity IDs, e.g. `ebox`).
-- This variant uses Home Assistant number entities and does not require direct `modbus.write_register` calls.
-- This block is for **UI Automation YAML mode** (no `automation:` wrapper).
-
-## 🚨 Troubleshooting
-
-### Common Issues
-
-#### Connection Problems
-- **Modbus Timeout**: Check network connectivity
-- **Wrong Unit ID**: Verify Modbus unit ID
-- **Port Blocked**: Ensure port 502 is open
-
-#### Sensor Issues
-- **No Data**: Check Modbus register addresses
-- **Wrong Values**: Verify data type and scaling
-- **Missing Sensors**: Check template validation
-
-### Debug Steps
-
-1. **Check Modbus Connection**:
-   ```bash
-   # Test Modbus connectivity
-   telnet [IP_ADDRESS] 502
-   ```
-
-2. **Verify Register Access**:
-   ```bash
-   # Test register reading
-   modbus read [IP_ADDRESS] 502 1 40001 10
-   ```
-
-3. **Check Home Assistant Logs**:
-   ```yaml
-   # Enable debug logging
-   logger:
-     default: info
-     custom_components.modbus_manager: debug
-   ```
-
-
-## 🙏 Acknowledgments
-
-- **Compleo** for providing Modbus documentation
-- **Home Assistant Community** for integration support
-- **EV Charging Community** for testing and feedback
+Writing the max current on one phase can make the wallbox copy that value to the other phases. If the other limits stay unchanged, mirror Max Current Phase 1 to phase 2 and phase 3 with an automation (`number.set_value`).
+<!-- mm-kept end -->
