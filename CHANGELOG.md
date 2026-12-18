@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Examples**: The README has one automation a user can paste. It notifies when daily PV generation reaches 10 kWh.
 - **Known limitations**: The README lists the integration limits, including one TCP session per host, WiNet, Generic Device, Combined Device, the Home Assistant minimum, and recorder history.
 - **Troubleshooting**: The README walks through unavailable entities, a missed identify, a used host and port, TLS port 516, a serial port conflict, and the log filter.
+- **Examples and troubleshooting**: The long YAML and the troubleshooting paths live in `docs/EXAMPLES.md` and `docs/TROUBLESHOOTING.md`. The README keeps a short summary and the links.
+- **Use cases**: The README says how to read a device, change a template limit, combine two hubs, and map an unlisted device.
 - **Sungrow SHx**: The device page follows the template. Connection type, protocol version, meter, wallbox, and battery choices stay explained, including the mkaiser entity-id exception.
 - **Sungrow SG**: The device page follows the template. Phase, MPPT, and string counts come from the selected model. WiNet hides registers the dongle does not forward.
 - **Sungrow SBR/SBH**: The device page follows the template. WiNet uses the forwarded unit id. Cell diagnostics from 10756 stay off that path.

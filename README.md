@@ -82,6 +82,17 @@ To remove the integration files, open HACS, go to **Integrations**, open Modbus 
 - **Cross-hub Combined Device** (since **1.0.11**): Optional virtual entry linking two hubs (e.g. Sungrow inverter + iHomeManager) for aggregated metrics and house-level consumed energy — see [Combined Device](docs/README_Combined_Device.md)
 - **Generic Device (PoC)**: Configure an unknown Modbus device in the UI (**Create a generic device** or **Add device**). Options: add / edit / remove registers, **map** / **flags** / select **options**, **translation_key**, **enabled_by_default**, YAML export. See [Generic Device](docs/README_generic_device.md).
 
+## Use cases
+
+Once a device is in Home Assistant, you can:
+
+- Read an inverter or meter. Add a hub with **Identify a device** or **Choose a template myself**.
+- Change a limit the template exposes, such as a battery or charger setpoint. Use the same hub. The control is a number, select, or switch on that device.
+- Show two hubs as one unit, for example an inverter and an iHomeManager. Add a **Combined Device**. It does no extra Modbus I/O.
+- Map a device that has no template. Add a hub with **Create a generic device**, or add a Generic Device on an existing hub.
+
+The [Wiki user guide](https://github.com/TCzerny/ha-modbus-manager/wiki/User-Guide) has the longer walkthrough.
+
 ## 🔌 Supported Devices
 
 ### ✅ Supported
@@ -371,31 +382,7 @@ Cyclic writes for controls that time out on the device are separate from polling
 
 ## Examples
 
-Use a sensor or switch from this integration in an automation. Create the automation under **Settings** → **Automations & scenes**. Replace the entity id with the one on your device page. The default Sungrow prefix `SG` gives `sensor.sg_daily_pv_generation`. Daily PV generation is on the Slow group, so the trigger can lag by up to that interval.
-
-### Notify when daily PV generation reaches 10 kWh
-
-- **Trigger**: Numeric state of daily PV generation above 10
-- **Condition**: The same sensor is neither unavailable nor unknown
-- **Action**: Create a persistent notification
-
-```yaml
-alias: Notify when daily PV generation reaches 10 kWh
-triggers:
-  - trigger: numeric_state
-    entity_id: sensor.sg_daily_pv_generation
-    above: 10
-conditions:
-  - condition: template
-    value_template: "{{ states('sensor.sg_daily_pv_generation') not in ['unavailable', 'unknown'] }}"
-actions:
-  - action: persistent_notification.create
-    data:
-      title: Daily PV generation
-      message: Daily PV generation reached 10 kWh.
-```
-
-Dashboard samples stay in [Dashboard Examples](Dashboard-Examples/README.md). Those files are Lovelace cards, not automations.
+One automation notifies when daily PV generation reaches 10 kWh. The YAML to paste is in [Examples](docs/EXAMPLES.md). Dashboard samples stay in [Dashboard Examples](Dashboard-Examples/README.md).
 
 ## 📊 Available Templates
 
@@ -417,53 +404,7 @@ These are limits of the integration or of the device path. Bugs belong in the [i
 
 ## Troubleshooting
 
-Each path starts with what you see, then what to check, then what to do next. Service failures are in [Services](docs/SERVICES.md).
-
-### Entities are unavailable
-
-The device page shows entities as unavailable.
-
-Check that the host answers on the configured port, and that no second client holds the same gateway. Look for a line from `custom_components.modbus_manager` in the log.
-
-Wait for the next read. On Home Assistant 2026.9 and newer that read reconnects. Do not reload the config entry just because the link dropped. If the read still fails, correct host, port, slave, timeout, or message wait in **Configure**.
-
-### Identify a device finds nothing
-
-Identify opens the template picker, or the form stays on the connection step with **Failed to connect**.
-
-Check host, port, and that the device answers Modbus TCP. Serial RTU is not identified on that form.
-
-Choose **Choose a template myself**, or tick that box on the confirm step, and finish setup with the template, slave, and connection type you know.
-
-### Host and port already used
-
-Adding a device on a host and port that already has a hub attaches the device to that hub. Changing host or port in **Configure** shows **Another Modbus Manager hub already uses this host and port.**
-
-Check **Settings** → **Devices & Services** for the hub that already owns that endpoint.
-
-Add the new device on the existing hub. Pick a free host and port if this must be a separate hub.
-
-### TLS on port 516
-
-The Sungrow wallbox on its own LAN does not answer Modbus on port 502.
-
-Check that Home Assistant is 2026.9 or newer, TLS is on, the port is 516, and the slave is 248. Use the charger IP, not the inverter or WiNet IP. Do not open this link while iHomeManager already holds charger port 516.
-
-See [AC wallbox connection](docs/README_sungrow_wallbox_connection.md).
-
-### Serial port conflict
-
-Setup or polling fails on a serial path, or the log says the port is busy.
-
-Check that the port path exists and that baud, parity, and slave match the device. Only one process can open the USB-RS485 adapter.
-
-Stop the other integration or hub that uses that port, including Core `modbus:` YAML, then retry.
-
-### Where the log line is
-
-Open **Settings** → **System** → **Logs**. Filter for `custom_components.modbus_manager`.
-
-To raise the detail, set that logger to `debug` in the Home Assistant logger configuration, reproduce the problem, then set it back.
+If entities are unavailable, identify finds nothing, a host and port are already used, TLS on port 516 fails, or a serial port is busy, follow [Troubleshooting](docs/TROUBLESHOOTING.md). Logs use `custom_components.modbus_manager`. Service failures are in [Services](docs/SERVICES.md).
 
 ## 🤝 Contributing
 
@@ -478,6 +419,8 @@ The repo file [`CONTRIBUTING.md`](CONTRIBUTING.md) is a short entry point with t
 - **[GitHub Wiki](https://github.com/TCzerny/ha-modbus-manager/wiki)** — User guide, template YAML reference, capabilities, migrations. **Device-specific** register and model docs live only in this repo (`docs/README_*.md` below).
 - **[Template reference (Wiki)](https://github.com/TCzerny/ha-modbus-manager/wiki/Template-Reference)** — Full YAML template documentation
 - **[docs/SERVICES.md](docs/SERVICES.md)** — Integration services reference
+- **[Examples](docs/EXAMPLES.md)** — One automation to paste, plus the dashboard samples
+- **[Troubleshooting](docs/TROUBLESHOOTING.md)** — Unavailable entities, identify, host and port, TLS 516, serial, logs
 - **[Cyclic writes](docs/KEEPALIVE.md)** — Controls that must be written again on an interval
 - **[Template read groups](docs/TEMPLATE_READ_GROUPS.md)** — Optional Modbus transaction boundaries
 - **[Sungrow SHx Dynamic](docs/README_sungrow_shx_dynamic.md)** - Complete dynamic template documentation
