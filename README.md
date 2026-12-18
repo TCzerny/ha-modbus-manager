@@ -401,11 +401,19 @@ Dashboard samples stay in [Dashboard Examples](Dashboard-Examples/README.md). Th
 
 **Device-specific** register and model documentation lives in [`docs/`](docs/) (linked from the [Wiki home](https://github.com/TCzerny/ha-modbus-manager/wiki) and below). **General** guides and the **template YAML reference** are on the [GitHub Wiki](https://github.com/TCzerny/ha-modbus-manager/wiki).
 
-## 🚧 Known Issues
+## Known limitations
 
-### Offline Devices
-- If the Modbus host is unreachable, entities show as **unavailable** (standard HA behavior).
-- Home Assistant’s Modbus hub retries the TCP connection every 60 seconds (Core behavior).
+These are limits of the integration or of the device path. Bugs belong in the [issue tracker](https://github.com/TCzerny/ha-modbus-manager/issues).
+
+- Home Assistant 2025.4.0 is the minimum. See `hacs.json`.
+- Several units on one host and port share one TCP session. A second client on the same gateway can fail. Enable **Reuse test connection for polling** when the gateway rejects a second connection.
+- On Home Assistant 2026.9 and newer, FC43 identification uses a temporary unit on that shared link. It does not open a second session.
+- WiNet-S often allows one TCP client. Path limits for a device stay on that device page, for example [Sungrow SHx](docs/README_sungrow_shx_dynamic.md), [SBR/SBH](docs/README_sungrow_sbr_battery.md), and [AC wallbox connection](docs/README_sungrow_wallbox_connection.md).
+- A [Generic Device](docs/README_generic_device.md) reads holding and input registers only. Coils and discrete inputs are out.
+- A [Combined Device](docs/README_Combined_Device.md) does no Modbus I/O. It only combines the two source hubs.
+- If the host is unreachable, entities show as unavailable. On Home Assistant 2026.9 and newer, the next read reconnects. The config entry is not reloaded.
+- Recorder history follows `entity_id`. A new `entity_id` starts a new history. See [Entity ID strategy](docs/ENTITY_ID_STRATEGY.md).
+- Device-only limits stay on the device pages listed under Supported Devices.
 
 ## 🤝 Contributing
 
