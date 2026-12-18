@@ -8,7 +8,7 @@ display_name: "Solvis SC3 Heating Control"
 description: "Template for Solvis SC2/SC3 heating controllers. Supports temperature sensors (S1-S16), flow sensors (S17-S18), pump controls (A1-A9), and heating circuit management via Modbus TCP."
 manufacturer: "Solvis"
 model: "SC3"
-version: 1.0.5
+version: 1.0.6
 default_prefix: "SC3"
 default_slave_id: 1
 type: "heating_control"
@@ -536,7 +536,7 @@ sensors:
     data_type: "uint16"
     precision: 1
     unit_of_measurement: "L/min"
-    device_class: None
+    device_class: volume_flow_rate
     state_class: "measurement"
     scan_group: medium
     mm_group: "heating_flow"
@@ -551,7 +551,7 @@ sensors:
     data_type: "uint16"
     precision: 1
     unit_of_measurement: "L/min"
-    device_class: None
+    device_class: volume_flow_rate
     state_class: "measurement"
     scan_group: medium
     mm_group: "heating_flow"
@@ -568,7 +568,7 @@ sensors:
     scale: 0.1
     precision: 1
     unit_of_measurement: "V"
-    device_class: None
+    device_class: voltage
     state_class: "measurement"
     scan_group: medium
     mm_group: "heating_analog"
@@ -583,7 +583,7 @@ sensors:
     scale: 0.1
     precision: 1
     unit_of_measurement: "V"
-    device_class: None
+    device_class: voltage
     state_class: "measurement"
     scan_group: medium
     mm_group: "heating_analog"
@@ -598,7 +598,7 @@ sensors:
     scale: 0.1
     precision: 1
     unit_of_measurement: "V"
-    device_class: None
+    device_class: voltage
     state_class: "measurement"
     scan_group: medium
     mm_group: "heating_analog"
@@ -1090,6 +1090,7 @@ controls:
     max_value: 65
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1107,6 +1108,7 @@ controls:
     max_value: 75
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1123,6 +1125,7 @@ controls:
     max_value: 75
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1140,6 +1143,7 @@ controls:
     max_value: 50
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1156,6 +1160,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1172,6 +1177,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1188,6 +1194,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1223,6 +1230,7 @@ controls:
     max_value: 75
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1240,6 +1248,7 @@ controls:
     max_value: 75
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1258,6 +1267,7 @@ controls:
     max_value: 50
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1275,6 +1285,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1292,6 +1303,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1309,6 +1321,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1414,6 +1427,7 @@ controls:
     max_value: 75
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1431,6 +1445,7 @@ controls:
     max_value: 75
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1448,6 +1463,7 @@ controls:
     max_value: 50
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1465,6 +1481,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1482,6 +1499,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1499,6 +1517,7 @@ controls:
     max_value: 30
     step: 1
     unit_of_measurement: "°C"
+    device_class: "temperature"
     mode: "box"
     scan_group: medium
     mm_group: "heating_control"
@@ -1748,7 +1767,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:pump"
-    device_class: None
+    device_class: running
     # Value > 0 means pump is on
 
   - name: "Wärmepumpe Ladepumpe (A2)"
@@ -1761,7 +1780,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:pump"
-    device_class: None
+    device_class: running
     # Value > 0 means pump is on
 
   - name: "HKR1 Pumpe (A3)"
@@ -1773,7 +1792,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:pump"
-    device_class: None
+    device_class: running
     # Value > 0 means pump is on
 
   - name: "HKR2 Pumpe (A4)"
@@ -1786,7 +1805,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:pump"
-    device_class: None
+    device_class: running
     # Value > 0 means pump is on
 
   - name: "Ausgang A5"
@@ -1799,7 +1818,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:gauge"
-    device_class: None
+    device_class: running
     # Value > 0 means output is active
 
   - name: "Ausgang A6"
@@ -1812,7 +1831,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:gauge"
-    device_class: None
+    device_class: running
     # Value > 0 means output is active
 
   - name: "Ausgang A7"
@@ -1825,7 +1844,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:gauge"
-    device_class: None
+    device_class: running
     # Value > 0 means output is active
 
   - name: "HKR1 Mischer Heizkreis auf (A8)"
@@ -1837,7 +1856,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:valve"
-    device_class: None
+    device_class: opening
     # Value > 0 means mixer is open
 
   - name: "HKR1 Mischer Heizkreis zu (A9)"
@@ -1862,7 +1881,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:valve"
-    device_class: None
+    device_class: opening
     # Value > 0 means mixer is open
 
   - name: "HKR2 Mischer Heizkreis zu (A11)"
@@ -1887,7 +1906,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:fire"
-    device_class: None
+    device_class: running
     # Value > 0 means burner is on
 
   - name: "Wärmepumpe Heizstab Stufe 2 & 3 (A13)"
@@ -1900,7 +1919,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:radiator"
-    device_class: None
+    device_class: heat
     # Value > 0 means heating rod is active
 
   - name: "Wärmepumpe Umschaltventil (A14)"
@@ -1913,7 +1932,7 @@ binary_sensors:
     scan_group: medium
     mm_group: "heating_status"
     icon: "mdi:valve"
-    device_class: None
+    device_class: opening
     # Value > 0 means diverter valve is active
 
   # Analog Output Status (available since v1.1.0)

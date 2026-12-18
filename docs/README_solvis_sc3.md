@@ -11,7 +11,7 @@
 - **Default prefix**: SC3
 - **Default slave ID**: 1
 - **Firmware**: SC3
-- **Template version**: 1.0.5
+- **Template version**: 1.0.6
 - **Description**: Template for Solvis SC2/SC3 heating controllers. Supports temperature sensors (S1-S16), flow sensors (S17-S18), pump controls (A1-A9), and heating circuit management via Modbus TCP.
 
 ## Dynamic Configuration

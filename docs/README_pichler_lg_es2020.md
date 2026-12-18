@@ -10,7 +10,7 @@
 - **Type**: ventilation
 - **Default prefix**: pichler_lg
 - **Default slave ID**: 20
-- **Template version**: 1.4.0
+- **Template version**: 1.4.1
 - **Description**: Shared ES2020 Modbus interface documented for Pichler LG350, LG450, LG740, and LG1000 ventilation units.
 
 ## Dynamic Configuration

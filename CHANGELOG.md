@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Keepalive: `clamp_floor`**: A user-set floor (configuration number, restored after a restart, 0 = off unless the template sets a higher minimum) that the max clamp does not go below. On the KOSTAL PLENTICORE G3 it is *Battery Minimum SoC Floor* (5–100 %, default 5, the register minimum): the minimum SoC follows the SoC down only to the floor and holds it there. See [cyclic writes](docs/KEEPALIVE.md).
 - **Diagnostics**: The config entry and the device page can download diagnostics. Host, serial, and similar identity values are redacted. Power and energy states stay.
 
+### 🔧 Improved
+
+- **Device class**: Binary sensors use the template device class. Solvis SC3 1.0.6 sets voltage on analog inputs 33042–33044, temperature on the °C controls, and running/opening/heat on A1–A14. Sungrow SHx 1.2.35 sets battery on SoC/SoH 13024 and power, energy, or current on the export, battery, and wallbox limits. Sungrow SG 1.3.4 sets power and current on 5011–5013 and power on Exporting power. Sungrow AC011E 1.1.7 sets energy on charging energy 21309. Growatt 1.0.3 sets battery on stop SOC 3037 and 3048. KOSTAL PLENTICORE G3 0.2.1 sets battery on SoC 1042/1044 and SoH 40428. KOSTAL Smart Energy Meter 0.1.1 sets reactive energy on 522 and 526. Heidelberg Energy Control 1.0.2 sets apparent power on charging power 14. Pichler LG ES2020 1.4.1 sets volume flow rate on the m³/h rows and running on External Level 3 Active.
+
 ### 🐛 Fixed
 
 - **Battery options**: A battery template that does not load as a mapping no longer stops the battery form.

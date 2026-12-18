@@ -9,7 +9,7 @@ description: "Shared ES2020 Modbus interface documented for Pichler LG350, LG450
 manufacturer: "Pichler"
 model: "LG ES2020 (LG350/LG450/LG740/LG1000)"
 type: "ventilation"
-version: 1.4.0
+version: 1.4.1
 default_prefix: "pichler_lg"
 default_slave_id: 20
 
@@ -154,6 +154,7 @@ sensors:
     data_type: uint16
     precision: 0
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     state_class: measurement
     scan_group: fast
     mm_group: "airflow"
@@ -167,6 +168,7 @@ sensors:
     data_type: uint16
     precision: 0
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     state_class: measurement
     scan_group: fast
     mm_group: "airflow"
@@ -229,6 +231,7 @@ sensors:
     input_type: input
     data_type: uint16
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     state_class: measurement
     scan_group: medium
     entity_category: diagnostic
@@ -242,6 +245,7 @@ sensors:
     input_type: input
     data_type: uint16
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     state_class: measurement
     scan_group: medium
     entity_category: diagnostic
@@ -442,6 +446,7 @@ binary_sensors:
     input_type: input
     data_type: boolean
     scan_group: medium
+    device_class: "running"
     icon: "mdi:fan-plus"
 
   # Documented ES2020 fault/status inputs. All use 0 = no alarm, 1 = alarm.
@@ -664,6 +669,7 @@ controls:
     max_value: 1000
     step: 1
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     scan_group: slow
     entity_category: config
     icon: "mdi:fan"
@@ -680,6 +686,7 @@ controls:
     max_value: 1000
     step: 1
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     scan_group: slow
     entity_category: config
     icon: "mdi:fan"
@@ -696,6 +703,7 @@ controls:
     max_value: 1000
     step: 1
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     scan_group: slow
     entity_category: config
     icon: "mdi:fan"
@@ -712,6 +720,7 @@ controls:
     max_value: 1000
     step: 1
     unit_of_measurement: "m³/h"
+    device_class: "volume_flow_rate"
     scan_group: slow
     entity_category: config
     icon: "mdi:fan"

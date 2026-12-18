@@ -238,6 +238,10 @@ class ModbusCoordinatorBinarySensor(ModbusEntity, BinarySensorEntity):
             default_category=EntityCategory.DIAGNOSTIC,
         )
         self._attr_icon = register_config.get("icon")
+        device_class = register_config.get("device_class")
+        if device_class in (None, "", "None"):
+            device_class = None
+        self._attr_device_class = device_class
 
         # Minimize extra_state_attributes - only include static/essential attributes
         # Ensure slave_id is in register_config for base attributes

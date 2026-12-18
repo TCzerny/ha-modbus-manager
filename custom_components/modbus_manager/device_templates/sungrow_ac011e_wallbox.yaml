@@ -10,7 +10,7 @@ display_name: "Sungrow AC011E Wallbox"
 description: "Sungrow AC011E-01 EV wallbox (L1). Supports AC007-00, AC011E-01, AC22E-01."
 manufacturer: "Sungrow"
 model: "AC007 / AC011 / AC22"
-version: 1.1.6
+version: 1.1.7
 default_prefix: "WB"
 default_slave_id: 3
 # WiNet-S hub: forwarding Modbus ID from the dongle device list (often 2 or 3).
@@ -249,6 +249,7 @@ sensors:
     swap: word
     scale: 1
     unit_of_measurement: "Wh"
+    device_class: "energy"
     state_class: "measurement"
     scan_group: medium
     mm_group: "EV_charging_status"

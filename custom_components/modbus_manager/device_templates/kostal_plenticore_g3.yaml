@@ -40,7 +40,7 @@ description: "Template for KOSTAL PLENTICORE G3 hybrid inverters: PV, AC, batter
 manufacturer: "KOSTAL"
 model: "PLENTICORE G3"
 type: "PV_Hybrid_Inverter"
-version: 0.2.0
+version: 0.2.1
 default_prefix: "kostal"
 default_slave_id: 71
 
@@ -182,8 +182,8 @@ sensors:
   - {name: "Battery DC Setpoint", unique_id: "battery_dc_setpoint", translation_key: "battery_dc_setpoint", address: 1034, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "W", device_class: power, state_class: measurement, precision: 0, scan_group: medium, entity_category: diagnostic, enabled_by_default: false}
   - {name: "Battery Max Charge Power Limit", unique_id: "battery_max_charge_limit", translation_key: "battery_max_charge_limit", address: 1038, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "W", device_class: power, state_class: measurement, precision: 0, scan_group: medium, entity_category: diagnostic, enabled_by_default: false}
   - {name: "Battery Max Discharge Power Limit", unique_id: "battery_max_discharge_limit", translation_key: "battery_max_discharge_limit", address: 1040, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "W", device_class: power, state_class: measurement, precision: 0, scan_group: medium, entity_category: diagnostic, enabled_by_default: false}
-  - {name: "Battery Minimum SoC", unique_id: "battery_min_soc", translation_key: "battery_min_soc", address: 1042, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "%", precision: 0, scan_group: medium, entity_category: diagnostic, enabled_by_default: false}
-  - {name: "Battery Maximum SoC", unique_id: "battery_max_soc", translation_key: "battery_max_soc", address: 1044, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "%", precision: 0, scan_group: slow, entity_category: diagnostic, enabled_by_default: false}
+  - {name: "Battery Minimum SoC", unique_id: "battery_min_soc", translation_key: "battery_min_soc", address: 1042, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "%", device_class: battery, precision: 0, scan_group: medium, entity_category: diagnostic, enabled_by_default: false}
+  - {name: "Battery Maximum SoC", unique_id: "battery_max_soc", translation_key: "battery_max_soc", address: 1044, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "%", device_class: battery, precision: 0, scan_group: slow, entity_category: diagnostic, enabled_by_default: false}
 
   # Energy counters (0x416-0x42A)
   - {name: "Total DC Charge Energy", unique_id: "total_dc_charge_energy", translation_key: "total_dc_charge_energy", address: 1046, input_type: holding, read_function_code: 3, data_type: float32, count: 2, byte_order: big, swap: word, unit_of_measurement: "Wh", device_class: energy, state_class: total_increasing, precision: 0, scan_group: slow}
@@ -212,7 +212,7 @@ sensors:
   # SunSpec meter totals (G3 SW >= 3.04.01), U32 high word first
   - {name: "Total Energy Exported", unique_id: "total_energy_exported", translation_key: "total_exported_energy", address: 40346, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "Wh", device_class: energy, state_class: total_increasing, precision: 0, scan_group: slow}
   - {name: "Total Energy Imported", unique_id: "total_energy_imported", translation_key: "total_imported_energy", address: 40354, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "Wh", device_class: energy, state_class: total_increasing, precision: 0, scan_group: slow}
-  - {name: "Battery SoH", unique_id: "battery_soh", translation_key: "battery_state_of_health", address: 40428, input_type: holding, read_function_code: 3, data_type: uint16, unit_of_measurement: "%", precision: 0, scan_group: slow, entity_category: diagnostic, enabled_by_default: false}
+  - {name: "Battery SoH", unique_id: "battery_soh", translation_key: "battery_state_of_health", address: 40428, input_type: holding, read_function_code: 3, data_type: uint16, unit_of_measurement: "%", device_class: battery, precision: 0, scan_group: slow, entity_category: diagnostic, enabled_by_default: false}
 
 # External battery management (spec 3.4). Requires register 1080 = 2 (external via
 # Modbus) and cyclic writes within the web UI timeout. See the header notes.
@@ -308,6 +308,7 @@ controls:
     byte_order: big
     swap: word
     unit_of_measurement: "%"
+    device_class: "battery"
     min_value: 5
     max_value: 100
     step: 1

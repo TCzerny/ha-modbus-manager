@@ -10,7 +10,7 @@
 - **Type**: energy_meter
 - **Default prefix**: ksem
 - **Default slave ID**: 1
-- **Template version**: 0.1.0
+- **Template version**: 0.1.1
 - **Description**: Read-only template for the KOSTAL Smart Energy Meter G1/G2: grid power, per-phase values, energy counters and the KOSTAL energy flow block.
 
 ## Dynamic Configuration

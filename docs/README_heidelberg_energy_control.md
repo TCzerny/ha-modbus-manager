@@ -11,7 +11,7 @@
 - **Default prefix**: HEC
 - **Default slave ID**: 1
 - **Firmware**: 1.0.8
-- **Template version**: 1.0.1
+- **Template version**: 1.0.2
 - **Description**: Amperfied Heidelberg Energy Control Wallbox EV Charger (Modbus RTU)
 
 ## Dynamic Configuration

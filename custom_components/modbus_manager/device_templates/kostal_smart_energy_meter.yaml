@@ -26,7 +26,7 @@ description: "Read-only template for the KOSTAL Smart Energy Meter G1/G2: grid p
 manufacturer: "KOSTAL"
 model: "Smart Energy Meter"
 type: "energy_meter"
-version: 0.1.0
+version: 0.1.1
 default_prefix: "ksem"
 default_slave_id: 1
 
@@ -87,8 +87,8 @@ sensors:
   # so the template reads the lower 32 bits (address + 2), valid up to 429.4 MWh per counter.
   - {name: "Active Energy Import", unique_id: "active_energy_import", translation_key: "active_energy_import", address: 514, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "Wh", device_class: energy, state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow}
   - {name: "Active Energy Export", unique_id: "active_energy_export", translation_key: "active_energy_export", address: 518, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "Wh", device_class: energy, state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow}
-  - {name: "Reactive Energy Import", unique_id: "reactive_energy_import", translation_key: "reactive_energy_import", address: 522, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "varh", state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}
-  - {name: "Reactive Energy Export", unique_id: "reactive_energy_export", translation_key: "reactive_energy_export", address: 526, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "varh", state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}
+  - {name: "Reactive Energy Import", unique_id: "reactive_energy_import", translation_key: "reactive_energy_import", address: 522, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "varh", device_class: reactive_energy, state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}
+  - {name: "Reactive Energy Export", unique_id: "reactive_energy_export", translation_key: "reactive_energy_export", address: 526, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "varh", device_class: reactive_energy, state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}
   - {name: "Apparent Energy Import", unique_id: "apparent_energy_import", translation_key: "apparent_energy_import", address: 546, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "VAh", state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}
   - {name: "Apparent Energy Export", unique_id: "apparent_energy_export", translation_key: "apparent_energy_export", address: 550, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "VAh", state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}
   - {name: "L1 Active Energy Import", unique_id: "l1_active_energy_import", translation_key: "l1_active_energy_import", address: 594, input_type: holding, read_function_code: 3, data_type: uint32, count: 2, byte_order: big, swap: none, unit_of_measurement: "Wh", device_class: energy, state_class: total_increasing, precision: 0, scale: 0.1, scan_group: slow, enabled_by_default: false}

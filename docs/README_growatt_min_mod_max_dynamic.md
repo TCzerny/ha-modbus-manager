@@ -11,7 +11,7 @@
 - **Default prefix**: Growatt
 - **Default slave ID**: 1
 - **Firmware**: 1.0.0
-- **Template version**: 1.0.2
+- **Template version**: 1.0.3
 - **Description**: Dynamic template for Growatt MIN, MOD, and MAX series hybrid inverters. Supports battery-enabled models with PV, grid, and battery monitoring.
 
 ## Dynamic Configuration

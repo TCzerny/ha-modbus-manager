@@ -10,7 +10,7 @@
 - **Type**: ev_charger
 - **Default prefix**: WB
 - **Default slave ID**: 3
-- **Template version**: 1.1.6
+- **Template version**: 1.1.7
 - **Detect slave IDs**: [3, 2, 4, 5]
 - **Description**: Sungrow AC011E-01 EV wallbox (L1). Supports AC007-00, AC011E-01, AC22E-01.
 

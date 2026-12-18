@@ -10,7 +10,7 @@
 - **Type**: PV_Hybrid_Inverter
 - **Default prefix**: kostal
 - **Default slave ID**: 71
-- **Template version**: 0.2.0
+- **Template version**: 0.2.1
 - **Description**: Template for KOSTAL PLENTICORE G3 hybrid inverters: PV, AC, battery, power meter and energy counters, plus optional external battery control (charge/discharge limit, minimum SoC) with cyclic writes.
 
 ## Dynamic Configuration
