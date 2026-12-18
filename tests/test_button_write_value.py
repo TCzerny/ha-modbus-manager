@@ -1,4 +1,4 @@
-"""Button press payload: button_press_value, then write_value, then 1."""
+"""Button press payload is button_press_value, otherwise 1."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ class ButtonWriteValueTests(unittest.TestCase):
             button_write_value({"button_press_value": 0, "write_value": 2}), 0
         )
 
-    def test_write_value_when_press_value_is_absent(self) -> None:
-        self.assertEqual(button_write_value({"write_value": 2}), 2)
+    def test_write_value_is_ignored(self) -> None:
+        self.assertEqual(button_write_value({"write_value": 2}), 1)
 
     def test_default_is_one(self) -> None:
         self.assertEqual(button_write_value({}), 1)

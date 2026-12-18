@@ -201,8 +201,8 @@ class GenericDeviceNormalizeTests(unittest.TestCase):
                 "write_value": 2,
             }
         )
-        self.assertNotIn("button_press_value", stop)
-        self.assertEqual(stop["write_value"], 2)
+        self.assertEqual(stop["button_press_value"], 1)
+        self.assertNotIn("write_value", stop)
         start = normalize_generic_register(
             {
                 "unique_id": "start_charge",

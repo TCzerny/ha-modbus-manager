@@ -437,11 +437,8 @@ def normalize_generic_register(row: dict[str, Any]) -> dict[str, Any]:
 
     if entity_type == "button":
         press = _optional_int(row.get("button_press_value"))
-        write_value = _optional_int(row.get("write_value"))
         if "button_press_value" in row and press is not None:
             normalized["button_press_value"] = press
-        elif write_value is not None:
-            normalized["write_value"] = write_value
         else:
             normalized["button_press_value"] = 1
 

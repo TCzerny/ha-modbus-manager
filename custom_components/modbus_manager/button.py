@@ -26,15 +26,12 @@ PARALLEL_UPDATES = 0
 def button_write_value(register_config: dict[str, Any]) -> Any:
     """Value written when the button is pressed.
 
-    ``button_press_value`` wins when that key is set, including 0.
-    Otherwise ``write_value`` is used. With neither key the press writes 1.
+    Only ``button_press_value`` is read, including 0. ``write_value`` belongs
+    to switches. A button without ``button_press_value`` writes 1.
     """
     press = register_config.get("button_press_value")
     if "button_press_value" in register_config and press is not None:
         return press
-    write_value = register_config.get("write_value")
-    if "write_value" in register_config and write_value is not None:
-        return write_value
     return 1
 
 
