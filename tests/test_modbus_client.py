@@ -376,6 +376,22 @@ def test_core_unit_reads_and_writes() -> None:
             unit_raised = True
         expect(unit_raised, "hub backend has no unit lookup")
         expect(await legacy.async_pb_call(1, 0, 1, "holding") is hub.pb_result)
+        expect(legacy.last_failure_keeps_last_value is False, "hub success")
+        hub.pb_result = SimpleNamespace(exception_code=4, registers=[])
+        expect(await legacy.async_pb_call(1, 0, 1, "holding") is hub.pb_result)
+        expect(legacy.last_failure_keeps_last_value is True, "hub 0x04 pdu")
+
+        async def _raise_04(*_args, **_kwargs):
+            raise type("ServerDeviceFailureError", (Exception,), {})("0x04")
+
+        hub.async_pb_call = _raise_04
+        try:
+            await legacy.async_pb_call(1, 0, 1, "holding")
+            raised_04 = False
+        except Exception:
+            raised_04 = True
+        expect(raised_04, "hub 0x04 still raises")
+        expect(legacy.last_failure_keeps_last_value is True, "hub 0x04 raise")
         legacy._hub = None
         await legacy.async_close()
 
@@ -429,6 +445,11 @@ def test_hub_backend_connect_and_sunspec() -> None:
             empty = await core.async_pymodbus_call(
                 1, 0, 1, mc.CALL_TYPE_REGISTER_HOLDING
             )
+            expect(core.last_failure_keeps_last_value is False, "timeout flag")
+            unit.fail = type("ServerDeviceFailureError", (Exception,), {})("0x04")
+            kept = await core.async_pb_call(1, 0, 1, mc.CALL_TYPE_REGISTER_HOLDING)
+            expect(kept is None)
+            expect(core.last_failure_keeps_last_value is True, "0x04 flag")
         expect(words == [11])
         expect(empty is None)
         bare = SimpleNamespace()

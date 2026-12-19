@@ -1266,3 +1266,54 @@ def test_coordinator_edge_paths() -> None:
         expect(registry.updated is None)
 
     asyncio.run(_run())
+
+
+def test_device_failure_does_not_count_as_repeated_no_response() -> None:
+    """Exception 0x04 keeps the last value and does not raise a repair."""
+
+    async def _run() -> None:
+        coord, hub = _coordinator()
+        span = RegisterRange(
+            start_address=13057,
+            end_address=13058,
+            registers=[
+                {
+                    "unique_id": "SH_max_soc",
+                    "slave_id": 1,
+                    "input_type": "holding",
+                    "scan_group": "medium",
+                    "address": 13057,
+                }
+            ],
+        )
+        noted: list[bool] = []
+
+        def _note(*_args, **kwargs):
+            noted.append(bool(kwargs.get("success")))
+
+        coord.range_failures.note = _note
+        hub.last_failure_keeps_last_value = True
+        with patch.object(coordinator_module, "hub_is_connected", return_value=True):
+            coord._note_range_read(span, success=False)
+        expect(noted == [], "0x04 stays quiet")
+        hub.last_failure_keeps_last_value = False
+        with patch.object(coordinator_module, "hub_is_connected", return_value=True):
+            coord._note_range_read(span, success=False)
+        expect(noted == [False], noted)
+
+        hub.fail = type("ServerDeviceFailureError", (Exception,), {})("0x04")
+        with patch.object(coordinator_module, "hub_is_connected", return_value=True):
+            expect(await coord._read_register_range(span) is None)
+        expect(hub.last_failure_keeps_last_value is True, "read marks 0x04")
+
+        class _Frozen:
+            __slots__ = ("async_pb_call",)
+
+        frozen = _Frozen()
+        frozen.async_pb_call = hub.async_pb_call
+        coord.hub = frozen
+        hub.fail = type("ServerDeviceFailureError", (Exception,), {})("0x04")
+        with patch.object(coordinator_module, "hub_is_connected", return_value=True):
+            expect(await coord._read_register_range(span) is None)
+
+    asyncio.run(_run())

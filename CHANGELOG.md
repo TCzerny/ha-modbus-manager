@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### ✨ Added
 
 - **Keepalive: `clamp_floor`**: A user-set floor (configuration number, restored after a restart, 0 = off unless the template sets a higher minimum) that the max clamp does not go below. On the KOSTAL PLENTICORE G3 it is *Battery Minimum SoC Floor* (5–100 %, default 5, the register minimum): the minimum SoC follows the SoC down only to the floor and holds it there. See [cyclic writes](docs/KEEPALIVE.md).
+- **Repairs**: A register range that fails several reads in a row raises a repair. It names the scan group and its seconds and points at Configure. The repair clears when a later read succeeds.
+- **Stale devices**: The device page can delete a registry device that is no longer on the hub. A configured device is still removed with Configure → Remove device.
 - **Diagnostics**: The config entry and the device page can download diagnostics. Host, serial, and similar identity values are redacted. Power and energy states stay.
 
 ### 🔧 Improved

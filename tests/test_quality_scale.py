@@ -184,6 +184,23 @@ def test_exempt_rules_are_not_implemented() -> None:
             expect(not present, f"{name} is exempt and still implemented")
 
 
+def test_stale_devices_and_repairs_are_done() -> None:
+    rules = _rules()
+    status, _comment = _status(rules["stale-devices"])
+    expect(status == "done", f"stale-devices is {status}")
+    status, _comment = _status(rules["repair-issues"])
+    expect(status == "done", f"repair-issues is {status}")
+    init = _text("__init__.py")
+    expect("async_remove_config_entry_device" in init, "device page hook")
+    repairs = _text("repairs.py")
+    expect("async_create_issue" in repairs, "repair issue")
+    expect("repeated_no_response" in repairs, "repeated no response")
+    english = json.loads(
+        (COMPONENT / "translations" / "en.json").read_text(encoding="utf-8")
+    )
+    expect("repeated_no_response" in english.get("issues", {}), "issue translation")
+
+
 def test_dynamic_devices_adds_without_reload() -> None:
     rules = _rules()
     status, _comment = _status(rules["dynamic-devices"])

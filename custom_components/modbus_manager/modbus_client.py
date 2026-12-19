@@ -230,6 +230,7 @@ class ModbusTransport:
         self._units: dict[int, Any] = {}
         self._params: Any | None = None
         self.uses_core_units = hub is None
+        self.last_failure_keeps_last_value = False
         if self.uses_core_units and entry is not None:
             self._params = connection_params_from_entry(entry)
 
@@ -308,10 +309,21 @@ class ModbusTransport:
         call_type: str,
     ) -> Any:
         """Read or write, matching Home Assistant ``ModbusHub.async_pb_call``."""
+        from .repairs import failure_keeps_last_value, result_keeps_last_value
+
+        self.last_failure_keeps_last_value = False
         if not self.uses_core_units:
             if self._hub is None:
                 return None
-            return await self._hub.async_pb_call(slave_id, address, value, call_type)
+            try:
+                result = await self._hub.async_pb_call(
+                    slave_id, address, value, call_type
+                )
+            except Exception as err:
+                self.last_failure_keeps_last_value = failure_keeps_last_value(err)
+                raise
+            self.last_failure_keeps_last_value = result_keeps_last_value(result)
+            return result
         unit = self._unit_for(int(slave_id))
         try:
             if call_type == CALL_TYPE_REGISTER_INPUT:
@@ -347,6 +359,7 @@ class ModbusTransport:
                     await unit.write_coil(int(address), bool(value))
                 return True
         except Exception as err:
+            self.last_failure_keeps_last_value = failure_keeps_last_value(err)
             _LOGGER.debug(
                 "Core unit I/O failed slave=%s addr=%s type=%s: %s",
                 slave_id,

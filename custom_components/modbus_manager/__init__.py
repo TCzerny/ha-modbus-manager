@@ -654,6 +654,21 @@ async def async_setup_entry(
         raise action_error(ConfigEntryError, "setup_failed") from err
 
 
+async def async_remove_config_entry_device(
+    hass: HomeAssistant,
+    config_entry: ConfigEntry,
+    device_entry: dr.DeviceEntry,
+) -> bool:
+    """Allow the device page to delete a registry device that left the hub.
+
+    A device that is still in ``devices[]`` stays. Configure → Remove device
+    drops a configured device. A failed read does not.
+    """
+    from .stale_devices import can_remove_config_entry_device
+
+    return can_remove_config_entry_device(config_entry, device_entry)
+
+
 async def async_unload_entry(
     hass: HomeAssistant, entry: ModbusManagerConfigEntry
 ) -> bool:

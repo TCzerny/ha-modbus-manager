@@ -10,6 +10,8 @@ Check that the host answers on the configured port, and that no second client ho
 
 Wait for the next read. On Home Assistant 2026.9 and newer that read reconnects. Do not reload the config entry just because the link dropped. If the read still fails, correct host, port, slave, timeout, or message wait in **Configure**.
 
+If one register range fails several reads in a row, Home Assistant shows a repair under **Settings** → **System** → **Repairs**. The repair names the scan group and its seconds. Raise that group's seconds in **Configure**, or disable the named entities. The repair clears when a later read of that range succeeds. A single failed read, a dropped link, and a WiNet exception 0x04 that keeps the last value do not raise this repair.
+
 ## Identify a device finds nothing
 
 Identify opens the template picker, or the form stays on the connection step with **Failed to connect**.

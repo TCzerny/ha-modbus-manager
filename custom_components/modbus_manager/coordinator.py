@@ -187,6 +187,10 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Cyclic writes for controls with a device-side timeout (opt-in per template)
         self.keepalive = KeepaliveManager(self)
 
+        from .repairs import RangeFailureTracker
+
+        self.range_failures = RangeFailureTracker()
+
         # Registers are not grouped yet. Use the soonest configured cadence
         # (default Fast = 10s), then _reschedule_for_next_due after each poll.
         update_interval = timedelta(
@@ -579,6 +583,7 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         data = await self._read_register_range(range_obj)
                         if data:
                             await self._async_distribute_data(data, range_obj)
+                        self._note_range_read(range_obj, success=bool(data))
                     except Exception as e:
                         # Fallback log if _read_register_range raised (normally it catches all)
                         register_type = (
@@ -596,6 +601,7 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             str(e),
                             entity_list,
                         )
+                        self._note_range_read(range_obj, success=False)
 
             # 5. Stamp due groups at cycle start so I/O time is not added
             # on top of the configured Fast/Medium/Slow interval.
@@ -2212,6 +2218,20 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             names.append(str(uid))
         return ", ".join(names) if names else "unknown"
 
+    def _note_range_read(self, range_obj: Any, *, success: bool) -> None:
+        """Count a range read. Exception 0x04 keeps the last value and stays quiet."""
+        kept = bool(getattr(self.hub, "last_failure_keeps_last_value", False))
+        if not success and kept:
+            return
+        self.range_failures.note(
+            self.hass,
+            self.entry,
+            range_obj,
+            success=success,
+            hub_connected=hub_is_connected(self.hub),
+            unloading=self._is_unloading,
+        )
+
     def _classify_modbus_error(self, e: Exception) -> str:
         """Classify exception for clearer log messages."""
         msg = str(e).lower()
@@ -2336,6 +2356,13 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return [int(value) for value in registers]
 
         except Exception as e:
+            from .repairs import failure_keeps_last_value
+
+            if failure_keeps_last_value(e):
+                try:
+                    self.hub.last_failure_keeps_last_value = True
+                except (AttributeError, TypeError):
+                    pass
             entity_list = self._get_register_range_debug_info(range_obj)
             error_class = self._classify_modbus_error(e)
             _LOGGER.error(

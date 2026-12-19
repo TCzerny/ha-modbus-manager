@@ -60,6 +60,8 @@ Deleting the integration in Home Assistant is enough. Nothing on the Modbus devi
 
 To drop one device from a hub that has two or more, open the hub, choose **Configure**, then **Remove device**, pick the device, and confirm. The last device stays until you delete the hub. See [Services](docs/SERVICES.md).
 
+If a device page still shows a device that is no longer on the hub, open that device page and delete it. A device that is still configured stays until you remove it with **Configure**.
+
 To delete a hub or a Combined Device, open **Settings** → **Devices & Services**, select Modbus Manager, and delete that config entry. Deleting a Combined Device leaves its two source hubs in place.
 
 Recorder history stays on the old `entity_id`. Deleting the entry does not delete that history by itself.
