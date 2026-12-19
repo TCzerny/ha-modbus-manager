@@ -877,14 +877,20 @@ def test_keepalive_entities_and_validation() -> None:
     )
     expect(cleaned and cleaned["release"] == "write", cleaned)
 
+    floor_setting = ka.FloorSetting(
+        "t_limit_floor", "Floor", min=5, max=100, step=1, default=5, unit="%"
+    )
+
     class Manager:
         def __init__(self) -> None:
+            self.floor_values: dict[str, float] = {}
             self.groups = {
                 "g1": SimpleNamespace(
                     group_id="g1",
                     name="G1",
                     device_info={"identifiers": {(DOMAIN, "g1")}, "name": "G1"},
                     config_subentry_id="sub-1",
+                    floors={"t_limit_floor": floor_setting},
                 ),
                 "g2": SimpleNamespace(
                     group_id="g2",
@@ -923,6 +929,13 @@ def test_keepalive_entities_and_validation() -> None:
                 "writes": 1,
             }
 
+        def floor_value(self, floor_id: str) -> float:
+            return float(self.floor_values.get(floor_id, 0.0))
+
+        def set_floor(self, floor_id: str, value: float) -> bool:
+            self.floor_values[floor_id] = value
+            return True
+
     manager = Manager()
     added: list = []
 
@@ -935,6 +948,7 @@ def test_keepalive_entities_and_validation() -> None:
     coord = SimpleNamespace(keepalive=manager)
     expect(ka_ents.add_keepalive_entities(coord, add, "switch") == 2, added)
     expect(ka_ents.add_keepalive_entities(coord, add, "sensor") == 2, "sensor")
+    expect(ka_ents.add_keepalive_entities(coord, add, "number") == 1, "floor number")
     switch = ka_ents.KeepaliveGroupSwitch(manager, manager.groups["g1"])
     expect(switch.is_on is False, "off")
     expect(switch._attr_translation_key == "keepalive_g1", switch._attr_translation_key)
@@ -974,6 +988,24 @@ def test_keepalive_entities_and_validation() -> None:
         await sensor.async_will_remove_from_hass()
 
     asyncio.run(_life())
+
+    floor_ent = ka_ents.KeepaliveFloorNumber(
+        manager, manager.groups["g1"], floor_setting
+    )
+    expect(floor_ent._attr_native_unit_of_measurement == "%", "unit")
+
+    async def _floor_number() -> None:
+        floor_ent.async_get_last_number_data = AsyncMock(
+            return_value=SimpleNamespace(native_value=11.0)
+        )
+        floor_ent.async_write_ha_state = lambda: None
+        await floor_ent.async_added_to_hass()
+        expect(manager.floor_values["t_limit_floor"] == 11.0, "restored floor")
+        await floor_ent.async_set_native_value(12.0)
+        expect(manager.floor_values["t_limit_floor"] == 12.0, "set floor")
+
+    asyncio.run(_floor_number())
+
     ka.store_keepalive_setpoint(SimpleNamespace(), "k", {}, 1, "number")
     ka.store_keepalive_setpoint(
         SimpleNamespace(keepalive=None),
