@@ -1,4 +1,4 @@
-"""quality_scale.yaml lists every Bronze, Silver, and Gold rule."""
+"""quality_scale.yaml lists every published integration rule."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ SCALE_FILE = COMPONENT / "quality_scale.yaml"
 MANIFEST = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
-BRONZE = (
+PUBLISHED = (
     "action-setup",
     "appropriate-polling",
     "brands",
@@ -34,8 +34,6 @@ BRONZE = (
     "test-before-configure",
     "test-before-setup",
     "unique-config-entry",
-)
-SILVER = (
     "action-exceptions",
     "config-entry-unloading",
     "docs-configuration-parameters",
@@ -46,8 +44,6 @@ SILVER = (
     "parallel-updates",
     "reauthentication-flow",
     "test-coverage",
-)
-GOLD = (
     "devices",
     "diagnostics",
     "discovery",
@@ -70,8 +66,7 @@ GOLD = (
     "repair-issues",
     "stale-devices",
 )
-PLATINUM = ("async-dependency", "inject-websession", "strict-typing")
-PUBLISHED = BRONZE + SILVER + GOLD
+EXTRA_RULES = ("async-dependency", "inject-websession", "strict-typing")
 PLAN_DONE = (
     "appropriate-polling",
     "common-modules",
@@ -154,7 +149,9 @@ def _text(name: str) -> str:
 def test_quality_scale_lists_published_rules() -> None:
     rules = _rules()
     missing = [name for name in PUBLISHED if name not in rules]
-    unknown = [name for name in rules if name not in PUBLISHED and name not in PLATINUM]
+    unknown = [
+        name for name in rules if name not in PUBLISHED and name not in EXTRA_RULES
+    ]
     expect(not missing, missing)
     expect(not unknown, unknown)
     for name, value in rules.items():
@@ -225,9 +222,9 @@ def test_unique_config_entry_is_set_on_hubs() -> None:
     expect("device_added_to_existing_hub" in flow, "attach stays")
 
 
-def test_platinum_rules_match_the_code() -> None:
+def test_extra_rules_match_the_code() -> None:
     rules = _rules()
-    for name in PLATINUM:
+    for name in EXTRA_RULES:
         expect(name in rules, name)
     status, _comment = _status(rules["async-dependency"])
     expect(status == "done", f"async-dependency is {status}")
