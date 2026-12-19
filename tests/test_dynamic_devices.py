@@ -98,6 +98,8 @@ def test_keepalive_only_missing_skips_known_groups() -> None:
     class Group:
         def __init__(self, group_id, subentry=None):
             self.group_id = group_id
+            self.group_key = "custom"
+            self.name = group_id
             self.config_subentry_id = subentry
             self.device_info = None
 

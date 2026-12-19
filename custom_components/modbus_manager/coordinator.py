@@ -2597,6 +2597,7 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         register[KEEPALIVE_KEY] = keepalive
         keepalive_groups[group_id] = {
             **group_cfg,
+            "group_key": group_key,
             "prefix": prefix,
             "device_info": device_info,
             "config_subentry_id": config_subentry_id,

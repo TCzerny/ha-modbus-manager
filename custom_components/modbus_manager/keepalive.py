@@ -476,6 +476,7 @@ class GroupState:
     max_failures: int
     device_info: Optional[Dict[str, Any]] = None
     config_subentry_id: Optional[str] = None
+    group_key: str = ""  # key in the template's keepalive_groups, without prefix
     state: str = STATE_OFF
     stop_reason: Optional[str] = None
     setpoints: Dict[str, Setpoint] = field(default_factory=dict)
@@ -539,6 +540,7 @@ class KeepaliveManager:
                     max_failures=int(info["max_failures"]),
                     device_info=info.get("device_info"),
                     config_subentry_id=info.get("config_subentry_id"),
+                    group_key=info.get("group_key", ""),
                 )
             else:
                 state.name = info.get("name", group_id)
@@ -549,6 +551,7 @@ class KeepaliveManager:
                 state.config_subentry_id = info.get(
                     "config_subentry_id", state.config_subentry_id
                 )
+                state.group_key = info.get("group_key", state.group_key)
             self._register_floors(self._groups[group_id], info.get("floors") or {})
 
     @staticmethod
