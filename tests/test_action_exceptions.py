@@ -23,8 +23,11 @@ from custom_components.modbus_manager.const import (
     SERVICE_EXPORT_GENERIC_DEVICE,
     SERVICE_READ_DEVICE_IDENTIFICATION,
 )
-from custom_components.modbus_manager.keepalive import GroupState
-from custom_components.modbus_manager.keepalive_entities import KeepaliveGroupSwitch
+from custom_components.modbus_manager.keepalive import FloorSetting, GroupState
+from custom_components.modbus_manager.keepalive_entities import (
+    KeepaliveFloorNumber,
+    KeepaliveGroupSwitch,
+)
 from custom_components.modbus_manager.select import ModbusCoordinatorSelect
 from custom_components.modbus_manager.switch import ModbusCoordinatorSwitch
 from custom_components.modbus_manager.text import ModbusCoordinatorText
@@ -164,6 +167,23 @@ async def _entity_writes_raise_translated_errors() -> None:
     expect(
         _key(missing_group.value) == "keepalive_group_missing",
         _key(missing_group.value),
+    )
+
+    manager.set_floor = Mock(return_value=None)
+    setting = FloorSetting("floor", "Floor", min=5, max=100, step=1, default=5)
+    floor = KeepaliveFloorNumber(manager, group, setting)
+    with pytest.raises(ServiceValidationError) as invalid_floor:
+        await floor.async_set_native_value(float("nan"))
+    expect(
+        _key(invalid_floor.value) == "keepalive_floor_invalid",
+        _key(invalid_floor.value),
+    )
+    expect(not manager.set_floor.called, "invalid value reached the manager")
+    with pytest.raises(ServiceValidationError) as missing_floor:
+        await floor.async_set_native_value(12)
+    expect(
+        _key(missing_floor.value) == "keepalive_floor_missing",
+        _key(missing_floor.value),
     )
 
 
