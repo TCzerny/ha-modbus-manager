@@ -897,6 +897,7 @@ def test_keepalive_entities_and_validation() -> None:
                     name="G2",
                     device_info=None,
                     config_subentry_id=None,
+                    floors={},
                 ),
             }
             self.active = False
