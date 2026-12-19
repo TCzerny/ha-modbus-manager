@@ -1317,3 +1317,68 @@ def test_device_failure_does_not_count_as_repeated_no_response() -> None:
             expect(await coord._read_register_range(span) is None)
 
     asyncio.run(_run())
+
+
+def test_refresh_yields_between_listener_updates() -> None:
+    """A refresh notifies every listener and lets the loop run between them."""
+
+    async def _run() -> None:
+        coord, _hub = _coordinator()
+        order: list[str] = []
+
+        def _first() -> None:
+            order.append("first")
+
+        def _boom() -> None:
+            order.append("boom")
+            raise RuntimeError("listener")
+
+        def _second() -> None:
+            order.append("second")
+
+        coord._listeners = {
+            1: (_first, None),
+            2: (_boom, None),
+            3: (_second, None),
+        }
+
+        await coord.async_update_listeners_yielding()
+        expect(order == ["first", "boom", "second"], order)
+
+        order.clear()
+        marker_ran = asyncio.Event()
+
+        async def _marker() -> None:
+            order.append("marker")
+            marker_ran.set()
+
+        def _mark_and_schedule() -> None:
+            order.append("listener")
+            asyncio.get_running_loop().create_task(_marker())
+
+        coord2, _hub2 = _coordinator()
+        coord2._listeners = {
+            1: (_mark_and_schedule, None),
+            2: (lambda: order.append("after"), None),
+        }
+        await coord2.async_update_listeners_yielding()
+        await marker_ran.wait()
+        expect(order == ["listener", "marker", "after"], order)
+
+        coord3, _hub3 = _coordinator()
+        seen: list[str] = []
+        coord3._listeners = {1: (lambda: seen.append("refresh"), None)}
+
+        async def _fake_refresh(*_args, **_kwargs) -> None:
+            coord3.async_update_listeners()
+
+        with patch(
+            "homeassistant.helpers.update_coordinator.DataUpdateCoordinator._async_refresh",
+            side_effect=_fake_refresh,
+        ):
+            await coord3._async_refresh(log_failures=False)
+        expect(seen == ["refresh"], seen)
+        expect(coord3._listeners_pending is False, "cleared")
+        expect(coord3._defer_listener_update is False, "defer off")
+
+    asyncio.run(_run())

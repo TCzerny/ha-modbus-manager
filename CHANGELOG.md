@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Fixed
 
 - **Icons**: Setup loads `icons.json` off the event loop before entities are created.
+- **Coordinator**: After a poll, entity updates yield the event loop between listeners.
 - **Battery modules**: A hub with a selected SBR module count now keeps only the registers for those modules.
 - **Battery options**: A battery template that does not load as a mapping no longer stops the battery form.
 - **Setup read**: Hub setup reads the template register again. A missing template stops setup.

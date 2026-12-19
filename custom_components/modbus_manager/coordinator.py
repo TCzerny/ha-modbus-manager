@@ -190,6 +190,8 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from .repairs import RangeFailureTracker
 
         self.range_failures = RangeFailureTracker()
+        self._defer_listener_update = False
+        self._listeners_pending = False
 
         # Registers are not grouped yet. Use the soonest configured cadence
         # (default Fast = 10s), then _reschedule_for_next_due after each poll.
@@ -221,6 +223,39 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             registry_event,
             self._async_entity_registry_updated,
         )
+
+    @callback
+    def async_update_listeners(self) -> None:
+        """Notify listeners now, or defer that work until the refresh can yield."""
+        if self._defer_listener_update:
+            self._listeners_pending = True
+            return
+        super().async_update_listeners()
+
+    async def async_update_listeners_yielding(self) -> None:
+        """Notify listeners and give the event loop a turn after each one."""
+        for update_callback, _ in list(self._listeners.values()):
+            try:
+                update_callback()
+            except Exception:
+                self.logger.exception(
+                    "Unexpected error updating listener %s for %s",
+                    id(update_callback),
+                    self.name,
+                )
+            await asyncio.sleep(0)
+
+    async def _async_refresh(self, *args: Any, **kwargs: Any) -> None:
+        """Refresh data, then update entities without holding the event loop."""
+        self._defer_listener_update = True
+        self._listeners_pending = False
+        try:
+            await super()._async_refresh(*args, **kwargs)
+        finally:
+            self._defer_listener_update = False
+        if self._listeners_pending:
+            self._listeners_pending = False
+            await self.async_update_listeners_yielding()
 
     def invalidate_poll_cache(self) -> None:
         """Rebuild Fast/Medium/Slow ranges on the next poll (no entry reload)."""
@@ -379,7 +414,7 @@ class ModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if refresh:
                     await self._async_read_written_register(slave_id, address)
         if success and refresh:
-            self.async_update_listeners()
+            await self.async_update_listeners_yielding()
         return success
 
     def _disabled_unique_ids(self) -> set[str]:
