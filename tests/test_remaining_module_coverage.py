@@ -963,6 +963,23 @@ def test_keepalive_entities_and_validation() -> None:
     expect(sensor.unique_id == "g1_status", sensor.unique_id)
     expect("last_write" in sensor.extra_state_attributes, sensor.extra_state_attributes)
 
+    floor_ent = ka_ents.KeepaliveFloorNumber(
+        manager, manager.groups["g1"], floor_setting
+    )
+    expect(floor_ent._attr_native_unit_of_measurement == "%", "unit")
+
+    async def _floor_number() -> None:
+        floor_ent.async_get_last_number_data = AsyncMock(
+            return_value=SimpleNamespace(native_value=11.0)
+        )
+        floor_ent.async_write_ha_state = lambda: None
+        await floor_ent.async_added_to_hass()
+        expect(manager.floor_values["t_limit_floor"] == 11.0, "restored floor")
+        await floor_ent.async_set_native_value(12.0)
+        expect(manager.floor_values["t_limit_floor"] == 12.0, "set floor")
+
+    asyncio.run(_floor_number())
+
     async def _life() -> None:
         switch.async_write_ha_state = lambda: None
         sensor.async_write_ha_state = lambda: None
@@ -989,23 +1006,6 @@ def test_keepalive_entities_and_validation() -> None:
         await sensor.async_will_remove_from_hass()
 
     asyncio.run(_life())
-
-    floor_ent = ka_ents.KeepaliveFloorNumber(
-        manager, manager.groups["g1"], floor_setting
-    )
-    expect(floor_ent._attr_native_unit_of_measurement == "%", "unit")
-
-    async def _floor_number() -> None:
-        floor_ent.async_get_last_number_data = AsyncMock(
-            return_value=SimpleNamespace(native_value=11.0)
-        )
-        floor_ent.async_write_ha_state = lambda: None
-        await floor_ent.async_added_to_hass()
-        expect(manager.floor_values["t_limit_floor"] == 11.0, "restored floor")
-        await floor_ent.async_set_native_value(12.0)
-        expect(manager.floor_values["t_limit_floor"] == 12.0, "set floor")
-
-    asyncio.run(_floor_number())
 
     ka.store_keepalive_setpoint(SimpleNamespace(), "k", {}, 1, "number")
     ka.store_keepalive_setpoint(
