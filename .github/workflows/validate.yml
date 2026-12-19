@@ -47,7 +47,7 @@ jobs:
       - name: Install test dependencies
         run: pip install -r requirements_dev.txt
       - name: Run pytest with coverage
-        run: pytest tests --cov=custom_components.modbus_manager --cov-report=json:coverage.json --cov-report=term
+        run: bash scripts/pytest.sh --cov=custom_components.modbus_manager --cov-report=json:coverage.json --cov-report=term
       - name: Require more than 95 percent on every module
         run: python3 scripts/check_module_coverage.py coverage.json
 

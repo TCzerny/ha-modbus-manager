@@ -1123,13 +1123,16 @@ class KeepaliveManager:
         if min_v is not None:
             value = max(value, min_v)
         # number.py treats a missing min_value as 0; use the same floor.
-        floor = _as_float(config.get("min_value"))
-        if floor is None:
-            floor = 0.0
-        if value < floor:
+        min_floor = _as_float(config.get("min_value"))
+        if min_floor is None:
+            min_floor = 0.0
+        if value < min_floor:
             # e.g. a minimum SoC clamped below the inverter's own floor: do not
             # write a value the control itself would never accept
-            return None, f"clamped value {value} for {uid} is below min_value {floor}"
+            return (
+                None,
+                f"clamped value {value} for {uid} is below min_value {min_floor}",
+            )
         return value, None
 
     def _apply_clamps(self, state: GroupState, setpoint: Setpoint) -> Optional[float]:
