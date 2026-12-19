@@ -226,8 +226,12 @@ async def _cleanup_stale_registry_entities(
 
         # Keepalive group switches and status sensors have no register entry.
         keepalive = getattr(coordinator, "keepalive", None)
-        for group_id in getattr(keepalive, "groups", None) or {}:
+        for group_id, group in (getattr(keepalive, "groups", None) or {}).items():
             normalized_expected.update({group_id.lower(), f"{group_id}_status".lower()})
+            # and neither have the floor numbers of clamped controls
+            normalized_expected.update(
+                floor_id.lower() for floor_id in getattr(group, "floors", None) or {}
+            )
 
         def _matches_expected(registry_unique_id: str) -> bool:
             normalized_registry = str(registry_unique_id).strip().lower()
