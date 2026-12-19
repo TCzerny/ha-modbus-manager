@@ -17,6 +17,7 @@ from .combined_specs import COMBINED_BINARY_METRIC_SPECS, combination_type_for_e
 from .const import CONF_ENTRY_TYPE, CONF_MM_GROUP, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
+    async_load_icons_json_keys,
     create_base_extra_state_attributes,
     get_entity_mm_group,
     is_coordinator_connected,
@@ -40,6 +41,7 @@ async def async_setup_entry(
     only_missing: bool = False,
 ) -> None:
     """Set up Modbus Manager coordinator binary sensors from a config entry."""
+    await async_load_icons_json_keys(hass)
     try:
         # Get coordinator from hass.data
         runtime = runtime_from_entry(entry)

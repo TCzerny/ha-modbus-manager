@@ -11,7 +11,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
-from .device_utils import create_base_extra_state_attributes, is_coordinator_connected
+from .device_utils import (
+    async_load_icons_json_keys,
+    create_base_extra_state_attributes,
+    is_coordinator_connected,
+)
 from .dynamic_devices import remember_platform_adder, take_new_entities
 from .entity import ModbusEntity, action_error
 from .logger import ModbusManagerLogger
@@ -42,6 +46,7 @@ async def async_setup_entry(
     only_missing: bool = False,
 ) -> None:
     """Set up Modbus Manager coordinator button entities from a config entry."""
+    await async_load_icons_json_keys(hass)
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
         return
     runtime = runtime_from_entry(entry)

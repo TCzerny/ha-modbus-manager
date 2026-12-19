@@ -5,7 +5,6 @@ import json
 import logging
 import re
 from collections.abc import Mapping
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Optional, cast
 
@@ -26,6 +25,9 @@ from .const import (
 from .device_registry_compat import device_subentry_ids_for_entry
 
 _LOGGER = logging.getLogger(__name__)
+
+_ICONS_JSON_KEYS: frozenset[tuple[str, str]] | None = None
+_ICONS_JSON_LOCK: asyncio.Lock | None = None
 
 
 def async_move_device_to_subentry(
@@ -664,21 +666,61 @@ def apply_template_entity_display(
     )
 
 
-@lru_cache(maxsize=1)
-def _icons_json_keys() -> frozenset[tuple[str, str]]:
-    """Return ``(platform, translation_key)`` pairs that ``icons.json`` defines."""
+def load_icons_json_keys() -> frozenset[tuple[str, str]]:
+    """Read ``icons.json`` keys. Blocking; executor or a test without a loop."""
+    global _ICONS_JSON_KEYS
     path = Path(__file__).with_name("icons.json")
     data = json.loads(path.read_text(encoding="utf-8"))
     keys: set[tuple[str, str]] = set()
     entity = data.get("entity", {})
     if not isinstance(entity, dict):
-        return frozenset()
+        _ICONS_JSON_KEYS = frozenset()
+        return _ICONS_JSON_KEYS
     for platform, rows in entity.items():
         if not isinstance(rows, dict):
             continue
         for key in rows:
             keys.add((str(platform), str(key)))
-    return frozenset(keys)
+    _ICONS_JSON_KEYS = frozenset(keys)
+    return _ICONS_JSON_KEYS
+
+
+async def async_load_icons_json_keys(hass: HomeAssistant) -> None:
+    """Load ``icons.json`` in the executor before entities are created."""
+    global _ICONS_JSON_LOCK
+    if _ICONS_JSON_KEYS is not None:
+        return
+    if _ICONS_JSON_LOCK is None:
+        _ICONS_JSON_LOCK = asyncio.Lock()
+    async with _ICONS_JSON_LOCK:
+        if _ICONS_JSON_KEYS is not None:
+            return
+        await hass.async_add_executor_job(load_icons_json_keys)
+
+
+def reset_icons_json_keys_cache() -> None:
+    """Drop the cached ``icons.json`` keys. Tests only."""
+    global _ICONS_JSON_KEYS
+    _ICONS_JSON_KEYS = None
+
+
+def _icons_json_keys() -> frozenset[tuple[str, str]]:
+    """Return cached ``(platform, translation_key)`` pairs from ``icons.json``.
+
+    A running event loop must already have called
+    ``async_load_icons_json_keys``. This function does not read the file on
+    that loop.
+    """
+    if _ICONS_JSON_KEYS is not None:
+        return _ICONS_JSON_KEYS
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return load_icons_json_keys()
+    raise RuntimeError(
+        "icons.json must be loaded with async_load_icons_json_keys "
+        "before entity setup"
+    )
 
 
 def apply_template_icon(

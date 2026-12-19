@@ -50,6 +50,7 @@ from .device_identification import (
 from .device_utils import (
     apply_device_entry_id_remap,
     async_get_registry_device,
+    async_load_icons_json_keys,
     async_move_device_to_subentry,
     async_register_entry_devices,
     build_device_entry_id,
@@ -436,6 +437,7 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
 
     # Load platforms for coordinator-based entities
     try:
+        await async_load_icons_json_keys(hass)
         platform_task = asyncio.create_task(
             hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         )
@@ -573,6 +575,7 @@ async def async_setup_entry(
                     )
 
             initial_refresh_task.add_done_callback(_log_combined_initial_refresh)
+            await async_load_icons_json_keys(hass)
             await hass.config_entries.async_forward_entry_setups(
                 entry, COMBINED_PLATFORMS
             )

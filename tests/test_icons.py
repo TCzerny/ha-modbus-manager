@@ -130,6 +130,65 @@ def test_platforms_do_not_set_static_icons() -> None:
     expect("self._attr_icon = self._static_icon" in calculated, "unkeyed fallback")
 
 
+def test_icons_json_is_loaded_before_entities_on_the_loop() -> None:
+    import asyncio
+    from unittest.mock import patch
+
+    from custom_components.modbus_manager.device_utils import (
+        apply_template_icon,
+        async_load_icons_json_keys,
+        reset_icons_json_keys_cache,
+    )
+
+    source = (COMPONENT / "__init__.py").read_text(encoding="utf-8")
+    expect("await async_load_icons_json_keys(hass)" in source, "setup preload")
+    for name in PLATFORM_FILES:
+        if name == "keepalive_entities.py":
+            continue
+        text = (COMPONENT / name).read_text(encoding="utf-8")
+        expect("await async_load_icons_json_keys(hass)" in text, name)
+
+    reset_icons_json_keys_cache()
+
+    async def run() -> None:
+        raised = False
+        try:
+            apply_template_icon(
+                SimpleNamespace(),
+                {"translation_key": "charging_power", "icon": "mdi:ev-station"},
+                "sensor",
+            )
+        except RuntimeError as err:
+            raised = "async_load_icons_json_keys" in str(err)
+        expect(raised, "loop without preload")
+
+        calls: list[object] = []
+
+        async def executor(func, *args):
+            calls.append(func)
+            return func(*args)
+
+        hass = SimpleNamespace(async_add_executor_job=executor)
+        await async_load_icons_json_keys(hass)
+        expect(len(calls) == 1, calls)
+        await async_load_icons_json_keys(hass)
+        expect(len(calls) == 1, "cached")
+
+        keyed = SimpleNamespace()
+        with patch.object(
+            Path, "read_text", side_effect=AssertionError("icons.json read on the loop")
+        ):
+            apply_template_icon(
+                keyed,
+                {"translation_key": "charging_power", "icon": "mdi:ev-station"},
+                "sensor",
+            )
+        expect("_attr_icon" not in vars(keyed), vars(keyed))
+
+    asyncio.run(run())
+    reset_icons_json_keys_cache()
+
+
 def test_apply_template_icon_uses_icons_json_for_known_keys() -> None:
     from custom_components.modbus_manager.device_utils import apply_template_icon
 

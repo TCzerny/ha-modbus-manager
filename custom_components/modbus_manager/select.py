@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import CONF_ENTRY_TYPE, ENTRY_TYPE_COMBINED_DEVICE
 from .coordinator import ModbusCoordinator
 from .device_utils import (
+    async_load_icons_json_keys,
     create_base_extra_state_attributes,
     create_device_info_dict,
     generate_unique_id,
@@ -399,6 +400,7 @@ async def async_setup_entry(
     only_missing: bool = False,
 ) -> None:
     """Set up coordinator-based selects."""
+    await async_load_icons_json_keys(hass)
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_COMBINED_DEVICE:
         return
     try:
