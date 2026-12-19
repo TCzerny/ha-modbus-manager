@@ -37,3 +37,11 @@ repos:
         exclude: ^custom_components/modbus_manager/device_templates/.*\.yaml$
       - id: end-of-file-fixer
       - id: trailing-whitespace
+  - repo: local
+    hooks:
+      - id: readme-from-template
+        name: device README matches the template writer
+        entry: python3 scripts/readme_from_template.py
+        language: system
+        pass_filenames: false
+        files: ^(docs/README_.*\.md|custom_components/modbus_manager/device_templates/.*\.yaml|scripts/readme_from_template\.py)$

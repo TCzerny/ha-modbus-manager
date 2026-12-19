@@ -63,3 +63,16 @@ jobs:
         run: pip install -r requirements_dev.txt
       - name: Run strict mypy
         run: mypy custom_components/modbus_manager
+
+  readme:
+    name: device README
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Require device READMEs to match the template writer
+        run: python3 scripts/readme_from_template.py

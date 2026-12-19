@@ -11,6 +11,10 @@ the two hand blocks through. Pages without those markers are left unchanged.
     python3 scripts/readme_from_template.py --write
     python3 scripts/readme_from_template.py --adopt docs/README_inepro_pro380_mod.md
 
+The default run is the gate check. It exits 1 when a page is unmarked, a
+generated region differs, or a template has no README. ``--write`` refreshes
+pages that already have markers, then runs the same check.
+
 Does not create a second document, and does not add a page for a template
 that has no README yet.
 """
@@ -481,6 +485,21 @@ def main() -> int:
         print(f"adopted {page.relative_to(ROOT)}")
         return 0
 
+    unmarked, changed = report_pages(grouped, missing, write=args.write)
+    if args.write and changed:
+        unmarked, changed = report_pages(grouped, missing, write=False)
+    if unmarked or changed or missing:
+        return 1
+    return 0
+
+
+def report_pages(
+    grouped: dict[Path, list[tuple[str, dict]]],
+    missing: list[str],
+    *,
+    write: bool,
+) -> tuple[int, int]:
+    """Print the page status. Return unmarked and differ counts."""
     changed = 0
     unmarked = 0
     for page in sorted(grouped):
@@ -498,14 +517,14 @@ def main() -> int:
             continue
         changed += 1
         print(f"differs   {page.relative_to(ROOT)}")
-        if args.write:
+        if write:
             page.write_text(fresh, encoding="utf-8")
     if missing:
         print("no page   " + ", ".join(missing))
     print(
         f"{unmarked} unmarked, {changed} differ, {len(grouped) - unmarked - changed} current"
     )
-    return 0
+    return unmarked, changed
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ This repository follows the [integration_blueprint](https://github.com/ludeeus/i
 3. Start Home Assistant when you want to test: `scripts/develop` (port **8123**).
 4. Stop HA with **Ctrl+C** and run `scripts/develop` again after code changes (no full container rebuild).
 5. Run tests: `scripts/pytest.sh` (uses the same pip-installed Core as the devcontainer).
+6. Check device pages: `python3 scripts/readme_from_template.py`. A generated region that drifted from the template fails the check. Refresh marked pages with `--write`.
 
 `config/` is created locally on first `scripts/develop` and stays gitignored.
 
