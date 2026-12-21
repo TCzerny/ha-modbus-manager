@@ -887,6 +887,7 @@ def test_keepalive_entities_and_validation() -> None:
             self.groups = {
                 "g1": SimpleNamespace(
                     group_id="g1",
+                    group_key="custom",
                     name="G1",
                     device_info={"identifiers": {(DOMAIN, "g1")}, "name": "G1"},
                     config_subentry_id="sub-1",
@@ -894,6 +895,7 @@ def test_keepalive_entities_and_validation() -> None:
                 ),
                 "g2": SimpleNamespace(
                     group_id="g2",
+                    group_key="custom",
                     name="G2",
                     device_info=None,
                     config_subentry_id=None,
@@ -952,14 +954,11 @@ def test_keepalive_entities_and_validation() -> None:
     expect(ka_ents.add_keepalive_entities(coord, add, "number") == 1, "floor number")
     switch = ka_ents.KeepaliveGroupSwitch(manager, manager.groups["g1"])
     expect(switch.is_on is False, "off")
-    expect(switch._attr_translation_key == "keepalive_g1", switch._attr_translation_key)
+    expect(switch._attr_name == "G1", switch._attr_name)
     expect(switch.unique_id == "g1", switch.unique_id)
     sensor = ka_ents.KeepaliveGroupStatusSensor(manager, manager.groups["g1"])
     expect(sensor.native_value == "off", sensor.native_value)
-    expect(
-        sensor._attr_translation_key == "keepalive_g1_status",
-        sensor._attr_translation_key,
-    )
+    expect(sensor._attr_name == "G1 status", sensor._attr_name)
     expect(sensor.unique_id == "g1_status", sensor.unique_id)
     expect("last_write" in sensor.extra_state_attributes, sensor.extra_state_attributes)
 

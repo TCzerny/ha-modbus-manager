@@ -13,6 +13,11 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .device_utils import (
+    _icons_json_keys,
+    apply_template_entity_display,
+    apply_template_icon,
+)
 from .entity import ModbusEntity, action_error
 from .keepalive import FloorSetting, GroupState, KeepaliveManager
 
@@ -80,6 +85,18 @@ class _KeepaliveGroupEntity(ModbusEntity):
         self.set_device_info(_device_info(group))
         self._remove_listener: Any = None
 
+    def _set_display(self, platform: str, key: str, name: str, icon: str) -> None:
+        """Use the shipped translation and icon of a group, else name and icon.
+
+        ``icons.json`` lists the groups of the shipped templates. A group of a
+        custom template has no translation; it keeps the name from its YAML.
+        """
+        row = {"icon": icon}
+        if (platform, key) in _icons_json_keys():
+            row["translation_key"] = key
+        apply_template_entity_display(self, row, fallback_name=name)
+        apply_template_icon(self, row, platform)
+
     async def async_added_to_hass(self) -> None:
         self._remove_listener = self._manager.add_listener(
             self._group_id, self.async_write_ha_state
@@ -99,7 +116,9 @@ class KeepaliveGroupSwitch(_KeepaliveGroupEntity, SwitchEntity):
     def __init__(self, manager: KeepaliveManager, group: GroupState) -> None:
         super().__init__(manager, group)
         self._attr_unique_id = group.group_id
-        self._attr_translation_key = f"keepalive_{group.group_id}"
+        self._set_display(
+            "switch", f"keepalive_{group.group_key}", group.name, "mdi:repeat"
+        )
 
     @property
     def is_on(self) -> bool:
@@ -145,7 +164,12 @@ class KeepaliveGroupStatusSensor(_KeepaliveGroupEntity, SensorEntity):
     def __init__(self, manager: KeepaliveManager, group: GroupState) -> None:
         super().__init__(manager, group)
         self._attr_unique_id = f"{group.group_id}_status"
-        self._attr_translation_key = f"keepalive_{group.group_id}_status"
+        self._set_display(
+            "sensor",
+            f"keepalive_{group.group_key}_status",
+            f"{group.name} status",
+            "mdi:repeat-variant",
+        )
 
     @property
     def native_value(self) -> str | None:
