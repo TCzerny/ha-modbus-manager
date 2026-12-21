@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixed
 
-- **Keepalive names**: The switch and status sensor of a keepalive group show their own name and icon again instead of only the device name. In 1.5.0 the translation key contained the device prefix and matched no translation. Groups of custom templates use the `name` from the template. `unique_id` unchanged.
+- **Keepalive names**: The switch and status sensor of a keepalive group show their own name and icon again instead of only the device name. In 1.5.0 the translation key contained the device prefix and matched no translation. Groups of custom templates use the `name` from the template.
 
 ## [1.5.0] - 2026-12-19
 
