@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-21
+
 ### 🔧 Improved
 
 - **Pack search** ([#167](https://github.com/TCzerny/ha-modbus-manager/issues/167)): The config flow finds the SBR/SBH pack on the unit that answers. A saved slave changes only after confirmation.
