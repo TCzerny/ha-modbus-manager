@@ -66,19 +66,19 @@ dynamic_config:
     # Battery Power Limits (from datasheet V18): max_charge_power (W), max_discharge_power (W)
     # AC Output Power Limits (from datasheet V18): max_ac_output_power (W)
     # All models: 6600W charge / 6600W discharge (30A max current)
-    "SH3.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD17", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 3000}
-    "SH3.6RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD0D", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 3680}
-    "SH4.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD18", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 4000}
-    "SH5.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD0F", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 5000}
-    "SH6.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD10", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 6000}
+    "SH3.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD17", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 3000, inverter_lan: false}
+    "SH3.6RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD0D", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 3680, inverter_lan: false}
+    "SH4.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD18", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 4000, inverter_lan: false}
+    "SH5.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD0F", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 5000, inverter_lan: false}
+    "SH6.0RS": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD10", max_charge_power: 6600, max_discharge_power: 6600, max_ac_output_power: 6000, inverter_lan: false}
 
     # SH8.0-10RS Series (Single Phase, 4 MPPT)
     # Battery Power Limits (from datasheet V2): max_charge_power (W), max_discharge_power (W)
     # AC Output Power Limits (from datasheet V2): max_ac_output_power (W)
     # Both models: 10000W charge / 10000W discharge (50A max current)
     # SH10RS actual max is 10600W. Out of the box the modbus registers read 10600W.
-    "SH8.0RS": {phases: 1, mppt_count: 4, string_count: 1, type_code: "0xD1A", max_charge_power: 10000, max_discharge_power: 10000, max_ac_output_power: 8000}
-    "SH10RS": {phases: 1, mppt_count: 4, string_count: 1, type_code: "0xD1B", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 10600}
+    "SH8.0RS": {phases: 1, mppt_count: 4, string_count: 1, type_code: "0xD1A", max_charge_power: 10000, max_discharge_power: 10000, max_ac_output_power: 8000, inverter_lan: false}
+    "SH10RS": {phases: 1, mppt_count: 4, string_count: 1, type_code: "0xD1B", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 10600, inverter_lan: false}
 
     # SH5.0-10RT Series (Three Phase)
     # Battery Power Limits (from datasheet): max_charge_power (W), max_discharge_power (W)
@@ -106,32 +106,32 @@ dynamic_config:
     # NOTE: Specific datasheet values not found - using safe estimates
     # SH5T-SH10T: Estimated similar to RT series
     # SH12T-SH25T: Estimated higher limits for larger models
-    "SH5T": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xE20", max_charge_power: 7500, max_discharge_power: 6000, max_ac_output_power: 5000}
-    "SH6T": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xE21", max_charge_power: 9000, max_discharge_power: 7200, max_ac_output_power: 6000}
-    "SH8T": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xE22", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 8000}
-    "SH10T": {phases: 3, mppt_count: 2, string_count: 2, type_code: "0xE23", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 10000}
-    "SH12T": {phases: 3, mppt_count: 2, string_count: 2, type_code: "0xE24", max_charge_power: 12000, max_discharge_power: 12000, max_ac_output_power: 12000}
-    "SH15T": {phases: 3, mppt_count: 3, string_count: 2, type_code: "0xE25", max_charge_power: 15000, max_discharge_power: 15000, max_ac_output_power: 15000}
-    "SH20T": {phases: 3, mppt_count: 3, string_count: 2, type_code: "0xE26", max_charge_power: 20000, max_discharge_power: 20000, max_ac_output_power: 20000}
-    "SH25T": {phases: 3, mppt_count: 3, string_count: 2, type_code: "0xE28", max_charge_power: 25000, max_discharge_power: 25000, max_ac_output_power: 25000}
+    "SH5T": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xE20", max_charge_power: 7500, max_discharge_power: 6000, max_ac_output_power: 5000, inverter_lan: false}
+    "SH6T": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xE21", max_charge_power: 9000, max_discharge_power: 7200, max_ac_output_power: 6000, inverter_lan: false}
+    "SH8T": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xE22", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 8000, inverter_lan: false}
+    "SH10T": {phases: 3, mppt_count: 2, string_count: 2, type_code: "0xE23", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 10000, inverter_lan: false}
+    "SH12T": {phases: 3, mppt_count: 2, string_count: 2, type_code: "0xE24", max_charge_power: 12000, max_discharge_power: 12000, max_ac_output_power: 12000, inverter_lan: false}
+    "SH15T": {phases: 3, mppt_count: 3, string_count: 2, type_code: "0xE25", max_charge_power: 15000, max_discharge_power: 15000, max_ac_output_power: 15000, inverter_lan: false}
+    "SH20T": {phases: 3, mppt_count: 3, string_count: 2, type_code: "0xE26", max_charge_power: 20000, max_discharge_power: 20000, max_ac_output_power: 20000, inverter_lan: false}
+    "SH25T": {phases: 3, mppt_count: 3, string_count: 2, type_code: "0xE28", max_charge_power: 25000, max_discharge_power: 25000, max_ac_output_power: 25000, inverter_lan: false}
 
     # MG5-12RL Series (Three Phase) - Protocol V1.1.16 Appendix 1
-    "MG5RL": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xD27", max_charge_power: 7500, max_discharge_power: 6000, max_ac_output_power: 5000}
-    "MG6RL": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xD28", max_charge_power: 9000, max_discharge_power: 7200, max_ac_output_power: 6000}
-    "MG7.5RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD31", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 7500}
-    "MG8RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD29", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 8000}
-    "MG10RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD2A", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 10000}
-    "MG12RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD2F", max_charge_power: 12000, max_discharge_power: 12000, max_ac_output_power: 12000}
+    "MG5RL": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xD27", max_charge_power: 7500, max_discharge_power: 6000, max_ac_output_power: 5000, inverter_lan: false}
+    "MG6RL": {phases: 3, mppt_count: 2, string_count: 1, type_code: "0xD28", max_charge_power: 9000, max_discharge_power: 7200, max_ac_output_power: 6000, inverter_lan: false}
+    "MG7.5RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD31", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 7500, inverter_lan: false}
+    "MG8RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD29", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 8000, inverter_lan: false}
+    "MG10RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD2A", max_charge_power: 10600, max_discharge_power: 10600, max_ac_output_power: 10000, inverter_lan: false}
+    "MG12RL": {phases: 3, mppt_count: 3, string_count: 1, type_code: "0xD2F", max_charge_power: 12000, max_discharge_power: 12000, max_ac_output_power: 12000, inverter_lan: false}
 
     # SH3-10RL Series (Single Phase) - Protocol V1.1.16 Appendix 1
     # SH5RL/SH6RL EUR datasheet: 1-phase, 2 MPPT, charge/discharge = rated AC. Other SH*RL limits estimated the same way.
-    "SH3RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD41", max_charge_power: 3000, max_discharge_power: 3000, max_ac_output_power: 3000}
-    "SH3.6RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD42", max_charge_power: 3680, max_discharge_power: 3680, max_ac_output_power: 3680}
-    "SH4RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD43", max_charge_power: 4000, max_discharge_power: 4000, max_ac_output_power: 4000}
-    "SH5RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD2B", max_charge_power: 5000, max_discharge_power: 5000, max_ac_output_power: 5000}
-    "SH6RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD2C", max_charge_power: 6000, max_discharge_power: 6000, max_ac_output_power: 6000}
-    "SH8RL": {phases: 1, mppt_count: 3, string_count: 1, type_code: "0xD2D", max_charge_power: 8000, max_discharge_power: 8000, max_ac_output_power: 8000}
-    "SH10RL": {phases: 1, mppt_count: 3, string_count: 1, type_code: "0xD2E", max_charge_power: 10000, max_discharge_power: 10000, max_ac_output_power: 10000}
+    "SH3RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD41", max_charge_power: 3000, max_discharge_power: 3000, max_ac_output_power: 3000, inverter_lan: false}
+    "SH3.6RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD42", max_charge_power: 3680, max_discharge_power: 3680, max_ac_output_power: 3680, inverter_lan: false}
+    "SH4RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD43", max_charge_power: 4000, max_discharge_power: 4000, max_ac_output_power: 4000, inverter_lan: false}
+    "SH5RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD2B", max_charge_power: 5000, max_discharge_power: 5000, max_ac_output_power: 5000, inverter_lan: false}
+    "SH6RL": {phases: 1, mppt_count: 2, string_count: 1, type_code: "0xD2C", max_charge_power: 6000, max_discharge_power: 6000, max_ac_output_power: 6000, inverter_lan: false}
+    "SH8RL": {phases: 1, mppt_count: 3, string_count: 1, type_code: "0xD2D", max_charge_power: 8000, max_discharge_power: 8000, max_ac_output_power: 8000, inverter_lan: false}
+    "SH10RL": {phases: 1, mppt_count: 3, string_count: 1, type_code: "0xD2E", max_charge_power: 10000, max_discharge_power: 10000, max_ac_output_power: 10000, inverter_lan: false}
 
     # SH50–125CX (small industrial hybrid, MPPT 5–10) not mapped yet.
 
@@ -164,11 +164,21 @@ dynamic_config:
       WINET: "WiNet-S module — Wi-Fi or cable to the dongle (use this if you connect via the dongle, including its LAN port)"
       RS485: "Modbus TCP gateway on the inverter RS485 port (A1/B1), e.g. WaveShare — not native serial RTU in this integration"
     default: "LAN"
+    # Probe-only. A polled 6100 entity can fault WiNet-S.
+    probe:
+      address: 6099
+      input_type: [input, holding]
+      data_type: uint16
+      refused: WINET
+      answered: direct
 
   meter_type:
     description: "Meter type connected to the inverter"
     options: ["None", "DTSU666", "DTSU666-20"]
     default: "DTSU666"
+    probe:
+      present: meter_active_power_raw
+      channel_2: meter_channel_2_total_active_power_raw
     # None: No smart meter connected - meter registers filtered out
     # DTSU666: Standard single-channel meter (registers 5600-5606, scale: 1)
     # DTSU666-20: Dual-channel meter with Channel 2 support (registers 5600-5606 + 13199-13205, scale: 1)

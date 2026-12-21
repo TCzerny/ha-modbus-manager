@@ -620,6 +620,20 @@
                     "scan_group_medium": "Secondi tra le letture del gruppo Medium. Minimo 1.",
                     "scan_group_slow": "Secondi tra le letture del gruppo Slow. Minimo 1."
                 }
+            },
+            "reconfigure_pack": {
+                "title": "Unità batteria trovata",
+                "description": "La batteria ha risposto sull'unità {found_slave}. Questo hub memorizza l'unità {stored_slave}. Il percorso misurato è {found_path}; il percorso memorizzato è {stored_path}. Il registro 6100 viene rifiutato quando un WiNet-S o un altro modulo è nel percorso. Conferma per salvare l'unità e il percorso che hanno risposto. Lascia la casella vuota per mantenere i valori memorizzati.",
+                "data": {
+                    "apply_pack": "Salva l'unità batteria e il percorso di connessione che hanno risposto"
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Modulo nel percorso",
+                "description": "Il registro 6100 è stato rifiutato, quindi un WiNet-S o un altro modulo di comunicazione è nel percorso. Il tipo di connessione scelto è {chosen_path}. LAN è la porta Ethernet dell'inverter. WiNet è il dongle, inclusa la sua porta LAN. Conferma per memorizzare WiNet. Lascia la casella vuota per mantenere {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "Memorizza WiNet-S come tipo di connessione"
+                }
             }
         },
         "error": {
@@ -759,6 +773,13 @@
                     "charger_phases": "Numero di fasi usate dal caricatore.",
                     "charger_region": "Profilo regionale usato dal caricatore.",
                     "protocol_version": "Versione del protocollo Modbus riportata dal dispositivo."
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Modulo nel percorso",
+                "description": "Il registro 6100 è stato rifiutato, quindi un WiNet-S o un altro modulo di comunicazione è nel percorso. Il tipo di connessione scelto è {chosen_path}. LAN è la porta Ethernet dell'inverter. WiNet è il dongle, inclusa la sua porta LAN. Conferma per memorizzare WiNet. Lascia la casella vuota per mantenere {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "Memorizza WiNet-S come tipo di connessione"
                 }
             },
             "battery": {
@@ -1188,6 +1209,13 @@
                         "connector_type": "Tipo di connettore del caricatore.",
                         "rfid": "Sul caricatore è installato un lettore RFID.",
                         "phase_switching_registers": "Registri usati quando il caricatore cambia fase."
+                    }
+                },
+                "confirm_winet_path": {
+                    "title": "Modulo nel percorso",
+                    "description": "Il registro 6100 è stato rifiutato, quindi un WiNet-S o un altro modulo di comunicazione è nel percorso. Il tipo di connessione scelto è {chosen_path}. LAN è la porta Ethernet dell'inverter. WiNet è il dongle, inclusa la sua porta LAN. Conferma per memorizzare WiNet. Lascia la casella vuota per mantenere {chosen_path}.",
+                    "data": {
+                        "switch_to_winet": "Memorizza WiNet-S come tipo di connessione"
                     }
                 },
                 "generic_entity": {

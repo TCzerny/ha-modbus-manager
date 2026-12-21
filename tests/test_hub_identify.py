@@ -18,9 +18,15 @@ def expect(ok: object, detail: object = "") -> None:
 class _Reader:
     """Returns scripted words, or raises when the table says so."""
 
-    def __init__(self, table: dict, errors: dict | None = None) -> None:
+    def __init__(
+        self,
+        table: dict,
+        errors: dict | None = None,
+        refused: set | None = None,
+    ) -> None:
         self.table = table
         self.errors = errors or {}
+        self.refused = refused or set()
         self.calls: list[tuple] = []
 
     async def __aenter__(self) -> _Reader:
@@ -41,12 +47,26 @@ class _Reader:
             return None
         return list(value)[:count]
 
+    async def async_read_outcome(
+        self, slave_id: int, address: int, count: int, input_type: str
+    ):
+        key = (int(slave_id), int(address), str(input_type))
+        if key in self.refused:
+            self.calls.append(key)
+            return None, True
+        return await self.async_read(slave_id, address, count, input_type), False
+
 
 def _words(text: str) -> list[int]:
     raw = text.encode("utf-8")
     if len(raw) % 2:
         raw += b"\x00"
     return [(raw[idx] << 8) | raw[idx + 1] for idx in range(0, len(raw), 2)]
+
+
+def _s32_words(value: int) -> list[int]:
+    raw = int(value) & 0xFFFFFFFF
+    return [raw & 0xFFFF, (raw >> 16) & 0xFFFF]
 
 
 def test_parse_and_catalog_helpers() -> None:
@@ -283,6 +303,17 @@ def _inverter(**extra) -> dict:
         "dynamic_config": {
             "valid_models": {"SH10RT": {"type_code": "0x0A"}},
             "protocol_version": {"options": {"1.0.0": "old", "1.2.3": "current"}},
+            "connection_type": {
+                "options": {"LAN": "lan", "WINET": "winet", "RS485": "rs"},
+                "default": "LAN",
+                "probe": {
+                    "address": 6099,
+                    "input_type": ["input", "holding"],
+                    "data_type": "uint16",
+                    "refused": "WINET",
+                    "answered": "direct",
+                },
+            },
         },
         "sensors": [
             {
@@ -338,7 +369,13 @@ def _battery() -> dict:
                 "data_type": "string",
                 "count": 2,
                 "input_type": "holding",
-            }
+            },
+            {
+                "unique_id": "battery_1_voltage",
+                "address": 101,
+                "data_type": "uint16",
+                "input_type": "input",
+            },
         ],
     }
 
@@ -372,6 +409,7 @@ def test_identify_inverter_with_battery_and_wallbox() -> None:
             (1, 5630, "input"): [96],
             (1, 6099, "input"): [5],
             (200, 100, "holding"): _words("BATT"),
+            (200, 101, "input"): [2010],
             (11, 2000, "input"): [22],
         }
         templates = {
@@ -485,7 +523,7 @@ def test_identify_misses_and_other_parents() -> None:
         expect(skipped.template_name == "good")
         expect(skipped.display_name == "good")
 
-        winenet = _inverter()
+        empty = _inverter()
         table = {
             (1, 5000, "input"): [0x0A],
             (1, 6099, "input"): [],
@@ -494,8 +532,18 @@ def test_identify_misses_and_other_parents() -> None:
         with patch.object(
             hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(table)
         ):
+            unset_empty = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": empty}
+            )
+        expect(unset_empty.connection_type is None)
+
+        refused = _Reader(
+            {(1, 5000, "input"): [0x0A]},
+            refused={(1, 6099, "input"), (1, 6099, "holding")},
+        )
+        with patch.object(hi, "TemporaryRegisterReader", lambda *_a, **_k: refused):
             win = await hi.async_identify_hub(
-                SimpleNamespace(), {"host": "h"}, {"sh": winenet}
+                SimpleNamespace(), {"host": "h"}, {"sh": _inverter()}
             )
         expect(win.connection_type == "WINET")
 
@@ -669,6 +717,7 @@ def test_battery_and_wallbox_edges() -> None:
                 row["scale"] = "bad"
         table = {
             (200, 100, "holding"): _words("BATT"),
+            (200, 101, "input"): [2010],
             (1, 5630, "input"): [96],
             (11, 2000, "input"): [99],
         }
@@ -746,7 +795,14 @@ def test_battery_and_wallbox_edges() -> None:
         empty_first["detect_slave_ids"] = [201, 200]
         hit6 = hi.IdentifyHit(template_name="sh", display_name="SH", slave_id=1)
         await hi._fill_battery(
-            hi._ReadCache(_Reader({(200, 100, "holding"): _words("BATT")})),
+            hi._ReadCache(
+                _Reader(
+                    {
+                        (200, 100, "holding"): _words("BATT"),
+                        (200, 101, "input"): [2010],
+                    }
+                )
+            ),
             hit6,
             _inverter(),
             {"pack": empty_first},
@@ -765,7 +821,9 @@ def test_battery_and_wallbox_edges() -> None:
                 (1, 6099, "holding"): RuntimeError("b"),
             },
         )
-        path, value = await hi._probe_connection_path(raising, 1)
+        path, value = await hi._probe_connection_path(
+            raising, 1, {"address": 6099, "input_type": ["input", "holding"]}
+        )
         expect(path is None and value is None)
 
         no_options = _inverter()
@@ -795,5 +853,415 @@ def test_battery_and_wallbox_edges() -> None:
             {"other": other_box, "nocode": no_code, "wb": _wallbox()},
         )
         expect(hit9.wallbox_slave_id is None)
+
+    asyncio.run(_run())
+
+
+def test_pack_search_uses_voltage_and_the_module_unit_order() -> None:
+    """WiNet asks unit 2 first. Voltage 0 is not a pack. A slave inverter is not a pack."""
+
+    async def _run() -> None:
+        pack = _battery()
+        pack["detect_slave_ids"] = [200, 2]
+        parent = _inverter()
+
+        winet = hi.IdentifyHit(
+            template_name="sh",
+            display_name="SH",
+            slave_id=1,
+            connection_type="WINET",
+        )
+        await hi._fill_battery(
+            hi._ReadCache(
+                _Reader(
+                    {
+                        (2, 101, "input"): [1980],
+                        (2, 100, "holding"): _words("BATT"),
+                        (200, 101, "input"): [2010],
+                    }
+                )
+            ),
+            winet,
+            parent,
+            {"pack": pack},
+        )
+        expect(winet.battery_slave_id == 2, winet.battery_slave_id)
+        expect(winet.extras.get("battery_serial") == "BATT")
+
+        zero = hi.IdentifyHit(template_name="sh", display_name="SH", slave_id=1)
+        await hi._fill_battery(
+            hi._ReadCache(_Reader({(200, 101, "input"): [0]})),
+            zero,
+            parent,
+            {"pack": pack},
+        )
+        expect(zero.battery_slave_id is None)
+
+        absent = hi.IdentifyHit(template_name="sh", display_name="SH", slave_id=1)
+        await hi._fill_battery(
+            hi._ReadCache(_Reader({(200, 101, "input"): [0xFFFF]})),
+            absent,
+            parent,
+            {"pack": pack},
+        )
+        expect(absent.battery_slave_id is None)
+
+        slave = hi.IdentifyHit(
+            template_name="sh",
+            display_name="SH",
+            slave_id=1,
+            connection_type="WINET",
+        )
+        await hi._fill_battery(
+            hi._ReadCache(
+                _Reader(
+                    {
+                        (2, 101, "input"): [1980],
+                        (2, 5000, "input"): [0x0A],
+                        (200, 101, "input"): [2010],
+                    }
+                )
+            ),
+            slave,
+            parent,
+            {"pack": pack},
+        )
+        expect(slave.battery_slave_id == 200, slave.battery_slave_id)
+
+        order = hi._pack_unit_order(
+            hi.IdentifyHit(
+                template_name="sh",
+                display_name="SH",
+                slave_id=1,
+                connection_type="LAN",
+            ),
+            pack,
+        )
+        expect(order == [200, 2], order)
+
+        serial_only = _battery()
+        serial_only["sensors"] = [
+            row
+            for row in serial_only["sensors"]
+            if row["unique_id"] != "battery_1_voltage"
+        ]
+        serial_hit = hi.IdentifyHit(template_name="sh", display_name="SH", slave_id=1)
+        await hi._fill_battery(
+            hi._ReadCache(_Reader({(200, 100, "holding"): _words("BATT")})),
+            serial_hit,
+            parent,
+            {"pack": serial_only},
+        )
+        expect(serial_hit.battery_slave_id == 200)
+
+        no_code = _inverter()
+        no_code["sensors"] = [
+            row for row in no_code["sensors"] if row["unique_id"] != "device_type_code"
+        ]
+        bare = hi.IdentifyHit(
+            template_name="sh",
+            display_name="SH",
+            slave_id=1,
+            connection_type="WINET",
+        )
+        await hi._fill_battery(
+            hi._ReadCache(_Reader({(2, 101, "input"): [1980]})),
+            bare,
+            no_code,
+            {"pack": pack},
+        )
+        expect(bare.battery_slave_id == 2)
+
+        templates = {"sh": parent, "pack": pack}
+        table = {
+            (1, 6099, "input"): [5],
+            (200, 101, "input"): [2010],
+            (200, 100, "holding"): _words("BATT"),
+        }
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(table)
+        ):
+            found = await hi.async_probe_saved_pack(
+                SimpleNamespace(),
+                {"host": "h"},
+                templates,
+                inverter_slave_id=1,
+                parent_template="sh",
+            )
+        expect(found is not None and found.battery_slave_id == 200)
+        expect(
+            await hi.async_probe_saved_pack(
+                SimpleNamespace(),
+                {"host": "h"},
+                {"meter": {"type": "meter"}},
+                inverter_slave_id=1,
+                parent_template="meter",
+            )
+            is None
+        )
+        with patch.object(hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader({})):
+            silent = await hi.async_probe_saved_pack(
+                SimpleNamespace(),
+                {"host": "h"},
+                templates,
+                inverter_slave_id=1,
+                parent_template="sh",
+            )
+        expect(silent is None)
+
+        refused_path = _Reader(
+            {},
+            refused={(1, 6099, "input"), (1, 6099, "holding")},
+        )
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: refused_path
+        ):
+            path = await hi.async_probe_connection_path(
+                SimpleNamespace(), {"host": "h"}, 1, _inverter()
+            )
+        expect(path == "WINET")
+        skipped = await hi.async_probe_connection_path(
+            SimpleNamespace(), {"host": "h"}, 1, {"dynamic_config": {}}
+        )
+        expect(skipped is None)
+
+    asyncio.run(_run())
+
+
+def _meter_probe_parent() -> dict:
+    parent = _inverter()
+    parent["dynamic_config"]["meter_type"] = {
+        "options": ["None", "DTSU666", "DTSU666-20"],
+        "probe": {
+            "present": "meter_active_power_raw",
+            "channel_2": "meter_channel_2_total_active_power_raw",
+        },
+    }
+    parent["dynamic_config"]["valid_models"] = {
+        "SH10RT": {"type_code": "0x0A"},
+        "SH15T": {"type_code": "0xE25", "inverter_lan": False},
+        "SH6.0RS": {"type_code": "0xD10", "inverter_lan": False},
+    }
+    parent["sensors"].extend(
+        [
+            {
+                "unique_id": "meter_active_power_raw",
+                "address": 5600,
+                "input_type": "input",
+                "data_type": "int32",
+                "swap": "word",
+                "nan_value": "0x7FFFFFFF",
+            },
+            {
+                "unique_id": "meter_channel_2_total_active_power_raw",
+                "address": 13199,
+                "input_type": "input",
+                "data_type": "int32",
+                "swap": "word",
+                "nan_value": "0x7FFFFFFF",
+                "condition": (
+                    "meter_type == 'DTSU666-20' and selected_model not in "
+                    "[SH3.0RS, SH3.6RS, SH4.0RS, SH5.0RS, SH6.0RS, SH8.0RS, "
+                    "SH10RS, MG5RL, MG6RL, MG7.5RL, MG8RL, MG10RL, MG12RL, "
+                    "SH3RL, SH3.6RL, SH4RL, SH5RL, SH6RL, SH8RL, SH10RL]"
+                ),
+            },
+        ]
+    )
+    return parent
+
+
+def test_no_lan_models_and_meter_probe() -> None:
+    """SH-T maps an answering 6100 to RS485. Meter type follows the YAML rows."""
+    parent = _meter_probe_parent()
+    expect(hi.model_has_inverter_lan(None, "SH15T") is True)
+    expect(hi.model_has_inverter_lan(parent, "SH10RT") is True)
+    expect(hi.model_has_inverter_lan(parent, "SH15T") is False)
+    expect(hi.model_has_inverter_lan(parent, "SH6.0RS") is False)
+    expect(hi.path_for_model("LAN", parent, "SH15T") == "RS485")
+    expect(hi.path_for_model("WINET", parent, "SH15T") == "WINET")
+    expect(hi.path_for_model("LAN", parent, "SH10RT") == "LAN")
+    sg = {
+        "dynamic_config": {
+            "valid_models": {"SG5.0RS": {"type_code": "0x2606"}},
+            "connection_type": {"options": {"LAN": "lan"}, "default": "LAN"},
+        }
+    }
+    expect(hi.model_has_inverter_lan(sg, "SG5.0RS") is True)
+    expect(hi.path_for_model("LAN", sg, "SG5.0RS") == "LAN")
+
+    async def _run() -> None:
+        table = {
+            (1, 5000, "input"): [0xE25],
+            (1, 6099, "input"): [5],
+            (1, 5600, "input"): _s32_words(0),
+            (1, 13199, "input"): _s32_words(0x7FFFFFFF),
+        }
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(table)
+        ):
+            hit = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": parent}
+            )
+        expect(hit.selected_model == "SH15T")
+        expect(hit.connection_type == "RS485")
+        expect(hit.meter_type == "DTSU666")
+
+        absent = dict(table)
+        absent[(1, 5600, "input")] = _s32_words(0x7FFFFFFF)
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(absent)
+        ):
+            none_meter = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": parent}
+            )
+        expect(none_meter.meter_type == "None")
+
+        dual = dict(table)
+        dual[(1, 5000, "input")] = [0x0A]
+        dual[(1, 13199, "input")] = _s32_words(120)
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(dual)
+        ):
+            channel = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": parent}
+            )
+        expect(channel.selected_model == "SH10RT")
+        expect(channel.connection_type == "LAN")
+        expect(channel.meter_type == "DTSU666-20")
+
+        silent_meter = {
+            (1, 5000, "input"): [0x0A],
+            (1, 6099, "input"): [5],
+        }
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(silent_meter)
+        ):
+            timeout = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": parent}
+            )
+        expect(timeout.meter_type is None)
+
+        rs = _meter_probe_parent()
+        rs["dynamic_config"]["valid_models"] = {
+            "SH6.0RS": {"type_code": "0xD10", "inverter_lan": False}
+        }
+        rs_table = {
+            (1, 5000, "input"): [0xD10],
+            (1, 6099, "input"): [5],
+            (1, 5600, "input"): _s32_words(-40),
+        }
+        rs_reader = _Reader(rs_table)
+        with patch.object(hi, "TemporaryRegisterReader", lambda *_a, **_k: rs_reader):
+            single = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": rs}
+            )
+        expect(single.connection_type == "RS485")
+        expect(single.meter_type == "DTSU666")
+        expect((1, 13199, "input") not in rs_reader.calls)
+
+        refused = _Reader(
+            {(1, 5000, "input"): [0xE25], (1, 5600, "input"): _s32_words(10)},
+            refused={(1, 6099, "input"), (1, 6099, "holding")},
+        )
+        with patch.object(hi, "TemporaryRegisterReader", lambda *_a, **_k: refused):
+            win = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": parent}
+            )
+        expect(win.connection_type == "WINET")
+
+        channel_timeout = dict(table)
+        channel_timeout[(1, 5000, "input")] = [0x0A]
+        del channel_timeout[(1, 13199, "input")]
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(channel_timeout)
+        ):
+            undecided = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sh": parent}
+            )
+        expect(undecided.meter_type is None)
+
+        with patch.object(
+            hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader(table)
+        ):
+            setup = await hi.async_probe_setup_choices(
+                SimpleNamespace(),
+                {"host": "h"},
+                parent,
+                slave_id=1,
+                selected_model="SH15T",
+            )
+        expect(setup.connection_type == "RS485")
+        expect(setup.meter_type == "DTSU666")
+
+        other = _inverter(manufacturer="Other")
+        other["dynamic_config"]["meter_type"] = {"options": ["None"]}
+        hit_other = hi.IdentifyHit(template_name="sh", display_name="SH", slave_id=1)
+        await hi._fill_meter(hi._ReadCache(_Reader({})), other, hit_other)
+        expect(hit_other.meter_type is None)
+        no_field = _inverter()
+        await hi._fill_meter(hi._ReadCache(_Reader({})), no_field, hit_other)
+        expect(hit_other.meter_type is None)
+        expect(hi._meter_absent(True, {"nan_value": "0x7FFFFFFF"}) is True)
+        expect(hi._meter_absent("0", {"nan_value": "0x7FFFFFFF"}) is True)
+        expect(hi._meter_absent(0, {"nan_value": "0x7FFFFFFF"}) is False)
+
+        sg = {
+            "type": "pv_inverter",
+            "manufacturer": "Sungrow",
+            "display_name": "SG",
+            "default_slave_id": 1,
+            "dynamic_config": {
+                "valid_models": {"SG5.0RS": {"type_code": "0x2606"}},
+                "connection_type": {
+                    "options": {"LAN": "lan", "WINET": "winet", "RS485": "rs"},
+                    "default": "LAN",
+                },
+            },
+            "sensors": [
+                {
+                    "unique_id": "sungrow_device_type_code",
+                    "address": 4999,
+                    "data_type": "uint16",
+                    "input_type": "input",
+                },
+                {
+                    "unique_id": "meter_active_power_raw",
+                    "address": 5082,
+                    "data_type": "int32",
+                    "input_type": "input",
+                    "swap": "word",
+                },
+            ],
+        }
+        sg_reader = _Reader(
+            {
+                (1, 4999, "input"): [0x2606],
+                (1, 6099, "input"): [5],
+                (1, 5600, "input"): _s32_words(10),
+                (1, 5082, "input"): _s32_words(10),
+            }
+        )
+        with patch.object(hi, "TemporaryRegisterReader", lambda *_a, **_k: sg_reader):
+            sg_hit = await hi.async_identify_hub(
+                SimpleNamespace(), {"host": "h"}, {"sg": sg}
+            )
+        expect(sg_hit.selected_model == "SG5.0RS")
+        expect(sg_hit.connection_type is None)
+        expect(sg_hit.meter_type is None)
+        expect((1, 6099, "input") not in sg_reader.calls)
+        expect((1, 5600, "input") not in sg_reader.calls)
+        expect((1, 5082, "input") not in sg_reader.calls)
+
+        with patch.object(hi, "TemporaryRegisterReader", lambda *_a, **_k: _Reader({})):
+            kostal = await hi.async_probe_setup_choices(
+                SimpleNamespace(),
+                {"host": "h"},
+                {"dynamic_config": {"connection_type": {"options": ["LAN"]}}},
+                slave_id=1,
+                selected_model=None,
+            )
+        expect(kostal.connection_type is None)
+        expect(kostal.meter_type is None)
 
     asyncio.run(_run())

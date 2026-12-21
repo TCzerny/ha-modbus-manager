@@ -369,7 +369,10 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
         "Setting up Modbus Manager with coordinator for %s",
         entry.data.get("prefix", "unknown"),
     )
-    from .hub_identify import async_collect_entry_setup_probes
+    from .hub_identify import (
+        async_collect_entry_setup_probes,
+        async_require_setup_probes,
+    )
 
     setup_probes = await async_collect_entry_setup_probes(entry)
 
@@ -380,21 +383,7 @@ async def _setup_coordinator_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
     except Exception as err:
         raise action_error(ConfigEntryNotReady, "transport_not_ready") from err
 
-    for item in setup_probes:
-        if await hub.async_setup_probe(item.probe, slave_id=item.slave_id):
-            continue
-        kinds = " or ".join(item.probe.input_types)
-        label = item.template_name
-        if item.device_prefix:
-            label = f"{item.device_prefix} ({label})"
-        raise action_error(
-            ConfigEntryNotReady,
-            "setup_read_failed",
-            kinds=kinds,
-            address=item.probe.address,
-            slave_id=item.slave_id,
-            label=label,
-        )
+    await async_require_setup_probes(hub, setup_probes)
 
     # Create coordinator
     coordinator = ModbusCoordinator(

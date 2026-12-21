@@ -41,6 +41,8 @@ from custom_components.modbus_manager.hub_identify import IdentifyHit
 SEEN: set[str] = set()
 READ_OK = {"value": True}
 IDENTIFY: dict[str, IdentifyHit | None] = {"hit": None}
+PROBE_PATH: dict[str, str | None] = {"value": None}
+PROBE_SETUP: dict[str, IdentifyHit | None] = {"hit": None}
 
 METER = "inepro PRO380-Mod"
 KEBA = "KEBA KeContact P30"
@@ -178,6 +180,17 @@ async def _identify(_hass, _params, _templates):
     return IDENTIFY["hit"]
 
 
+async def _probe_path(*_args, **_kwargs):
+    return PROBE_PATH["value"]
+
+
+async def _probe_setup(*_args, **_kwargs):
+    hit = PROBE_SETUP["hit"]
+    if hit is not None:
+        return hit
+    return IdentifyHit(template_name="", display_name="", slave_id=1)
+
+
 async def _reload(_entry_id) -> None:
     return None
 
@@ -192,6 +205,8 @@ class Harness:
     async def start(self) -> None:
         READ_OK["value"] = True
         IDENTIFY["hit"] = None
+        PROBE_PATH["value"] = None
+        PROBE_SETUP["hit"] = None
         config_dir = tempfile.mkdtemp()
         hass = HomeAssistant(config_dir)
         core = {
@@ -230,6 +245,14 @@ class Harness:
             patch(
                 "custom_components.modbus_manager.config_flow.async_identify_hub",
                 new=_identify,
+            ),
+            patch(
+                "custom_components.modbus_manager.config_flow.async_probe_connection_path",
+                new=_probe_path,
+            ),
+            patch(
+                "custom_components.modbus_manager.config_flow.async_probe_setup_choices",
+                new=_probe_setup,
             ),
         ]
         for item in self._patches:
@@ -367,6 +390,9 @@ async def _run() -> None:
         generic = await _generic_hub(h)
         await _combined(h)
         await _reconfigure(h, meter)
+        await _reconfigure_pack(h)
+        await _confirm_winet_paths(h)
+        await _t062_setup_choices(h)
         await _options_connection_and_device(h, meter)
         await _options_template_and_battery(h, meter)
         await _remove_device(h, meter)
@@ -731,6 +757,301 @@ async def _reconfigure(h: Harness, meter: ConfigEntry) -> None:
         h.hass.config_entries.async_get_entry(meter.entry_id).unique_id
         == _hub_unique_id("10.1.0.21", 1502)
     )
+
+
+async def _reconfigure_pack(h: Harness) -> None:
+    """A saved pack unit changes only after the confirm box is checked."""
+    expect(h.hass is not None)
+    entry = next(
+        item
+        for item in h.hass.config_entries.async_entries(DOMAIN)
+        if item.data.get("prefix") == "sg_pack"
+    )
+    stored = None
+    for device in entry.data.get("devices") or []:
+        if "Battery" in str(device.get("template") or ""):
+            stored = device.get("slave_id")
+    found = IdentifyHit(
+        template_name="Sungrow SH Series Inverter",
+        display_name="SH",
+        slave_id=1,
+        connection_type="WINET",
+        battery_slave_id=2,
+    )
+
+    async def _probe(*_args, **_kwargs):
+        return found
+
+    with patch(
+        "custom_components.modbus_manager.config_flow.async_probe_saved_pack",
+        side_effect=_probe,
+    ):
+        result = await h.user().async_init(
+            DOMAIN,
+            context={"source": "reconfigure", "entry_id": entry.entry_id},
+        )
+        result = await h.submit(h.user(), result, timeout=4, delay=0)
+        expect(result["step_id"] == "reconfigure_pack", result.get("step_id"))
+        result = await h.submit(h.user(), result, apply_pack=False)
+    expect(result["reason"] == "reconfigure_successful")
+    kept = h.hass.config_entries.async_get_entry(entry.entry_id)
+    expect(kept is not None)
+    after = None
+    for device in kept.data.get("devices") or []:
+        if "Battery" in str(device.get("template") or ""):
+            after = device.get("slave_id")
+    expect(after == stored, (stored, after))
+
+    with patch(
+        "custom_components.modbus_manager.config_flow.async_probe_saved_pack",
+        side_effect=_probe,
+    ):
+        result = await h.user().async_init(
+            DOMAIN,
+            context={"source": "reconfigure", "entry_id": entry.entry_id},
+        )
+        result = await h.submit(h.user(), result, timeout=4, delay=0)
+        expect(result["step_id"] == "reconfigure_pack", result.get("step_id"))
+        result = await h.submit(h.user(), result, apply_pack=True)
+    expect(result["reason"] == "reconfigure_successful")
+    updated = h.hass.config_entries.async_get_entry(entry.entry_id)
+    expect(updated is not None)
+    expect(updated.data.get("connection_type") == "WINET")
+    applied = None
+    for device in updated.data.get("devices") or []:
+        if "Battery" in str(device.get("template") or ""):
+            applied = device.get("slave_id")
+    expect(applied == 2, applied)
+
+
+async def _confirm_winet_paths(h: Harness) -> None:
+    """LAN against a refused 6100 asks before WiNet is stored."""
+    expect(h.hass is not None)
+    manager = h.user()
+    IDENTIFY["hit"] = IdentifyHit(
+        template_name=SUNGROW,
+        display_name="SH",
+        slave_id=1,
+        selected_model="SH10RT",
+        connection_type="WINET",
+    )
+    result = await h.init_user()
+    result = await h.menu(manager, result, "detect")
+    result = await h.submit(manager, result, host="10.1.0.90", port=502)
+    expect(result["step_id"] == "identify_confirm")
+    result = await h.submit(
+        manager, result, prefix="winet_keep", slave_id=1, connection_type="LAN"
+    )
+    expect(result["step_id"] == "confirm_winet_path", result.get("step_id"))
+    result = await h.submit(manager, result, switch_to_winet=False)
+    expect(result["step_id"] != "confirm_winet_path")
+    manager.async_abort(result["flow_id"])
+
+    IDENTIFY["hit"] = IdentifyHit(
+        template_name=SUNGROW,
+        display_name="SH",
+        slave_id=1,
+        selected_model="SH10RT",
+        connection_type="WINET",
+    )
+    result = await h.init_user()
+    result = await h.menu(manager, result, "detect")
+    result = await h.submit(manager, result, host="10.1.0.91", port=502)
+    result = await h.submit(
+        manager, result, prefix="winet_switch", slave_id=1, connection_type="LAN"
+    )
+    expect(result["step_id"] == "confirm_winet_path")
+    result = await h.submit(manager, result, switch_to_winet=True)
+    expect(result["step_id"] != "confirm_winet_path")
+    manager.async_abort(result["flow_id"])
+    IDENTIFY["hit"] = None
+
+    flow = _flow(manager, (await h.init_user())["flow_id"])
+    flow._probe_result = IdentifyHit(
+        template_name=SUNGROW,
+        display_name="SH",
+        slave_id=1,
+        connection_type="WINET",
+    )
+    flow._selected_template = SUNGROW
+    flow._connection_params = {"host": "10.1.0.92", "port": 502, "prefix": "dyn"}
+    shown = await flow.async_step_confirm_winet_path(None)
+    expect(shown["step_id"] == "user" or shown.get("reason"))
+    flow._winet_confirm_input = {"connection_type": "LAN", "prefix": "dyn"}
+    flow._winet_confirm_next = "dynamic_config"
+    shown = await flow.async_step_confirm_winet_path(None)
+    expect(shown["step_id"] == "confirm_winet_path")
+    nxt = await flow.async_step_dynamic_config(
+        {"connection_type": "LAN", "phases": 3, "mppt_count": 2}
+    )
+    expect(nxt["step_id"] == "confirm_winet_path", nxt.get("step_id"))
+    kept = await flow.async_step_confirm_winet_path({"switch_to_winet": False})
+    expect(kept.get("step_id") != "confirm_winet_path")
+
+    flow._winet_path_confirmed = False
+    device = await flow.async_step_device_config(
+        {"connection_type": "LAN", "prefix": "dev", "host": "10.1.0.93", "port": 502}
+    )
+    expect(device["step_id"] == "confirm_winet_path", device.get("step_id"))
+    await flow.async_step_confirm_winet_path({"switch_to_winet": True})
+
+    entry = next(
+        item
+        for item in h.hass.config_entries.async_entries(DOMAIN)
+        if item.data.get("prefix") == "sg_none"
+    )
+    PROBE_PATH["value"] = "WINET"
+    result = await h.options().async_init(entry.entry_id)
+    result = await h.menu(h.options(), result, "inverter")
+    if result.get("step_id") == "inverter" and "prefix" not in form_values(result):
+        result = await h.submit(h.options(), result)
+    result = await h.submit(h.options(), result, connection_type="LAN")
+    expect(result["step_id"] == "confirm_winet_path", result.get("step_id"))
+    result = await h.submit(h.options(), result, switch_to_winet=False)
+    expect(_rtype(result) == "create_entry")
+    kept_entry = h.hass.config_entries.async_get_entry(entry.entry_id)
+    expect(kept_entry is not None)
+    expect(str(kept_entry.data.get("connection_type") or "LAN").upper() == "LAN")
+
+    inverter = next(
+        device
+        for device in (entry.data.get("devices") or [])
+        if "SH" in str(device.get("template") or "") or device.get("type") == "inverter"
+    )
+    device_id = inverter.get("device_entry_id")
+    subentry = ConfigSubentry(
+        data=MappingProxyType({"device_entry_id": device_id}),
+        subentry_type="device",
+        title="sg",
+        unique_id=device_id,
+    )
+    h.hass.config_entries.async_add_subentry(entry, subentry)
+    result = await h.subentries().async_init(
+        (entry.entry_id, "device"),
+        context={"source": "reconfigure", "subentry_id": subentry.subentry_id},
+    )
+    if _rtype(result) == "form":
+        result = await h.submit(h.subentries(), result, connection_type="LAN")
+        expect(result["step_id"] == "confirm_winet_path", result.get("step_id"))
+        result = await h.submit(h.subentries(), result, switch_to_winet=True)
+    expect(result["reason"] == "reconfigure_successful")
+    updated = h.hass.config_entries.async_get_entry(entry.entry_id)
+    expect(updated is not None)
+    expect(str(updated.data.get("connection_type") or "").upper() == "WINET")
+    PROBE_PATH["value"] = None
+
+
+def _schema_names(result: dict[str, Any]) -> set[str]:
+    return {marker.schema for marker in result["data_schema"].schema}
+
+
+async def _t062_setup_choices(h: Harness) -> None:
+    """No-LAN models hide a decided path. A decided meter stays off first setup."""
+    expect(h.hass is not None)
+    manager = h.user()
+    IDENTIFY["hit"] = IdentifyHit(
+        template_name=SUNGROW,
+        display_name="SH",
+        slave_id=1,
+        selected_model="SH15T",
+        connection_type="RS485",
+        meter_type="DTSU666",
+    )
+    result = await h.init_user()
+    result = await h.menu(manager, result, "detect")
+    result = await h.submit(manager, result, host="10.1.0.95", port=502)
+    expect(result["step_id"] == "identify_confirm")
+    expect("connection_type" not in _schema_names(result), _schema_names(result))
+    result = await h.submit(manager, result, prefix="t062_t", slave_id=1)
+    expect(result["step_id"] == "dynamic_config", result.get("step_id"))
+    names = _schema_names(result)
+    expect("connection_type" not in names, names)
+    expect("meter_type" not in names, names)
+    expect("wallbox_connected" in names, names)
+    manager.async_abort(result["flow_id"])
+
+    IDENTIFY["hit"] = IdentifyHit(
+        template_name=SUNGROW,
+        display_name="SH",
+        slave_id=1,
+        selected_model="SH10RT",
+        connection_type="LAN",
+        meter_type="None",
+    )
+    result = await h.init_user()
+    result = await h.menu(manager, result, "detect")
+    result = await h.submit(manager, result, host="10.1.0.96", port=502)
+    expect("connection_type" in _schema_names(result), _schema_names(result))
+    result = await h.submit(
+        manager, result, prefix="t062_rt", slave_id=1, connection_type="LAN"
+    )
+    expect(result["step_id"] == "dynamic_config", result.get("step_id"))
+    names = _schema_names(result)
+    expect("connection_type" in names, names)
+    expect("meter_type" not in names, names)
+    manager.async_abort(result["flow_id"])
+    IDENTIFY["hit"] = None
+
+    PROBE_SETUP["hit"] = IdentifyHit(
+        template_name="",
+        display_name="",
+        slave_id=1,
+        connection_type="WINET",
+        meter_type="DTSU666-20",
+    )
+    result = await h.init_user()
+    result = await h.menu(manager, result, "template")
+    result = await _pick_template(h, result, "inverter", SUNGROW)
+    result = await h.submit(
+        manager, result, prefix="t062_probe", host="10.1.0.97", port=502
+    )
+    result = await h.submit(manager, result, selected_model="SH15T")
+    expect(result["step_id"] == "dynamic_config", result.get("step_id"))
+    names = _schema_names(result)
+    expect("connection_type" not in names, names)
+    expect("meter_type" not in names, names)
+    manager.async_abort(result["flow_id"])
+    PROBE_SETUP["hit"] = None
+
+    from custom_components.modbus_manager import config_flow as flow_mod
+
+    shx = {
+        "dynamic_config": {
+            "valid_models": {
+                "SH15T": {"inverter_lan": False},
+                "SH6.0RS": {"inverter_lan": False},
+                "SH10RT": {},
+            }
+        }
+    }
+    hidden = flow_mod._connection_type_options_for_model(
+        {
+            "options": {"LAN": "lan", "WINET": "winet", "RS485": "rs"},
+            "default": "LAN",
+        },
+        "SH15T",
+        template_data=shx,
+    )
+    expect("LAN" not in hidden["options"], hidden)
+    kept = flow_mod._connection_type_options_for_model(
+        {"options": ["LAN", "WINET"], "default": "LAN"},
+        "SH6.0RS",
+        stored="LAN",
+        template_data=shx,
+    )
+    expect("LAN" in kept["options"], kept)
+    listed = flow_mod._connection_type_options_for_model(
+        {"options": ["LAN", "WINET"], "default": "LAN"},
+        "SH6.0RS",
+        template_data=shx,
+    )
+    expect(listed["options"] == ["WINET"], listed)
+    sg = flow_mod._connection_type_options_for_model(
+        {"options": ["LAN", "WINET"], "default": "LAN"},
+        "SG5.0RS",
+        template_data={"dynamic_config": {"valid_models": {"SG5.0RS": {}}}},
+    )
+    expect("LAN" in sg["options"], sg)
 
 
 async def _options_connection_and_device(h: Harness, meter: ConfigEntry) -> None:

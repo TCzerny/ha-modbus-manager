@@ -94,7 +94,17 @@ from .generic_device import (
     normalize_generic_register,
     normalize_generic_registers,
 )
-from .hub_identify import IdentifyHit, async_identify_hub, probe_read_from_template
+from .hub_identify import (
+    IdentifyHit,
+    async_identify_hub,
+    async_probe_connection_path,
+    async_probe_saved_pack,
+    async_probe_setup_choices,
+    field_probe,
+    model_has_inverter_lan,
+    path_for_model,
+    probe_read_from_template,
+)
 from .logger import ModbusManagerLogger
 from .modbus_client import async_one_register_read_succeeds, core_units_available
 from .runtime_data import ModbusManagerConfigEntry
@@ -507,6 +517,68 @@ def _apply_hub_keys_after_device_removed(
         entry_data["template"] = next_inverter["template"]
 
 
+def _stored_pack_slave(entry_data: Mapping[str, Any]) -> int | None:
+    """Battery unit id stored on the hub or on its pack device."""
+    for device in entry_data.get("devices") or []:
+        if not isinstance(device, Mapping):
+            continue
+        if resolve_device_role_type(dict(device)) != "battery":
+            continue
+        raw = device.get("slave_id")
+        if raw is None or raw == "":
+            continue
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            continue
+    raw = entry_data.get("battery_slave_id")
+    if raw is None or raw == "":
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _lan_against_module_path(chosen: Any, probed: Any) -> bool:
+    """True when LAN is chosen and register 6100 showed a module in the path."""
+    return (
+        str(chosen or "").strip().upper() == "LAN"
+        and str(probed or "").strip().upper() == "WINET"
+    )
+
+
+def _saved_pack_differs(entry_data: Mapping[str, Any], found: IdentifyHit) -> bool:
+    """True when the pack unit or the measured path is not what is stored."""
+    stored_slave = _stored_pack_slave(entry_data)
+    if found.battery_slave_id is not None and stored_slave != found.battery_slave_id:
+        return True
+    stored_path = str(entry_data.get("connection_type") or "").strip().upper()
+    found_path = str(found.connection_type or "").strip().upper()
+    return bool(found_path and stored_path and found_path != stored_path)
+
+
+def _apply_saved_pack(entry_data: dict[str, Any], found: IdentifyHit) -> None:
+    """Write the confirmed pack unit and connection path. Prefixes stay."""
+    if found.connection_type:
+        entry_data["connection_type"] = found.connection_type
+    if found.battery_slave_id is not None:
+        entry_data["battery_slave_id"] = int(found.battery_slave_id)
+    devices = entry_data.get("devices")
+    if not isinstance(devices, list):
+        return
+    for device in devices:
+        if not isinstance(device, dict):
+            continue
+        role = resolve_device_role_type(device)
+        if found.connection_type and role == "inverter":
+            device["connection_type"] = found.connection_type
+        if found.battery_slave_id is None:
+            continue
+        if role == "battery":
+            device["slave_id"] = int(found.battery_slave_id)
+
+
 def _default_battery_slave_id(template_default: Any, connection_type: Any) -> int:
     """Default pack unit id: 200 on LAN/RS485, forwarded id 2 on WiNet-S."""
     if str(connection_type or "LAN").strip().upper() == "WINET":
@@ -632,6 +704,25 @@ def _device_reconfigure_schema(
                     current = _clamp_battery_config_for_connection(
                         current, selected_device.get("connection_type")
                     )
+                if field_name == "connection_type":
+                    field_config = _connection_type_options_for_model(
+                        field_config,
+                        selected_device.get("selected_model"),
+                        selected_device.get("connection_type"),
+                        template_data,
+                    )
+                    current = path_for_model(
+                        None if current is None else str(current),
+                        template_data,
+                        selected_device.get("selected_model"),
+                    )
+                    if (
+                        str(selected_device.get("connection_type") or "")
+                        .strip()
+                        .upper()
+                        == "LAN"
+                    ):
+                        current = "LAN"
                 default, vol_in = _vol_in_from_dynamic_options(
                     field_config,
                     current_value=current,
@@ -966,10 +1057,41 @@ def _template_default_connection_type(template_data: dict[str, Any]) -> str | No
     return None
 
 
+def _connection_type_options_for_model(
+    field_config: dict[str, Any],
+    model: Any,
+    stored: Any = None,
+    template_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Drop LAN on a model with no inverter LAN port, unless LAN is already stored."""
+    if model_has_inverter_lan(template_data, model):
+        return field_config
+    if str(stored or "").strip().upper() == "LAN":
+        return field_config
+    options = field_config.get("options")
+    if isinstance(options, list):
+        if "LAN" not in options:
+            return field_config
+        filtered = dict(field_config)
+        filtered["options"] = [key for key in options if key != "LAN"]
+        if str(filtered.get("default") or "").strip().upper() == "LAN":
+            filtered["default"] = next(iter(filtered["options"]), "WINET")
+        return filtered
+    if not isinstance(options, dict) or "LAN" not in options:
+        return field_config
+    filtered = dict(field_config)
+    filtered["options"] = {key: label for key, label in options.items() if key != "LAN"}
+    if str(filtered.get("default") or "").strip().upper() == "LAN":
+        filtered["default"] = next(iter(filtered["options"]), "WINET")
+    return filtered
+
+
 def _connection_type_form_field(
     template_data: dict[str, Any],
     current_value: Any | None = None,
     hass: HomeAssistant | None = None,
+    model: Any = None,
+    stored: Any = None,
 ) -> tuple[Any, Any] | None:
     """Optional connection_type selector from template dynamic_config options."""
     dynamic = template_data.get("dynamic_config") or {}
@@ -978,6 +1100,12 @@ def _connection_type_form_field(
     ct_cfg = dynamic.get("connection_type")
     if not isinstance(ct_cfg, dict) or "options" not in ct_cfg:
         return None
+    ct_cfg = _connection_type_options_for_model(ct_cfg, model, stored, template_data)
+    current_value = path_for_model(
+        None if current_value is None else str(current_value),
+        template_data,
+        model,
+    )
     default, vol_in = _vol_in_from_dynamic_options(
         ct_cfg,
         current_value=current_value,
@@ -1727,6 +1855,14 @@ class ModbusManagerConfigFlow(
                 self._probe_result = None
                 self._connection_verified_in_flow = False
                 return await self.async_step_template()
+            if not getattr(
+                self, "_winet_path_confirmed", False
+            ) and _lan_against_module_path(
+                user_input.get("connection_type"), hit.connection_type
+            ):
+                self._winet_confirm_input = dict(user_input)
+                self._winet_confirm_next = "identify_confirm"
+                return await self.async_step_confirm_winet_path()
             chosen = str(user_input.get("template") or hit.template_name)
             self._selected_template = chosen
             selected_model = user_input.get("selected_model") or hit.selected_model
@@ -1734,10 +1870,12 @@ class ModbusManagerConfigFlow(
                 self._selected_model = selected_model
                 cast(dict[str, Any], self.context)["selected_model"] = selected_model
             chosen_data = self._templates.get(chosen, {})
-            connection_type = (
+            connection_type = path_for_model(
                 user_input.get("connection_type")
                 or hit.connection_type
-                or _template_default_connection_type(chosen_data)
+                or _template_default_connection_type(chosen_data),
+                chosen_data,
+                selected_model,
             )
             if connection_type:
                 cast(dict[str, Any], self.context)["connection_type"] = connection_type
@@ -1756,10 +1894,8 @@ class ModbusManagerConfigFlow(
                 stored["battery_slave_id"] = hit.battery_slave_id
             if hit.battery_model:
                 stored["battery_model"] = hit.battery_model
-            if hit.wallbox_connected:
-                stored["wallbox_connected"] = hit.wallbox_connected
-            elif (chosen_data.get("dynamic_config") or {}).get("wallbox_connected"):
-                stored["wallbox_connected"] = "no"
+            if hit.meter_type:
+                stored["meter_type"] = hit.meter_type
             if user_input.get("wallbox_slave_id") is not None:
                 stored["wallbox_slave_id"] = int(user_input["wallbox_slave_id"])
             elif hit.wallbox_slave_id is not None:
@@ -1804,11 +1940,18 @@ class ModbusManagerConfigFlow(
             schema_fields[
                 vol.Optional("wallbox_slave_id", default=int(hit.wallbox_slave_id))
             ] = int
-        ct_field = _connection_type_form_field(
-            template_data, current_value=hit.connection_type, hass=self.hass
-        )
-        if ct_field:
-            schema_fields[ct_field[0]] = ct_field[1]
+        hide_path = not model_has_inverter_lan(
+            template_data, hit.selected_model
+        ) and bool(hit.connection_type)
+        if not hide_path:
+            ct_field = _connection_type_form_field(
+                template_data,
+                current_value=hit.connection_type,
+                hass=self.hass,
+                model=hit.selected_model,
+            )
+            if ct_field:
+                schema_fields[ct_field[0]] = ct_field[1]
 
         detail_lines = [f"Slave ID: {hit.slave_id}"]
         if hit.selected_model:
@@ -1817,6 +1960,8 @@ class ModbusManagerConfigFlow(
             detail_lines.append(f"Serial: {hit.serial}")
         if hit.connection_type:
             detail_lines.append(f"Connection path: {hit.connection_type}")
+        if hit.meter_type:
+            detail_lines.append(f"Meter: {hit.meter_type}")
         battery = ""
         if hit.battery_config or hit.battery_slave_id is not None:
             battery_bits = [hit.battery_model or hit.battery_config or "battery"]
@@ -1978,10 +2123,12 @@ class ModbusManagerConfigFlow(
             )
             persist_scan_groups(new_data, user_input)
             _persist_tls(new_data, user_input)
-            self.hass.config_entries.async_update_entry(config_entry, data=new_data)
-            await self.hass.config_entries.async_reload(config_entry.entry_id)
-            # HA 2026 rejects creating an entry from a reconfigure flow.
-            return self.async_abort(reason="reconfigure_successful")
+            found = await self._async_saved_pack_probe(config_entry)
+            if found is not None and _saved_pack_differs(config_entry.data, found):
+                self._reconfigure_pending = new_data
+                self._reconfigure_pack = found
+                return await self.async_step_reconfigure_pack()
+            return await self._async_finish_reconfigure(config_entry, new_data)
 
         schema_fields: dict[Any, Any] = {}
         if current_modbus in _TCP_RTU_MODBUS_TYPES:
@@ -2019,6 +2166,124 @@ class ModbusManagerConfigFlow(
                 "current_modbus_type": _modbus_type_label(self.hass, current_modbus),
             },
         )
+
+    async def _async_saved_pack_probe(
+        self, config_entry: config_entries.ConfigEntry
+    ) -> IdentifyHit | None:
+        """Look for the pack on a saved hub. A failed read leaves the entry alone."""
+        abort = await self._async_load_templates()
+        if abort is not None:
+            return None
+        devices = [
+            device
+            for device in (config_entry.data.get("devices") or [])
+            if isinstance(device, dict)
+        ]
+        inverter = next(
+            (
+                device
+                for device in devices
+                if resolve_device_role_type(device) == "inverter"
+            ),
+            None,
+        )
+        parent = str(
+            (inverter or {}).get("template") or config_entry.data.get("template") or ""
+        )
+        if not parent:
+            return None
+        try:
+            slave_id = int(
+                (inverter or {}).get("slave_id")
+                or config_entry.data.get("slave_id")
+                or 1
+            )
+        except (TypeError, ValueError):
+            slave_id = 1
+        connection = {
+            "host": config_entry.data.get("host"),
+            "port": config_entry.data.get("port") or DEFAULT_PORT,
+            "timeout": config_entry.data.get("timeout", DEFAULT_TIMEOUT),
+            "delay": config_entry.data.get("delay", DEFAULT_DELAY),
+            "message_wait_milliseconds": config_entry.data.get(
+                "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
+            ),
+        }
+        try:
+            return await async_probe_saved_pack(
+                self.hass,
+                connection,
+                self._templates,
+                inverter_slave_id=slave_id,
+                parent_template=parent,
+            )
+        except Exception as err:
+            _LOGGER.debug("Saved pack probe failed: %s", err)
+            return None
+
+    async def async_step_reconfigure_pack(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the pack unit that answered. Store it only when confirmed."""
+        config_entry = self._get_reconfigure_entry()
+        pending = getattr(self, "_reconfigure_pending", None)
+        found = getattr(self, "_reconfigure_pack", None)
+        if config_entry is None or not isinstance(pending, dict) or found is None:
+            return self.async_abort(reason="reconfigure_successful")
+        if user_input is not None:
+            data = dict(pending)
+            if user_input.get("apply_pack"):
+                _apply_saved_pack(data, found)
+            return await self._async_finish_reconfigure(config_entry, data)
+        stored_slave = _stored_pack_slave(config_entry.data)
+        stored_path = str(config_entry.data.get("connection_type") or "")
+        return self.async_show_form(
+            step_id="reconfigure_pack",
+            data_schema=vol.Schema({vol.Required("apply_pack", default=False): bool}),
+            description_placeholders={
+                "stored_slave": str(stored_slave if stored_slave is not None else ""),
+                "found_slave": str(found.battery_slave_id or ""),
+                "stored_path": stored_path,
+                "found_path": str(found.connection_type or ""),
+            },
+        )
+
+    async def async_step_confirm_winet_path(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Warn that 6100 was refused. Store WINET only when confirmed."""
+        pending = getattr(self, "_winet_confirm_input", None)
+        nxt = getattr(self, "_winet_confirm_next", None)
+        if not isinstance(pending, dict) or not pending or not nxt:
+            return await self.async_step_user()
+        if user_input is not None:
+            data = dict(pending)
+            if user_input.get("switch_to_winet"):
+                data["connection_type"] = "WINET"
+            self._winet_path_confirmed = True
+            self._winet_confirm_input = {}
+            if nxt == "identify_confirm":
+                return await self.async_step_identify_confirm(data)
+            if nxt == "dynamic_config":
+                return await self.async_step_dynamic_config(data)
+            return await self.async_step_device_config(data)
+        return self.async_show_form(
+            step_id="confirm_winet_path",
+            data_schema=vol.Schema(
+                {vol.Required("switch_to_winet", default=False): bool}
+            ),
+            description_placeholders={
+                "chosen_path": str(pending.get("connection_type") or "LAN"),
+            },
+        )
+
+    async def _async_finish_reconfigure(
+        self, config_entry: config_entries.ConfigEntry, new_data: dict[str, Any]
+    ) -> ConfigFlowResult:
+        self.hass.config_entries.async_update_entry(config_entry, data=new_data)
+        await self.hass.config_entries.async_reload(config_entry.entry_id)
+        # HA 2026 rejects creating an entry from a reconfigure flow.
+        return self.async_abort(reason="reconfigure_successful")
 
     def _setup_probe_for_selected_template(self) -> Any:
         """Type-code register, or the first register, of the template being created."""
@@ -2278,6 +2543,14 @@ class ModbusManagerConfigFlow(
         """Handle dynamic configuration step for templates with dynamic config."""
 
         if user_input is not None:
+            probe = getattr(self, "_probe_result", None)
+            probed = None if probe is None else probe.connection_type
+            if not getattr(
+                self, "_winet_path_confirmed", False
+            ) and _lan_against_module_path(user_input.get("connection_type"), probed):
+                self._winet_confirm_input = dict(user_input)
+                self._winet_confirm_next = "dynamic_config"
+                return await self.async_step_confirm_winet_path()
             selected_model = getattr(self, "_selected_model", None) or self.context.get(
                 "selected_model"
             )
@@ -2358,6 +2631,7 @@ class ModbusManagerConfigFlow(
 
         # Get template data
         template_data = self._templates.get(self._selected_template or "", {})
+        await self._async_probe_first_setup(template_data)
 
         # Generate schema for dynamic config using the helper function
         include_model_selection = not self._template_has_model_selection(template_data)
@@ -2395,6 +2669,14 @@ class ModbusManagerConfigFlow(
     ) -> ConfigFlowResult:
         """Handle device configuration step."""
         if user_input is not None:
+            probe = getattr(self, "_probe_result", None)
+            probed = None if probe is None else probe.connection_type
+            if not getattr(
+                self, "_winet_path_confirmed", False
+            ) and _lan_against_module_path(user_input.get("connection_type"), probed):
+                self._winet_confirm_input = dict(user_input)
+                self._winet_confirm_next = "device_config"
+                return await self.async_step_confirm_winet_path()
             # Static templates go straight here, bypassing async_step_connection.
             if "host" in user_input:
                 self._connection_params = dict(user_input)
@@ -2538,17 +2820,63 @@ class ModbusManagerConfigFlow(
             known["connection_type"] = connection_type
         if probe is not None and probe.battery_config:
             known["battery_config"] = probe.battery_config
-        wallbox = params.get("wallbox_connected")
-        if not wallbox and probe is not None:
-            wallbox = probe.wallbox_connected or "no"
-        if wallbox:
-            known["wallbox_connected"] = wallbox
+        meter_type = params.get("meter_type")
+        if not meter_type and probe is not None:
+            meter_type = probe.meter_type
+        if meter_type:
+            known["meter_type"] = meter_type
         charger = params.get("charger_enabled")
         if charger is None and probe is not None:
             charger = probe.charger_enabled
         if charger is not None:
             known["charger_enabled"] = charger
         return known
+
+    async def _async_probe_first_setup(self, template_data: dict[str, Any]) -> None:
+        """Fill path and meter on first setup when identify did not decide them."""
+        params = getattr(self, "_connection_params", None)
+        if not isinstance(params, dict) or not params.get("host"):
+            return
+        known = self._setup_values_already_known()
+        if known.get("connection_type") and known.get("meter_type"):
+            return
+        dynamic = template_data.get("dynamic_config") or {}
+        if not isinstance(dynamic, dict):
+            return
+        if (
+            field_probe(template_data, "connection_type") is None
+            and field_probe(template_data, "meter_type") is None
+        ):
+            return
+        try:
+            slave_id = int(params.get("slave_id") or 1)
+        except (TypeError, ValueError):
+            slave_id = 1
+        selected_model = known.get("selected_model") or getattr(
+            self, "_selected_model", None
+        )
+        try:
+            hit = await async_probe_setup_choices(
+                self.hass,
+                params,
+                template_data,
+                slave_id=slave_id,
+                selected_model=None if selected_model is None else str(selected_model),
+            )
+        except Exception as err:
+            _LOGGER.debug("First setup probe failed: %s", err)
+            return
+        if hit.connection_type and not known.get("connection_type"):
+            params["connection_type"] = hit.connection_type
+            probe = getattr(self, "_probe_result", None)
+            if probe is not None and not probe.connection_type:
+                probe.connection_type = hit.connection_type
+        if hit.meter_type and not known.get("meter_type"):
+            params["meter_type"] = hit.meter_type
+            probe = getattr(self, "_probe_result", None)
+            if probe is not None and not probe.meter_type:
+                probe.meter_type = hit.meter_type
+        self._connection_params = params
 
     def _probe_found_battery(self) -> bool:
         """True when identify already found a battery slave on this hub."""
@@ -2812,6 +3140,12 @@ class ModbusManagerConfigFlow(
                         ):
                             # Pre-fill only; the user confirms the dropdown.
                             current_value = probe.protocol_version
+                        elif (
+                            field_name == "wallbox_connected"
+                            and probe is not None
+                            and probe.wallbox_connected == "yes"
+                        ):
+                            current_value = "yes"
                         default, vol_in = _vol_in_from_dynamic_options(
                             field_config,
                             current_value=current_value,
@@ -2891,7 +3225,8 @@ class ModbusManagerConfigFlow(
                     vol.Optional("firmware_version", default=fw_default)
                 ] = fw_in
 
-        # Always offer connection_type at setup so the user can override the probe.
+        # SH-RT keeps the path field so the user can override the probe (#115).
+        # A model with no LAN port hides the field once the probe decided it.
         if "connection_type" in dynamic_config:
             probe = getattr(self, "_probe_result", None)
             ct_current = known.get("connection_type")
@@ -2901,11 +3236,21 @@ class ModbusManagerConfigFlow(
                 ct_current = (getattr(self, "_connection_params", {}) or {}).get(
                     "connection_type"
                 )
-            ct_field = _connection_type_form_field(
-                template_data, current_value=ct_current, hass=self.hass
+            selected_model = known.get("selected_model") or getattr(
+                self, "_selected_model", None
             )
-            if ct_field:
-                schema_fields[ct_field[0]] = ct_field[1]
+            hide_path = not model_has_inverter_lan(
+                template_data, selected_model
+            ) and bool(ct_current)
+            if not hide_path:
+                ct_field = _connection_type_form_field(
+                    template_data,
+                    current_value=ct_current,
+                    hass=self.hass,
+                    model=selected_model,
+                )
+                if ct_field:
+                    schema_fields[ct_field[0]] = ct_field[1]
 
         # Battery slave ID removed - using connection slave_id instead
         # SunSpec model address fields are now handled automatically via dynamic_config
@@ -4810,6 +5155,19 @@ class ModbusManagerDeviceSubentryFlow(
             ):
                 return self.async_abort(reason="already_configured")
 
+            if (
+                not getattr(self, "_winet_path_confirmed", False)
+                and resolve_device_role_type(selected_device) == "inverter"
+                and str(user_input.get("connection_type") or "").strip().upper()
+                == "LAN"
+            ):
+                probed = await self._async_probed_connection_path(
+                    entry, selected_device, template_data
+                )
+                if _lan_against_module_path(user_input.get("connection_type"), probed):
+                    self._winet_confirm_input = dict(user_input)
+                    return await self.async_step_confirm_winet_path()
+
             new_data, _tunables = _apply_device_reconfigure(
                 entry.data,
                 str(selected_device_id or ""),
@@ -4898,6 +5256,58 @@ class ModbusManagerDeviceSubentryFlow(
                     "device": _device_display_title(selected_device),
                 },
             ),
+        )
+
+    async def _async_probed_connection_path(
+        self,
+        entry: config_entries.ConfigEntry,
+        device: dict[str, Any],
+        template_data: dict[str, Any] | None = None,
+    ) -> str | None:
+        """Read the template path probe on a saved hub. A failed read leaves the path unset."""
+        try:
+            slave_id = int(device.get("slave_id") or 1)
+        except (TypeError, ValueError):
+            slave_id = 1
+        connection = {
+            "host": entry.data.get("host"),
+            "port": entry.data.get("port") or DEFAULT_PORT,
+            "timeout": entry.data.get("timeout", DEFAULT_TIMEOUT),
+            "delay": entry.data.get("delay", DEFAULT_DELAY),
+            "message_wait_milliseconds": entry.data.get(
+                "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
+            ),
+        }
+        try:
+            return await async_probe_connection_path(
+                self.hass, connection, slave_id, template_data
+            )
+        except Exception as err:
+            _LOGGER.debug("Connection path probe failed: %s", err)
+            return None
+
+    async def async_step_confirm_winet_path(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Warn that 6100 was refused. Store WINET only when confirmed."""
+        pending = getattr(self, "_winet_confirm_input", None)
+        if not isinstance(pending, dict) or not pending:
+            return self.async_abort(reason="reconfigure_successful")
+        if user_input is not None:
+            data = dict(pending)
+            if user_input.get("switch_to_winet"):
+                data["connection_type"] = "WINET"
+            self._winet_path_confirmed = True
+            self._winet_confirm_input = {}
+            return await self.async_step_reconfigure(data)
+        return self.async_show_form(
+            step_id="confirm_winet_path",
+            data_schema=vol.Schema(
+                {vol.Required("switch_to_winet", default=False): bool}
+            ),
+            description_placeholders={
+                "chosen_path": str(pending.get("connection_type") or "LAN"),
+            },
         )
 
 
@@ -5185,6 +5595,22 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
             ):
                 errors["prefix"] = "already_configured"
             else:
+                if (
+                    not getattr(self, "_winet_path_confirmed", False)
+                    and resolve_device_role_type(selected_device) == "inverter"
+                    and str(user_input.get("connection_type") or "").strip().upper()
+                    == "LAN"
+                ):
+                    probed = await self._async_probed_connection_path(
+                        selected_device, template_data
+                    )
+                    if _lan_against_module_path(
+                        user_input.get("connection_type"), probed
+                    ):
+                        self._winet_confirm_input = dict(user_input)
+                        self._winet_confirm_device = selected_device
+                        self._winet_confirm_step = step_id
+                        return await self.async_step_confirm_winet_path()
                 try:
                     new_data, tunables = _apply_device_reconfigure(
                         self.config_entry.data,
@@ -5271,6 +5697,59 @@ class ModbusManagerOptionsFlow(config_entries.OptionsFlow):
 
         device = stored or devices[0]
         return await self._async_device_options(device, user_input, step_id)
+
+    async def _async_probed_connection_path(
+        self,
+        device: dict[str, Any],
+        template_data: dict[str, Any] | None = None,
+    ) -> str | None:
+        """Read the template path probe on a saved hub. A failed read leaves the path unset."""
+        try:
+            slave_id = int(device.get("slave_id") or 1)
+        except (TypeError, ValueError):
+            slave_id = 1
+        connection = {
+            "host": self.config_entry.data.get("host"),
+            "port": self.config_entry.data.get("port") or DEFAULT_PORT,
+            "timeout": self.config_entry.data.get("timeout", DEFAULT_TIMEOUT),
+            "delay": self.config_entry.data.get("delay", DEFAULT_DELAY),
+            "message_wait_milliseconds": self.config_entry.data.get(
+                "message_wait_milliseconds", DEFAULT_MESSAGE_WAIT_MS
+            ),
+        }
+        try:
+            return await async_probe_connection_path(
+                self.hass, connection, slave_id, template_data
+            )
+        except Exception as err:
+            _LOGGER.debug("Connection path probe failed: %s", err)
+            return None
+
+    async def async_step_confirm_winet_path(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Warn that 6100 was refused. Store WINET only when confirmed."""
+        pending = getattr(self, "_winet_confirm_input", None)
+        device = getattr(self, "_winet_confirm_device", None)
+        step_id = getattr(self, "_winet_confirm_step", "inverter")
+        if not isinstance(pending, dict) or not pending or not isinstance(device, dict):
+            return await self.async_step_init()
+        if user_input is not None:
+            data = dict(pending)
+            if user_input.get("switch_to_winet"):
+                data["connection_type"] = "WINET"
+            self._winet_path_confirmed = True
+            self._winet_confirm_input = {}
+            return await self._async_device_options(device, data, step_id)
+        return self.async_show_form(
+            step_id="confirm_winet_path",
+            data_schema=vol.Schema(
+                {vol.Required("switch_to_winet", default=False): bool}
+            ),
+            description_placeholders={
+                "chosen_path": str(pending.get("connection_type") or "LAN"),
+            },
+        )
 
     async def async_step_inverter(
         self, user_input: dict[str, Any] | None = None

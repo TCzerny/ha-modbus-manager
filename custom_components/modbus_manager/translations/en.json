@@ -620,6 +620,20 @@
                     "scan_group_medium": "Seconds between Medium group polls. Minimum 1.",
                     "scan_group_slow": "Seconds between Slow group polls. Minimum 1."
                 }
+            },
+            "reconfigure_pack": {
+                "title": "Battery unit found",
+                "description": "The battery answered on unit {found_slave}. This hub stores unit {stored_slave}. The measured path is {found_path}; the stored path is {stored_path}. Register 6100 is refused when a WiNet-S or another module is in the path. Confirm to store the unit and the path that answered. Leave the box empty to keep the stored values.",
+                "data": {
+                    "apply_pack": "Store the battery unit and connection path that answered"
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Module in the path",
+                "description": "Register 6100 was refused, so a WiNet-S or another communication module is in the path. The chosen connection type is {chosen_path}. LAN is the inverter Ethernet port. WiNet is the dongle, including its LAN port. Confirm to store WiNet. Leave the box empty to keep {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "Store WiNet-S as the connection type"
+                }
             }
         },
         "error": {
@@ -759,6 +773,13 @@
                     "charger_phases": "Number of phases the charger uses.",
                     "charger_region": "Region profile used by the charger.",
                     "protocol_version": "Modbus protocol version reported by the device."
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Module in the path",
+                "description": "Register 6100 was refused, so a WiNet-S or another communication module is in the path. The chosen connection type is {chosen_path}. LAN is the inverter Ethernet port. WiNet is the dongle, including its LAN port. Confirm to store WiNet. Leave the box empty to keep {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "Store WiNet-S as the connection type"
                 }
             },
             "battery": {
@@ -1188,6 +1209,13 @@
                         "connector_type": "Connector hardware used by the charger.",
                         "rfid": "RFID reader is installed on the charger.",
                         "phase_switching_registers": "Registers used when the charger switches phases."
+                    }
+                },
+                "confirm_winet_path": {
+                    "title": "Module in the path",
+                    "description": "Register 6100 was refused, so a WiNet-S or another communication module is in the path. The chosen connection type is {chosen_path}. LAN is the inverter Ethernet port. WiNet is the dongle, including its LAN port. Confirm to store WiNet. Leave the box empty to keep {chosen_path}.",
+                    "data": {
+                        "switch_to_winet": "Store WiNet-S as the connection type"
                     }
                 },
                 "generic_entity": {

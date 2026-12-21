@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🔧 Improved
+
+- **Pack search** ([#167](https://github.com/TCzerny/ha-modbus-manager/issues/167)): The config flow finds the SBR/SBH pack on the unit that answers. A saved slave changes only after confirmation.
+- **WiNet path** ([#167](https://github.com/TCzerny/ha-modbus-manager/issues/167)): A refused register 6100 is treated as WiNet. If LAN is chosen, the config flow asks before storing WiNet.
+- **SHx setup**: Models without an inverter LAN port hide LAN. Register 5600 and, where the model has it, 13199 pre-fill the meter type. A decided path or meter stays off first setup.
+- **Setup probes**: Path and meter probes run only when the selected template declares them. Other inverters keep their own connection type.
+
 ### 🐛 Fixed
 
+- **Hub setup** ([#167](https://github.com/TCzerny/ha-modbus-manager/issues/167)): One silent device no longer stops the hub. Setup still waits when no device answers.
+- **Repairs** ([#167](https://github.com/TCzerny/ha-modbus-manager/issues/167)): `always_poll` ranges no longer raise a repeated no-response repair.
 - **Keepalive names**: The switch and status sensor of a keepalive group show their own name and icon again instead of only the device name. In 1.5.0 the translation key contained the device prefix and matched no translation. Groups of custom templates use the `name` from the template.
 
 ## [1.5.0] - 2026-12-19

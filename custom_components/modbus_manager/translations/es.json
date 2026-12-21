@@ -620,6 +620,20 @@
                     "scan_group_medium": "Segundos entre lecturas del grupo Medium. Mínimo 1.",
                     "scan_group_slow": "Segundos entre lecturas del grupo Slow. Mínimo 1."
                 }
+            },
+            "reconfigure_pack": {
+                "title": "Unidad de batería encontrada",
+                "description": "La batería respondió en la unidad {found_slave}. Este hub guarda la unidad {stored_slave}. La ruta medida es {found_path}; la ruta guardada es {stored_path}. El registro 6100 se rechaza cuando hay un WiNet-S u otro módulo en la ruta. Confirma para guardar la unidad y la ruta que respondieron. Deja la casilla vacía para conservar los valores guardados.",
+                "data": {
+                    "apply_pack": "Guardar la unidad de batería y la ruta de conexión que respondieron"
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Módulo en la ruta",
+                "description": "El registro 6100 fue rechazado, así que hay un WiNet-S u otro módulo de comunicación en la ruta. El tipo de conexión elegido es {chosen_path}. LAN es el puerto Ethernet del inversor. WiNet es el dongle, incluido su puerto LAN. Confirma para guardar WiNet. Deja la casilla vacía para conservar {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "Guardar WiNet-S como tipo de conexión"
+                }
             }
         },
         "error": {
@@ -759,6 +773,13 @@
                     "charger_phases": "Número de fases que usa el cargador.",
                     "charger_region": "Perfil regional usado por el cargador.",
                     "protocol_version": "Versión del protocolo Modbus que informa el dispositivo."
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Módulo en la ruta",
+                "description": "El registro 6100 fue rechazado, así que hay un WiNet-S u otro módulo de comunicación en la ruta. El tipo de conexión elegido es {chosen_path}. LAN es el puerto Ethernet del inversor. WiNet es el dongle, incluido su puerto LAN. Confirma para guardar WiNet. Deja la casilla vacía para conservar {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "Guardar WiNet-S como tipo de conexión"
                 }
             },
             "battery": {
@@ -1188,6 +1209,13 @@
                         "connector_type": "Tipo de conector del cargador.",
                         "rfid": "El cargador tiene un lector RFID.",
                         "phase_switching_registers": "Registros usados cuando el cargador cambia de fase."
+                    }
+                },
+                "confirm_winet_path": {
+                    "title": "Módulo en la ruta",
+                    "description": "El registro 6100 fue rechazado, así que hay un WiNet-S u otro módulo de comunicación en la ruta. El tipo de conexión elegido es {chosen_path}. LAN es el puerto Ethernet del inversor. WiNet es el dongle, incluido su puerto LAN. Confirma para guardar WiNet. Deja la casilla vacía para conservar {chosen_path}.",
+                    "data": {
+                        "switch_to_winet": "Guardar WiNet-S como tipo de conexión"
                     }
                 },
                 "generic_entity": {

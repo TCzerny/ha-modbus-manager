@@ -27,12 +27,6 @@ CHILD_TYPES = frozenset({"battery", "ev_charger"})
 INVERTER_TYPES = frozenset({"pv_inverter", "pv_hybrid_inverter"})
 ENERGY_MANAGER_TYPES = frozenset({"energy_manager"})
 INVERTER_SLAVE_SKIP = 1
-# Protocol register 6100. Not an entity — can fault WiNet-S.
-CONNECTION_PATH_SPEC: dict[str, Any] = {
-    "address": 6099,
-    "input_type": ["input", "holding"],
-    "data_type": "uint16",
-}
 
 
 @dataclass(slots=True)
@@ -58,7 +52,50 @@ class IdentifyHit:
     wallbox_prefix: str | None = None
     charger_enabled: bool | None = None
     protocol_version: str | None = None
+    meter_type: str | None = None
     extras: dict[str, Any] = field(default_factory=dict)
+
+
+def field_probe(
+    template_data: dict[str, Any] | None, field_name: str
+) -> dict[str, Any] | None:
+    """Optional probe block on one dynamic_config field. Missing means no probe."""
+    if not isinstance(template_data, dict):
+        return None
+    dynamic = template_data.get("dynamic_config") or {}
+    if not isinstance(dynamic, dict):
+        return None
+    field = dynamic.get(field_name)
+    if not isinstance(field, dict):
+        return None
+    probe = field.get("probe")
+    return probe if isinstance(probe, dict) else None
+
+
+def model_has_inverter_lan(template_data: dict[str, Any] | None, model: Any) -> bool:
+    """True unless this template marks the model with inverter_lan: false."""
+    name = str(model or "").strip()
+    if not name or not isinstance(template_data, dict):
+        return True
+    dynamic = template_data.get("dynamic_config") or {}
+    models = dynamic.get("valid_models") if isinstance(dynamic, dict) else None
+    row = models.get(name) if isinstance(models, dict) else None
+    if not isinstance(row, dict) or "inverter_lan" not in row:
+        return True
+    return bool(row.get("inverter_lan"))
+
+
+def path_for_model(
+    connection_type: str | None,
+    template_data: dict[str, Any] | None,
+    model: Any,
+) -> str | None:
+    """An answering direct path is RS485 when the model has no inverter LAN port."""
+    if str(
+        connection_type or ""
+    ).strip().upper() == "LAN" and not model_has_inverter_lan(template_data, model):
+        return "RS485"
+    return connection_type
 
 
 def parse_type_code(raw: Any) -> int | None:
@@ -252,6 +289,56 @@ def resolve_setup_slave_id(
 
 def _setup_probe_dedupe_key(item: EntrySetupProbe) -> tuple[int, int, tuple[str, ...]]:
     return (item.slave_id, item.probe.address, item.probe.input_types)
+
+
+def setup_probe_label(item: EntrySetupProbe) -> str:
+    """Name used in the setup-read warning and the not-ready message."""
+    if item.device_prefix:
+        return f"{item.device_prefix} ({item.template_name})"
+    return item.template_name
+
+
+async def async_require_setup_probes(
+    hub: Any, setup_probes: list[EntrySetupProbe]
+) -> None:
+    """Fail setup only when no configured device answers its probe.
+
+    One silent device on a shared hub must not take the devices that
+    answered down with it. Their entities stay and become unavailable
+    when later reads fail.
+    """
+    from homeassistant.exceptions import ConfigEntryNotReady
+
+    from .entity import action_error
+
+    failed: list[EntrySetupProbe] = []
+    for item in setup_probes:
+        if await hub.async_setup_probe(item.probe, slave_id=item.slave_id):
+            continue
+        failed.append(item)
+    if not failed:
+        return
+    if len(failed) == len(setup_probes):
+        item = failed[0]
+        kinds = " or ".join(item.probe.input_types)
+        raise action_error(
+            ConfigEntryNotReady,
+            "setup_read_failed",
+            kinds=kinds,
+            address=item.probe.address,
+            slave_id=item.slave_id,
+            label=setup_probe_label(item),
+        )
+    for item in failed:
+        kinds = " or ".join(item.probe.input_types)
+        _LOGGER.warning(
+            "Setup read of %s register %s on slave %s for %s was not answered; "
+            "continuing because another device answered",
+            kinds,
+            item.probe.address,
+            item.slave_id,
+            setup_probe_label(item),
+        )
 
 
 async def async_collect_entry_setup_probes(
@@ -579,33 +666,57 @@ async def _fill_serial(
         hit.serial = str(decoded)
 
 
-async def _probe_connection_path(
-    reader: TemporaryRegisterReader, slave_id: int
-) -> tuple[str | None, int | None]:
-    """Distinguish LAN (6100 present) from WINET (answered but absent).
+async def _path_read_outcome(
+    reader: Any, slave_id: int, address: int, input_type: str
+) -> tuple[list[int] | None, bool]:
+    """Read one path-probe word and say whether the device refused it."""
+    outcome = getattr(reader, "async_read_outcome", None)
+    if callable(outcome):
+        try:
+            words, refused = await outcome(slave_id, address, 1, input_type)
+        except Exception:
+            return None, False
+        return words, bool(refused)
+    try:
+        words = await reader.async_read(slave_id, address, 1, input_type)
+    except Exception as err:
+        from .modbus_client import read_was_refused
 
-    Transport failures leave the type unset so the template default applies.
+        return None, read_was_refused(err)
+    return words, False
+
+
+async def _probe_connection_path(
+    reader: TemporaryRegisterReader,
+    slave_id: int,
+    spec: dict[str, Any],
+) -> tuple[str | None, int | None]:
+    """Distinguish a direct path from a module. Only a refusal is a module.
+
+    A real value means no communication module is in the path.
+    Empty words, 0xFFFF, timeout, and busy leave the path unset.
     """
-    saw_response = False
-    for input_type in _input_types(CONNECTION_PATH_SPEC):
-        registers = await _register_words(
-            reader,
-            slave_id,
-            int(CONNECTION_PATH_SPEC["address"]),
-            1,
-            input_type,
+    address = spec.get("address")
+    if address is None:
+        return None, None
+    refused_path = str(spec.get("refused") or "WINET")
+    answered_path = str(spec.get("answered") or "direct")
+    direct = "LAN" if answered_path == "direct" else answered_path
+    refused = False
+    for input_type in _input_types(spec):
+        registers, was_refused = await _path_read_outcome(
+            reader, slave_id, int(address), input_type
         )
-        # TemporaryRegisterReader returns None on transport/exception failure.
-        if registers is None:
+        if was_refused:
+            refused = True
             continue
-        saw_response = True
         if not registers:
             continue
         value = int(registers[0]) & 0xFFFF
         if value != ABSENT_U16:
-            return "LAN", value
-    if saw_response:
-        return "WINET", None
+            return direct, value
+    if refused:
+        return refused_path, None
     return None, None
 
 
@@ -614,16 +725,78 @@ async def _fill_connection_path(
     template_data: dict[str, Any],
     hit: IdentifyHit,
 ) -> None:
-    if _manufacturer(template_data) != "sungrow":
+    spec = field_probe(template_data, "connection_type")
+    if spec is None:
         return
-    if _template_type(template_data) not in INVERTER_TYPES:
-        return
-    connection_type, value = await _probe_connection_path(reader, hit.slave_id)
+    connection_type, value = await _probe_connection_path(reader, hit.slave_id, spec)
     if connection_type is None:
         return
-    hit.connection_type = connection_type
+    hit.connection_type = path_for_model(
+        connection_type, template_data, hit.selected_model
+    )
     if value is not None:
         hit.extras["connection_path_value"] = value
+
+
+def _meter_absent(value: Any, spec: dict[str, Any]) -> bool:
+    """True when the word is the template nan_value. 0 W stays present."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        return True
+    raw = spec.get("nan_value")
+    if raw is None:
+        return False
+    try:
+        absent = int(str(raw), 0)
+    except (TypeError, ValueError):
+        return False
+    return value == absent
+
+
+def _model_excluded(condition: Any, model: Any) -> bool:
+    """True when a sensor condition lists this model under selected_model not in."""
+    name = str(model or "").strip()
+    text = str(condition or "")
+    marker = "selected_model not in"
+    if not name or marker not in text:
+        return False
+    start = text.find("[", text.find(marker))
+    end = text.find("]", start)
+    if start < 0 or end < 0:
+        return False
+    names = [part.strip().strip("'\"") for part in text[start + 1 : end].split(",")]
+    return name in names
+
+
+async def _fill_meter(
+    cache: _ReadCache,
+    template_data: dict[str, Any],
+    hit: IdentifyHit,
+) -> None:
+    """Pre-fill meter_type from the template's own meter rows."""
+    probe = field_probe(template_data, "meter_type")
+    if probe is None:
+        return
+    present_id = str(probe.get("present") or "").strip()
+    present = _entity_by_unique_id(template_data, present_id) if present_id else None
+    if present is None:
+        return
+    power = await cache.read(hit.slave_id, present)
+    if power is None:
+        return
+    if _meter_absent(power, present):
+        hit.meter_type = "None"
+        return
+    hit.meter_type = "DTSU666"
+    channel_id = str(probe.get("channel_2") or "").strip()
+    channel = _entity_by_unique_id(template_data, channel_id) if channel_id else None
+    if channel is None or _model_excluded(channel.get("condition"), hit.selected_model):
+        return
+    channel_2 = await cache.read(hit.slave_id, channel)
+    if channel_2 is None:
+        hit.meter_type = None
+        return
+    if not _meter_absent(channel_2, channel):
+        hit.meter_type = "DTSU666-20"
 
 
 def sungrow_protocol_version(raw: Any) -> str | None:
@@ -699,6 +872,42 @@ def _battery_config_default(battery_data: dict[str, Any]) -> str:
     return "sbr_battery"
 
 
+def _pack_unit_order(hit: IdentifyHit, battery_data: dict[str, Any]) -> list[int]:
+    """Units to ask for a pack. A module in the path is asked on unit 2 first."""
+    units = [
+        slave_id
+        for slave_id in _detect_slave_ids(battery_data)
+        if slave_id != INVERTER_SLAVE_SKIP and slave_id != hit.slave_id
+    ]
+    if str(hit.connection_type or "").strip().upper() == "WINET" and 2 in units:
+        return [2, *[slave_id for slave_id in units if slave_id != 2]]
+    return units
+
+
+async def _unit_answers_as_inverter(
+    cache: _ReadCache,
+    parent_data: dict[str, Any],
+    slave_id: int,
+) -> bool:
+    """True when this unit names itself with the parent inverter type code."""
+    if slave_id == 200:
+        return False
+    entity = _type_code_entity(parent_data)
+    models = type_code_models(parent_data)
+    if entity is None or not models:
+        return False
+    value = await cache.read(slave_id, entity)
+    return isinstance(value, int) and value in models
+
+
+async def _pack_voltage_answers(
+    cache: _ReadCache, slave_id: int, voltage_entity: dict[str, Any]
+) -> bool:
+    """Pack voltage proves the unit. 0 and 0xFFFF do not."""
+    raw = await cache.read(slave_id, voltage_entity)
+    return isinstance(raw, int) and raw not in (0, ABSENT_U16)
+
+
 async def _fill_battery(
     cache: _ReadCache,
     hit: IdentifyHit,
@@ -713,22 +922,102 @@ async def _fill_battery(
             continue
         if _manufacturer(data) != parent_mfr:
             continue
+        voltage_entity = _entity_by_unique_id(data, "battery_1_voltage")
         serial_entity = _entity_by_unique_id(data, "battery_1_serial_number")
-        if serial_entity is None:
+        if voltage_entity is None and serial_entity is None:
             continue
-        for slave_id in _detect_slave_ids(data):
-            if slave_id == INVERTER_SLAVE_SKIP or slave_id == hit.slave_id:
+        for slave_id in _pack_unit_order(hit, data):
+            if await _unit_answers_as_inverter(cache, parent_data, slave_id):
                 continue
-            decoded = await cache.read(slave_id, serial_entity)
-            if not decoded:
+            if voltage_entity is not None:
+                if not await _pack_voltage_answers(cache, slave_id, voltage_entity):
+                    continue
+            elif serial_entity is not None:
+                decoded = await cache.read(slave_id, serial_entity)
+                if not decoded:
+                    continue
+            else:
                 continue
             hit.battery_slave_id = slave_id
             hit.battery_template = name
             hit.battery_config = _battery_config_default(data)
             hit.battery_prefix = str(data.get("default_prefix") or "SBR")
-            hit.extras["battery_serial"] = str(decoded)
+            if serial_entity is not None:
+                serial = await cache.read(slave_id, serial_entity)
+                if serial:
+                    hit.extras["battery_serial"] = str(serial)
             await _fill_battery_model(cache, parent_data, hit, data)
             return
+
+
+async def async_probe_setup_choices(
+    hass: HomeAssistant,
+    connection: dict[str, Any],
+    template_data: dict[str, Any],
+    *,
+    slave_id: int,
+    selected_model: str | None,
+) -> IdentifyHit:
+    """Read the path and the meter on first setup. Does not write an entry."""
+    hit = IdentifyHit(
+        template_name="",
+        display_name="",
+        slave_id=int(slave_id),
+        selected_model=selected_model,
+    )
+    if (
+        field_probe(template_data, "connection_type") is None
+        and field_probe(template_data, "meter_type") is None
+    ):
+        return hit
+    async with TemporaryRegisterReader(hass, connection) as reader:
+        cache = _ReadCache(reader)
+        await _fill_connection_path(reader, template_data, hit)
+        await _fill_meter(cache, template_data, hit)
+    return hit
+
+
+async def async_probe_connection_path(
+    hass: HomeAssistant,
+    connection: dict[str, Any],
+    slave_id: int,
+    template_data: dict[str, Any] | None = None,
+) -> str | None:
+    """Return the probed path, or None when this template has no path probe."""
+    spec = field_probe(template_data, "connection_type")
+    if spec is None:
+        return None
+    async with TemporaryRegisterReader(hass, connection) as reader:
+        connection_type, _value = await _probe_connection_path(
+            reader, int(slave_id), spec
+        )
+    return path_for_model(connection_type, template_data, None)
+
+
+async def async_probe_saved_pack(
+    hass: HomeAssistant,
+    connection: dict[str, Any],
+    templates: dict[str, dict[str, Any]],
+    *,
+    inverter_slave_id: int,
+    parent_template: str,
+) -> IdentifyHit | None:
+    """Find the pack unit and the connection path. Does not write an entry."""
+    parent = templates.get(parent_template) or {}
+    if _template_type(parent) not in INVERTER_TYPES:
+        return None
+    hit = IdentifyHit(
+        template_name=parent_template,
+        display_name=_display_name(parent_template, parent),
+        slave_id=int(inverter_slave_id),
+    )
+    async with TemporaryRegisterReader(hass, connection) as reader:
+        cache = _ReadCache(reader)
+        await _fill_connection_path(reader, parent, hit)
+        await _fill_battery(cache, hit, parent, templates)
+    if hit.battery_slave_id is None and hit.connection_type is None:
+        return None
+    return hit
 
 
 async def _fill_wallbox(
@@ -810,6 +1099,7 @@ async def _step2_fill(
         return
     await _fill_connection_path(reader, parent, hit)
     await _fill_protocol_version(cache, parent, hit)
+    await _fill_meter(cache, parent, hit)
     await _fill_battery(cache, hit, parent, templates)
     await _fill_wallbox(cache, hit, parent, templates)
 
@@ -840,13 +1130,14 @@ async def async_identify_hub(
         else:
             ev_charger = "none"
         _LOGGER.info(
-            "Identified %s (%s) slave=%s model=%s connection=%s protocol=%s battery=%s/%s ev_charger=%s",
+            "Identified %s (%s) slave=%s model=%s connection=%s protocol=%s meter=%s battery=%s/%s ev_charger=%s",
             hit.display_name,
             hit.template_name,
             hit.slave_id,
             hit.selected_model,
             hit.connection_type,
             hit.protocol_version,
+            hit.meter_type,
             hit.battery_model or hit.battery_config,
             hit.battery_slave_id,
             ev_charger,

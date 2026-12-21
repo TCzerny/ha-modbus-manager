@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import yaml
+from homeassistant.exceptions import ConfigEntryNotReady
 
 from custom_components.modbus_manager import hub_identify as hi
 
@@ -191,6 +192,74 @@ def test_async_collect_multi_device_uses_template_defaults_per_row() -> None:
         by_addr = {p.probe.address: p.slave_id for p in probes}
         expect(by_addr[4999] == 1)
         expect(by_addr[1000] == 200)
+
+    asyncio.run(_run())
+
+
+def _probe(slave_id: int, address: int, prefix: str) -> hi.EntrySetupProbe:
+    return hi.EntrySetupProbe(
+        slave_id=slave_id,
+        probe=hi.SetupProbe(address, 1, ("input",)),
+        template_name="Sungrow",
+        device_prefix=prefix,
+    )
+
+
+def test_setup_probe_label_includes_the_device_prefix() -> None:
+    expect(hi.setup_probe_label(_probe(1, 4999, "SH15T")) == "SH15T (Sungrow)")
+    bare = hi.EntrySetupProbe(
+        slave_id=1,
+        probe=hi.SetupProbe(4999, 1, ("input",)),
+        template_name="Sungrow",
+    )
+    expect(hi.setup_probe_label(bare) == "Sungrow")
+
+
+def test_one_silent_device_does_not_fail_the_hub_setup() -> None:
+    """A silent battery must not take a hub down while the inverter answers."""
+
+    class _Hub:
+        async def async_setup_probe(self, probe, slave_id=None) -> bool:
+            return slave_id == 1
+
+    async def _run() -> None:
+        await hi.async_require_setup_probes(
+            _Hub(),
+            [_probe(1, 4999, "SH15T"), _probe(200, 10710, "SBH150")],
+        )
+
+    asyncio.run(_run())
+
+
+def test_setup_fails_when_no_device_answers() -> None:
+    class _Hub:
+        async def async_setup_probe(self, probe, slave_id=None) -> bool:
+            return False
+
+    async def _run() -> None:
+        try:
+            await hi.async_require_setup_probes(
+                _Hub(),
+                [_probe(1, 4999, "SH15T"), _probe(200, 10710, "SBH150")],
+            )
+        except ConfigEntryNotReady as err:
+            expect(err.translation_key == "setup_read_failed", err.translation_key)
+            placeholders = err.translation_placeholders or {}
+            expect(placeholders.get("slave_id") == "1", placeholders)
+            expect(placeholders.get("label") == "SH15T (Sungrow)", placeholders)
+            return
+        raise AssertionError("expected ConfigEntryNotReady")
+
+    asyncio.run(_run())
+
+
+def test_setup_continues_when_every_probe_answers() -> None:
+    class _Hub:
+        async def async_setup_probe(self, probe, slave_id=None) -> bool:
+            return True
+
+    async def _run() -> None:
+        await hi.async_require_setup_probes(_Hub(), [_probe(1, 4999, "SH15T")])
 
     asyncio.run(_run())
 

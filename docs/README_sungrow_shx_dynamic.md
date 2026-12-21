@@ -28,65 +28,65 @@
 
 ### valid models
 
-| Model | phases | mppt_count | string_count | type_code | max_charge_power | max_discharge_power | max_ac_output_power |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| SH3.0RS | 1 | 2 | 1 | 0xD17 | 6600 | 6600 | 3000 |
-| SH3.6RS | 1 | 2 | 1 | 0xD0D | 6600 | 6600 | 3680 |
-| SH4.0RS | 1 | 2 | 1 | 0xD18 | 6600 | 6600 | 4000 |
-| SH5.0RS | 1 | 2 | 1 | 0xD0F | 6600 | 6600 | 5000 |
-| SH6.0RS | 1 | 2 | 1 | 0xD10 | 6600 | 6600 | 6000 |
-| SH8.0RS | 1 | 4 | 1 | 0xD1A | 10000 | 10000 | 8000 |
-| SH10RS | 1 | 4 | 1 | 0xD1B | 10600 | 10600 | 10600 |
-| SH5.0RT | 3 | 2 | 2 | 0xE00 | 7500 | 6000 | 5000 |
-| SH6.0RT | 3 | 2 | 2 | 0xE01 | 9000 | 7200 | 6000 |
-| SH8.0RT | 3 | 2 | 2 | 0xE02 | 10600 | 10600 | 8000 |
-| SH10RT | 3 | 2 | 3 | 0xE03 | 10600 | 10600 | 10000 |
-| SH5.0RT-20 | 3 | 2 | 2 | 0xE10 | 7500 | 6000 | 5000 |
-| SH6.0RT-20 | 3 | 2 | 2 | 0xE11 | 9000 | 7200 | 6000 |
-| SH8.0RT-20 | 3 | 2 | 2 | 0xE12 | 10600 | 10600 | 8000 |
-| SH10RT-20 | 3 | 2 | 3 | 0xE13 | 10600 | 10600 | 10000 |
-| SH5.0RT-V112 | 3 | 2 | 2 | 0xE0C | 7500 | 6000 | 5000 |
-| SH6.0RT-V112 | 3 | 2 | 2 | 0xE0D | 9000 | 7200 | 6000 |
-| SH8.0RT-V112 | 3 | 2 | 2 | 0xE0E | 10600 | 10600 | 8000 |
-| SH10RT-V112 | 3 | 2 | 3 | 0xE0F | 10600 | 10600 | 10000 |
-| SH5.0RT-V122 | 3 | 2 | 2 | 0xE08 | 7500 | 6000 | 5000 |
-| SH6.0RT-V122 | 3 | 2 | 2 | 0xE09 | 9000 | 7200 | 6000 |
-| SH8.0RT-V122 | 3 | 2 | 2 | 0xE0A | 10600 | 10600 | 8000 |
-| SH10RT-V122 | 3 | 2 | 3 | 0xE0B | 10600 | 10600 | 10000 |
-| SH5T | 3 | 2 | 1 | 0xE20 | 7500 | 6000 | 5000 |
-| SH6T | 3 | 2 | 1 | 0xE21 | 9000 | 7200 | 6000 |
-| SH8T | 3 | 2 | 1 | 0xE22 | 10600 | 10600 | 8000 |
-| SH10T | 3 | 2 | 2 | 0xE23 | 10600 | 10600 | 10000 |
-| SH12T | 3 | 2 | 2 | 0xE24 | 12000 | 12000 | 12000 |
-| SH15T | 3 | 3 | 2 | 0xE25 | 15000 | 15000 | 15000 |
-| SH20T | 3 | 3 | 2 | 0xE26 | 20000 | 20000 | 20000 |
-| SH25T | 3 | 3 | 2 | 0xE28 | 25000 | 25000 | 25000 |
-| MG5RL | 3 | 2 | 1 | 0xD27 | 7500 | 6000 | 5000 |
-| MG6RL | 3 | 2 | 1 | 0xD28 | 9000 | 7200 | 6000 |
-| MG7.5RL | 3 | 3 | 1 | 0xD31 | 10600 | 10600 | 7500 |
-| MG8RL | 3 | 3 | 1 | 0xD29 | 10600 | 10600 | 8000 |
-| MG10RL | 3 | 3 | 1 | 0xD2A | 10600 | 10600 | 10000 |
-| MG12RL | 3 | 3 | 1 | 0xD2F | 12000 | 12000 | 12000 |
-| SH3RL | 1 | 2 | 1 | 0xD41 | 3000 | 3000 | 3000 |
-| SH3.6RL | 1 | 2 | 1 | 0xD42 | 3680 | 3680 | 3680 |
-| SH4RL | 1 | 2 | 1 | 0xD43 | 4000 | 4000 | 4000 |
-| SH5RL | 1 | 2 | 1 | 0xD2B | 5000 | 5000 | 5000 |
-| SH6RL | 1 | 2 | 1 | 0xD2C | 6000 | 6000 | 6000 |
-| SH8RL | 1 | 3 | 1 | 0xD2D | 8000 | 8000 | 8000 |
-| SH10RL | 1 | 3 | 1 | 0xD2E | 10000 | 10000 | 10000 |
+| Model | phases | mppt_count | string_count | type_code | max_charge_power | max_discharge_power | max_ac_output_power | inverter_lan |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SH3.0RS | 1 | 2 | 1 | 0xD17 | 6600 | 6600 | 3000 | false |
+| SH3.6RS | 1 | 2 | 1 | 0xD0D | 6600 | 6600 | 3680 | false |
+| SH4.0RS | 1 | 2 | 1 | 0xD18 | 6600 | 6600 | 4000 | false |
+| SH5.0RS | 1 | 2 | 1 | 0xD0F | 6600 | 6600 | 5000 | false |
+| SH6.0RS | 1 | 2 | 1 | 0xD10 | 6600 | 6600 | 6000 | false |
+| SH8.0RS | 1 | 4 | 1 | 0xD1A | 10000 | 10000 | 8000 | false |
+| SH10RS | 1 | 4 | 1 | 0xD1B | 10600 | 10600 | 10600 | false |
+| SH5.0RT | 3 | 2 | 2 | 0xE00 | 7500 | 6000 | 5000 |  |
+| SH6.0RT | 3 | 2 | 2 | 0xE01 | 9000 | 7200 | 6000 |  |
+| SH8.0RT | 3 | 2 | 2 | 0xE02 | 10600 | 10600 | 8000 |  |
+| SH10RT | 3 | 2 | 3 | 0xE03 | 10600 | 10600 | 10000 |  |
+| SH5.0RT-20 | 3 | 2 | 2 | 0xE10 | 7500 | 6000 | 5000 |  |
+| SH6.0RT-20 | 3 | 2 | 2 | 0xE11 | 9000 | 7200 | 6000 |  |
+| SH8.0RT-20 | 3 | 2 | 2 | 0xE12 | 10600 | 10600 | 8000 |  |
+| SH10RT-20 | 3 | 2 | 3 | 0xE13 | 10600 | 10600 | 10000 |  |
+| SH5.0RT-V112 | 3 | 2 | 2 | 0xE0C | 7500 | 6000 | 5000 |  |
+| SH6.0RT-V112 | 3 | 2 | 2 | 0xE0D | 9000 | 7200 | 6000 |  |
+| SH8.0RT-V112 | 3 | 2 | 2 | 0xE0E | 10600 | 10600 | 8000 |  |
+| SH10RT-V112 | 3 | 2 | 3 | 0xE0F | 10600 | 10600 | 10000 |  |
+| SH5.0RT-V122 | 3 | 2 | 2 | 0xE08 | 7500 | 6000 | 5000 |  |
+| SH6.0RT-V122 | 3 | 2 | 2 | 0xE09 | 9000 | 7200 | 6000 |  |
+| SH8.0RT-V122 | 3 | 2 | 2 | 0xE0A | 10600 | 10600 | 8000 |  |
+| SH10RT-V122 | 3 | 2 | 3 | 0xE0B | 10600 | 10600 | 10000 |  |
+| SH5T | 3 | 2 | 1 | 0xE20 | 7500 | 6000 | 5000 | false |
+| SH6T | 3 | 2 | 1 | 0xE21 | 9000 | 7200 | 6000 | false |
+| SH8T | 3 | 2 | 1 | 0xE22 | 10600 | 10600 | 8000 | false |
+| SH10T | 3 | 2 | 2 | 0xE23 | 10600 | 10600 | 10000 | false |
+| SH12T | 3 | 2 | 2 | 0xE24 | 12000 | 12000 | 12000 | false |
+| SH15T | 3 | 3 | 2 | 0xE25 | 15000 | 15000 | 15000 | false |
+| SH20T | 3 | 3 | 2 | 0xE26 | 20000 | 20000 | 20000 | false |
+| SH25T | 3 | 3 | 2 | 0xE28 | 25000 | 25000 | 25000 | false |
+| MG5RL | 3 | 2 | 1 | 0xD27 | 7500 | 6000 | 5000 | false |
+| MG6RL | 3 | 2 | 1 | 0xD28 | 9000 | 7200 | 6000 | false |
+| MG7.5RL | 3 | 3 | 1 | 0xD31 | 10600 | 10600 | 7500 | false |
+| MG8RL | 3 | 3 | 1 | 0xD29 | 10600 | 10600 | 8000 | false |
+| MG10RL | 3 | 3 | 1 | 0xD2A | 10600 | 10600 | 10000 | false |
+| MG12RL | 3 | 3 | 1 | 0xD2F | 12000 | 12000 | 12000 | false |
+| SH3RL | 1 | 2 | 1 | 0xD41 | 3000 | 3000 | 3000 | false |
+| SH3.6RL | 1 | 2 | 1 | 0xD42 | 3680 | 3680 | 3680 | false |
+| SH4RL | 1 | 2 | 1 | 0xD43 | 4000 | 4000 | 4000 | false |
+| SH5RL | 1 | 2 | 1 | 0xD2B | 5000 | 5000 | 5000 | false |
+| SH6RL | 1 | 2 | 1 | 0xD2C | 6000 | 6000 | 6000 | false |
+| SH8RL | 1 | 3 | 1 | 0xD2D | 8000 | 8000 | 8000 | false |
+| SH10RL | 1 | 3 | 1 | 0xD2E | 10000 | 10000 | 10000 | false |
 
 <!-- mm-info:sungrow_shx_dynamic.yaml start -->
 Phase count, MPPT count, and string count come from the selected model. SH50–125CX is not in this map.
 
 `battery_config` `none` hides the battery rows. `standard_battery` reads the inverter battery registers on slave 1, on LAN, RS485, and WiNet. `sbr_battery` also expects a separate [SBR/SBH device](README_sungrow_sbr_battery.md). On a WiNet reconfigure the inverter entry is limited to `none` or `standard_battery`.
 
-`meter_type` `None` hides the meter rows. `DTSU666` is one channel, 5600–5606. `DTSU666-20` adds channel 2, 13199–13205. iHomeManager is its own template.
+`meter_type` `None` hides the meter rows. `DTSU666` is one channel, 5600–5606. `DTSU666-20` adds channel 2, 13199–13205. First setup pre-fills the meter from the template probe rows 5600, and from 13199 where the model has Channel 2. A timeout leaves the choice to the user. A template without that probe leaves the choice to the user. iHomeManager is its own template.
 
 `wallbox_connected` `yes` only loads the inverter proxy registers 33540–33549 on slave 1, for a charger on the inverter RS485 bus. Leave it `no` when iHomeManager is the energy manager. Those addresses stay frozen, and the full 21xxx map is the [AC011E template](README_sungrow_ac011e_wallbox.md). Wiring: [wallbox topologies](README_sungrow_wallbox_connection.md).
 
 `protocol_version` is the Protocol version sensor at 4952–4953, not the PDF title and not the app firmware. The template is written against PDF V1.1.15. `1.0.7` reads battery current and power from 13021 and 13022, because 5214–5215 and 5631 do not answer ([#131](https://github.com/TCzerny/ha-modbus-manager/pull/131)). `1.0.11` is the default and uses 5631 and 5214–5215. A sensor value of 1.1.x uses the same rows. An unset existing install counts as 1.0.11. Device versions 1.0.8–1.0.10 are untested. The probe pre-fills 1.0.7 until 5214 is measured there.
 
-`connection_type` LAN is the inverter Ethernet port. Monthly and yearly PV statistics from 6226 are included, and battery state of health uses scale 0.1. RS485 is a Modbus TCP gateway on A1/B1, same statistics, state of health scale 1 (raw 99 means 99 percent). On SH8.0RS and SH10RS, MPPT 4 is omitted on RS485 because the register returns 0xFFFF ([#82](https://github.com/TCzerny/ha-modbus-manager/issues/82)). WiNet does not expose the monthly and yearly statistics. On SH10RS the daily import and export energies stay 0 on WiNet and are not loaded. Inverter battery summary still works. Pack cell data does not. See the [SBR page](README_sungrow_sbr_battery.md).
+`connection_type` LAN is the inverter Ethernet port. SH-T, SH-RS, SH-RL, and MG-RL have no inverter LAN terminal, so first setup hides LAN and treats an answering register 6100 as RS485. Monthly and yearly PV statistics from 6226 are included, and battery state of health uses scale 0.1. RS485 is a Modbus TCP gateway on A1/B1, same statistics, state of health scale 1 (raw 99 means 99 percent). On SH8.0RS and SH10RS, MPPT 4 is omitted on RS485 because the register returns 0xFFFF ([#82](https://github.com/TCzerny/ha-modbus-manager/issues/82)). WiNet does not expose the monthly and yearly statistics. On SH10RS the daily import and export energies stay 0 on WiNet and are not loaded. Inverter battery summary still works. Pack cell data does not. See the [SBR page](README_sungrow_sbr_battery.md).
 
 `entity_id_strategy` `legacy_unprefixed` keeps unprefixed entity ids when you move from mkaiser. The other two choices are a prefixed id, or an id Home Assistant assigns.
 <!-- mm-info:sungrow_shx_dynamic.yaml end -->

@@ -69,6 +69,40 @@ except ImportError:
     CALL_TYPE_WRITE_REGISTER = CALL_TYPE_WRITE_REGISTERS
 
 
+_PATH_BUSY_OR_FAILURE = frozenset({4, 6})
+_PATH_BUSY_NAMES = frozenset({"ServerDeviceBusyError", "ServerDeviceFailureError"})
+_PATH_REFUSAL_NAMES = frozenset(
+    {
+        "ModbusExceptionError",
+        "IllegalDataAddressError",
+        "IllegalFunctionError",
+        "IllegalDataValueError",
+        "MemoryParityError",
+        "AcknowledgeError",
+        "GatewayPathUnavailableError",
+        "GatewayTargetError",
+    }
+)
+
+
+def read_was_refused(payload: Any) -> bool:
+    """True when the device refused the register. Busy and timeout are not."""
+    name = type(payload).__name__
+    if name in _PATH_BUSY_NAMES:
+        return False
+    code = getattr(payload, "exception_code", None)
+    if isinstance(code, bool) or not isinstance(code, int):
+        code = None
+    if code in _PATH_BUSY_OR_FAILURE:
+        return False
+    if code is not None:
+        return True
+    if name in _PATH_REFUSAL_NAMES:
+        return True
+    is_error = getattr(payload, "isError", None)
+    return bool(callable(is_error) and is_error())
+
+
 def tls_requested(data: dict[str, Any] | None) -> bool:
     """True when the hub entry asked for Modbus TCP inside TLS."""
     if not data:
@@ -688,6 +722,19 @@ class TemporaryRegisterReader:
         input_type: str,
     ) -> list[int] | None:
         """Return register words, or None when the read fails."""
+        words, _refused = await self.async_read_outcome(
+            slave_id, address, count, input_type
+        )
+        return words
+
+    async def async_read_outcome(
+        self,
+        slave_id: int,
+        address: int,
+        count: int,
+        input_type: str,
+    ) -> tuple[list[int] | None, bool]:
+        """Return words, and whether the device refused this register."""
         call_type = (
             CALL_TYPE_REGISTER_INPUT
             if str(input_type).strip().lower() == "input"
@@ -705,25 +752,35 @@ class TemporaryRegisterReader:
                     registers = await unit.read_holding_registers(
                         int(address), int(count)
                     )
-                return list(registers) if registers is not None else None
-            except Exception:
+                if registers is None:
+                    self._read_failures += 1
+                    return None, False
+                return list(registers), False
+            except Exception as err:
                 self._read_failures += 1
-                return None
+                return None, read_was_refused(err)
 
         if self._hub is None:
             self._read_failures += 1
-            return None
-        result = await self._hub.async_pb_call(
-            int(slave_id), int(address), int(count), call_type
-        )
+            return None, False
+        try:
+            result = await self._hub.async_pb_call(
+                int(slave_id), int(address), int(count), call_type
+            )
+        except Exception as err:
+            self._read_failures += 1
+            return None, read_was_refused(err)
         if result is None:
             self._read_failures += 1
-            return None
+            return None, False
+        if read_was_refused(result):
+            self._read_failures += 1
+            return None, True
         registers = getattr(result, "registers", None)
         if not registers:
             self._read_failures += 1
-            return None
-        return list(registers)
+            return None, False
+        return list(registers), False
 
 
 async def async_one_register_read_succeeds(

@@ -1,10 +1,13 @@
 """Repair issues for register ranges that keep returning no response.
 
 A single failed read, a dropped hub link, a WiNet exception 0x04 that
-keeps the last value, and a range that recovers stay without a repair.
-After several failed reads in a row the issue names the scan group and
-its current seconds and points at Configure. A later successful read
-deletes the issue. Unload does not delete it.
+keeps the last value, a range that recovers, and a range whose rows are
+all ``always_poll`` stay without a repair. Those helper reads stay in
+the poll list when the entity is disabled, so the repair would ask for
+an action the user cannot take. After several failed reads in a row the
+issue names the scan group and its current seconds and points at
+Configure. A later successful read deletes the issue. Unload does not
+delete it.
 """
 
 from __future__ import annotations
@@ -70,6 +73,16 @@ def range_scan_group(range_obj: Any) -> str:
     return group or SCAN_GROUP_MEDIUM
 
 
+def range_is_always_poll_only(range_obj: Any) -> bool:
+    """True when every register in the range is an always_poll helper."""
+    from .poll_filter import template_always_poll
+
+    registers = getattr(range_obj, "registers", None) or []
+    if not registers:
+        return False
+    return all(template_always_poll(register) for register in registers)
+
+
 def range_entity_names(range_obj: Any) -> str:
     """Comma-separated unique ids or names for the repair text."""
     names: list[str] = []
@@ -106,6 +119,11 @@ class RangeFailureTracker:
             if issue_id in self._raised:
                 ir.async_delete_issue(hass, DOMAIN, issue_id)
                 self._raised.discard(issue_id)
+            return
+        if range_is_always_poll_only(range_obj):
+            self._failures.pop(issue_id, None)
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            self._raised.discard(issue_id)
             return
         count = self._failures.get(issue_id, 0) + 1
         self._failures[issue_id] = count

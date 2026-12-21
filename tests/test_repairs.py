@@ -11,6 +11,7 @@ from custom_components.modbus_manager.repairs import (
     RangeFailureTracker,
     failure_keeps_last_value,
     range_entity_names,
+    range_is_always_poll_only,
     range_issue_id,
     range_scan_group,
     result_keeps_last_value,
@@ -175,3 +176,94 @@ def test_repair_after_repeated_failures_and_clears_on_success() -> None:
         )
         expect(len(deleted) == 1, "second success stays quiet")
     expect(DOMAIN == "modbus_manager", DOMAIN)
+
+
+def _always_poll_range():
+    return SimpleNamespace(
+        start_address=6257,
+        end_address=6277,
+        registers=[
+            {
+                "unique_id": "yearly_pv_generation_2019",
+                "slave_id": 1,
+                "input_type": "input",
+                "scan_group": "slow",
+                "always_poll": True,
+            },
+            {
+                "unique_id": "yearly_pv_generation_2020",
+                "slave_id": 1,
+                "input_type": "input",
+                "scan_group": "slow",
+                "always_poll": "true",
+            },
+        ],
+    )
+
+
+def test_always_poll_range_does_not_raise_a_repair() -> None:
+    """Helper reads stay in the poll list, so a repair cannot be acted on."""
+    tracker = RangeFailureTracker()
+    entry = SimpleNamespace(entry_id="hub-1", data={}, options={})
+    span = _always_poll_range()
+    mixed = SimpleNamespace(
+        start_address=6257,
+        end_address=6258,
+        registers=[
+            {"unique_id": "yearly_pv_generation_2019", "always_poll": True},
+            {"unique_id": "daily_pv_generation"},
+        ],
+    )
+    created: list[str] = []
+    deleted: list[str] = []
+
+    def create(*_args, **kwargs):
+        created.append(kwargs.get("translation_key") or _args[2])
+
+    def delete(_hass, _domain, issue_id):
+        deleted.append(issue_id)
+
+    expect(range_is_always_poll_only(span), "yearly helpers")
+    expect(range_is_always_poll_only(mixed) is False, "mixed range")
+    expect(range_is_always_poll_only(_range()) is False, "normal range")
+    expect(
+        range_is_always_poll_only(SimpleNamespace(registers=[])) is False,
+        "empty",
+    )
+
+    with (
+        patch(
+            "custom_components.modbus_manager.repairs.ir.async_create_issue",
+            side_effect=create,
+        ),
+        patch(
+            "custom_components.modbus_manager.repairs.ir.async_delete_issue",
+            side_effect=delete,
+        ),
+    ):
+        for _ in range(REPEATED_NO_RESPONSE_COUNT + 1):
+            tracker.note(
+                None,
+                entry,
+                span,
+                success=False,
+                hub_connected=True,
+                unloading=False,
+            )
+        expect(created == [], created)
+        expect(
+            deleted
+            == ["repeated_no_response_hub-1_1_input_6257_6277"]
+            * (REPEATED_NO_RESPONSE_COUNT + 1),
+            deleted,
+        )
+        for _ in range(REPEATED_NO_RESPONSE_COUNT):
+            tracker.note(
+                None,
+                entry,
+                mixed,
+                success=False,
+                hub_connected=True,
+                unloading=False,
+            )
+        expect(created == ["repeated_no_response"], created)

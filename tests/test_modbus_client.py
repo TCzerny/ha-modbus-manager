@@ -773,7 +773,24 @@ def test_temporary_reader_and_connection_check() -> None:
             unit.fail = RuntimeError("down")
             async with mc.TemporaryRegisterReader(SimpleNamespace(), params) as reader:
                 failed = await reader.async_read(1, 0, 1, "holding")
+                failed_out = await reader.async_read_outcome(1, 0, 1, "holding")
         expect(holding == [11] and inputs == [21] and failed is None)
+        expect(failed_out == (None, False))
+
+        class _Refuse(Exception):
+            exception_code = 2
+
+        unit.fail = _Refuse()
+        with patch(
+            "homeassistant.components.modbus.async_get_temporary_unit",
+            side_effect=_temp_counting,
+        ):
+            async with mc.TemporaryRegisterReader(SimpleNamespace(), params) as reader:
+                refused = await reader.async_read_outcome(1, 0, 1, "input")
+        expect(refused == (None, True))
+        expect(mc.read_was_refused(_Refuse()) is True)
+        busy = type("ServerDeviceBusyError", (Exception,), {"exception_code": 6})()
+        expect(mc.read_was_refused(busy) is False)
 
         class _Bare:
             async def read_holding_registers(self, address: int, count: int):

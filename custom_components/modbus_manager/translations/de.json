@@ -658,6 +658,20 @@
                     "scan_group_medium": "Sekunden zwischen Medium-Abfragen. Mindestens 1.",
                     "scan_group_slow": "Sekunden zwischen Slow-Abfragen. Mindestens 1."
                 }
+            },
+            "reconfigure_pack": {
+                "title": "Batterie-Unit gefunden",
+                "description": "Die Batterie hat auf Unit {found_slave} geantwortet. Dieser Hub speichert Unit {stored_slave}. Der gemessene Weg ist {found_path}, der gespeicherte Weg ist {stored_path}. Register 6100 wird abgelehnt, wenn ein WiNet-S oder ein anderes Modul im Weg sitzt. Bestätigen speichert die Unit und den Weg, die geantwortet haben. Ohne Haken bleiben die gespeicherten Werte.",
+                "data": {
+                    "apply_pack": "Batterie-Unit und Verbindungsweg speichern, die geantwortet haben"
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Modul im Verbindungsweg",
+                "description": "Register 6100 wurde abgelehnt. Damit sitzt ein WiNet-S oder ein anderes Kommunikationsmodul im Weg. Gewählt ist {chosen_path}. LAN ist der Ethernet-Port des Wechselrichters. WiNet ist der Dongle, einschließlich seines LAN-Ports. Bestätigen speichert WiNet. Ohne Haken bleibt {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "WiNet-S als Verbindungstyp speichern"
+                }
             }
         },
         "error": {
@@ -797,6 +811,13 @@
                     "charger_phases": "Anzahl der Phasen, die der Lader nutzt.",
                     "charger_region": "Regionsprofil des Laders.",
                     "protocol_version": "Vom Gerät gemeldete Modbus-Protokollversion."
+                }
+            },
+            "confirm_winet_path": {
+                "title": "Modul im Verbindungsweg",
+                "description": "Register 6100 wurde abgelehnt. Damit sitzt ein WiNet-S oder ein anderes Kommunikationsmodul im Weg. Gewählt ist {chosen_path}. LAN ist der Ethernet-Port des Wechselrichters. WiNet ist der Dongle, einschließlich seines LAN-Ports. Bestätigen speichert WiNet. Ohne Haken bleibt {chosen_path}.",
+                "data": {
+                    "switch_to_winet": "WiNet-S als Verbindungstyp speichern"
                 }
             },
             "battery": {
@@ -1226,6 +1247,13 @@
                         "connector_type": "Steckertyp des Laders.",
                         "rfid": "Am Lader ist ein RFID-Leser installiert.",
                         "phase_switching_registers": "Register für die Phasenumschaltung des Laders."
+                    }
+                },
+                "confirm_winet_path": {
+                    "title": "Modul im Verbindungsweg",
+                    "description": "Register 6100 wurde abgelehnt. Damit sitzt ein WiNet-S oder ein anderes Kommunikationsmodul im Weg. Gewählt ist {chosen_path}. LAN ist der Ethernet-Port des Wechselrichters. WiNet ist der Dongle, einschließlich seines LAN-Ports. Bestätigen speichert WiNet. Ohne Haken bleibt {chosen_path}.",
+                    "data": {
+                        "switch_to_winet": "WiNet-S als Verbindungstyp speichern"
                     }
                 },
                 "generic_entity": {
