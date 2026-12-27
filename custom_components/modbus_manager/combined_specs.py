@@ -393,3 +393,21 @@ COMBINED_BINARY_METRIC_SPECS: dict[str, dict[str, dict[str, object]]] = {
         },
     },
 }
+
+
+def source_candidate_names() -> set[str]:
+    """Return all template unique_ids that combined metrics read from sources."""
+    names: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("source_candidates", "candidates"):
+                    names.update(str(item) for item in value)
+                else:
+                    walk(value)
+
+    walk(COMBINED_SENSOR_METRIC_SPECS)
+    walk(_DAILY_CONSUMED_OPERANDS)
+    walk(_TOTAL_CONSUMED_OPERANDS)
+    return names

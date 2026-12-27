@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from math import isfinite
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
@@ -18,8 +19,10 @@ from .combined_specs import (
     SOURCE_ROLE_IHM,
     SOURCE_ROLE_INVERTER,
     combination_type_for_entry,
+    source_candidate_names,
 )
-from .device_utils import entry_device_type_set
+from .const import DOMAIN
+from .device_utils import entry_device_type_set, generate_unique_id
 from .logger import ModbusManagerLogger
 from .runtime_data import ModbusManagerConfigEntry, runtime_from_entry
 
@@ -110,8 +113,51 @@ class CombinedDeviceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {
             "entry_id": source_entry_id,
             "available": available,
-            "data": coordinator_data,
+            "data": self._with_calculated_values(entry, coordinator_data),
         }
+
+    def _with_calculated_values(
+        self, entry: ModbusManagerConfigEntry, register_data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Add calculated sensors of a source hub to a copy of its register data.
+
+        The register cache holds Modbus registers only. Calculated values exist
+        as HA entities, so they are read from their state. Registers win.
+        """
+        if not register_data:
+            return register_data
+
+        registry = er.async_get(self.hass)
+        result = dict(register_data)
+        for name in source_candidate_names():
+            if self._extract_metric_record(register_data, [name]):
+                continue
+            for device in entry.data.get("devices") or []:
+                # Exact unique_id: a suffix match would also hit other entities.
+                unique_id = generate_unique_id(device.get("prefix", ""), name)
+                entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+                state = self.hass.states.get(entity_id) if entity_id else None
+                if state is None:
+                    continue
+                try:
+                    value = float(state.state)
+                except ValueError:
+                    continue
+                if not isfinite(value):
+                    continue
+                result[f"calculated:{unique_id}"] = {
+                    "register_config": {
+                        "unique_id": unique_id,
+                        "unit_of_measurement": state.attributes.get(
+                            "unit_of_measurement"
+                        ),
+                        "device_class": state.attributes.get("device_class"),
+                        "state_class": state.attributes.get("state_class"),
+                    },
+                    "numeric_value": value,
+                }
+                break
+        return result
 
     @staticmethod
     def _extract_metric_record(
