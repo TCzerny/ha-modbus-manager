@@ -62,7 +62,7 @@ async def async_setup_entry(
             entities_by_subentry.setdefault(subentry_id, []).append(entity)
             _LOGGER.debug(
                 "ModbusCoordinatorSwitch created: %s (key: %s)",
-                entity.name,
+                entity.unique_id,
                 entity._register_key,
             )
         except Exception as e:
